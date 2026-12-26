@@ -1598,8 +1598,8 @@ static int edite(char *l, int cap)
         if (r != 1) { res = 0; break; }
         if (c == '\n' || c == '\r') break;
         if (c == 4) { if (!n) { res = 0; break; } if (pos < n) { memmove(l + pos, l + pos + 1, n - pos - 1); n--; } }
-        else if (c == 127 || c == 8) { if (pos) { memmove(l + pos - 1, l + pos, n - pos); pos--; n--; } }
-        else if (c == 21) { n = pos = 0; }
+        else if (c == 127 || c == 8 || (c && c == avant.c_cc[VERASE])) { if (pos) { memmove(l + pos - 1, l + pos, n - pos); pos--; n--; } }
+        else if (c && c == avant.c_cc[VKILL]) { n = pos = 0; }
         else if (c == 11) { n = pos; }
         else if (c == 1) pos = 0;
         else if (c == 5) pos = n;

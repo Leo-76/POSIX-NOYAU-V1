@@ -40,7 +40,7 @@ Aucun émulateur ni code de shell repris : `user/bin/sh.c` s'exécute directemen
 | `essais` (dans le noyau) | 74 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 74/74 |
 | `tests/shell.py` | 236 essais du shell et des utilitaires, 12 de l'édition de ligne | 248/248 (`-kernel` et ISO) |
 | `tests/essais.py` | les 74, plus 24 contrôles du terminal, des travaux et du shell | 98/98 (`-kernel` et ISO) |
-| `tests/systeme.py` | `fc`, `crontab` et exécution par `cron` | 14/14 (`-kernel` et ISO) |
+| `tests/systeme.py` | `fc`, `crontab` et exécution par `cron` | 19/19 (`-kernel` et ISO) |
 | `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
 | `tests/clavier.py` | démarrage de l'ISO et saisie au clavier AZERTY | 3/3 |
 | `tests/sans_serie.py` | démarrage sans port série (cas de Parallels) | 1/1 |

@@ -47,6 +47,11 @@ res = [
     essai("crontab -e", b"EDITOR=ed; export EDITOR; crontab -e\n", b"\n"),
     essai("... enregistre", b"$a\n5 4 * * * true\n.\nw\nq\n", b"OSP:/# "),
     essai("... relu", b"crontab -l | tail -n 1\n", b"\n5 4 * * * true"),
+    essai("stty erase # et kill @", b"stty erase '#' kill '@'\n", b"# "),
+    essai("# efface au prompt", b"echo abx#c-$((1+1))\n", b"\nabc-2"),
+    essai("@ annule la ligne", b"faux@echo ok-$((2+2))\n", b"\nok-4"),
+    essai("# efface en mode canonique", b"cat\nzzq#-fin\n\x04", b"\nzz-fin"),
+    essai("stty sane retablit", b"stty sane; stty -a\n", b"erase = 127; kill = 21"),
 ]
 q.kill()
 print("systeme : %d/%d" % (sum(res), len(res)))

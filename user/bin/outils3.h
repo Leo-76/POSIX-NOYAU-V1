@@ -149,7 +149,17 @@ static int fait_stty(int ac, char **av)
     }
     for (int i = 1; i < ac; i++) {
         const char *a = av[i]; int non = *a == '-', k = 0;
-        if (!strcmp(a, "sane")) { t.c_lflag |= ICANON | ECHO | ECHOE | ECHOK | ISIG; t.c_lflag &= ~ECHONL; continue; }
+        if (!strcmp(a, "erase") || !strcmp(a, "kill")) {   /* un caractere, ^x, ^- ou undef */
+            const char *v = av[++i];
+            if (!v) { dprintf(2, "stty: valeur absente pour %s\n", a); return 1; }
+            unsigned char c = v[0];
+            if (!strcmp(v, "undef") || !strcmp(v, "^-")) c = 0;
+            else if (v[0] == '^' && v[1] && !v[2]) c = v[1] == '?' ? 127 : v[1] & 31;
+            else if (!v[0] || v[1]) { dprintf(2, "stty: valeur incorrecte : %s\n", v); return 1; }
+            t.c_cc[*a == 'e' ? VERASE : VKILL] = c;
+            continue;
+        }
+        if (!strcmp(a, "sane")) { t.c_cc[VERASE] = 127; t.c_cc[VKILL] = 21; t.c_lflag |= ICANON | ECHO | ECHOE | ECHOK | ISIG; t.c_lflag &= ~ECHONL; continue; }
         while (k < 6 && strcmp(a + non, d[k].n)) k++;
         if (k == 6) { dprintf(2, "stty: reglage non pris en charge : %s\n", a); return 1; }
         if (non) t.c_lflag &= ~d[k].bit; else t.c_lflag |= d[k].bit;
