@@ -934,39 +934,7 @@ static int test_expr(char **a, int *i, int n)
     while (*i < n && !strcmp(a[*i], "-o")) { (*i)++; int d = test_et(a, i, n); r = r || d; }
     return r;
 }
-static const char *echappe(const char *s, int *c)
-{
-    *c = *s == 'n' ? '\n' : *s == 't' ? '\t' : *s == 'r' ? '\r' : *s == '\\' ? '\\' : *s == 'a' ? 7 : *s == 'b' ? 8 : *s == 'f' ? 12 : *s == 'v' ? 11 : -1;
-    if (*s >= '0' && *s <= '7') { int v = 0, k = 0; while (k < 3 && *s >= '0' && *s <= '7') v = v * 8 + *s++ - '0', k++; *c = v; return s; }
-    return *c < 0 ? s : s + 1;
-}
-static int fmt_printf(int ac, char **av)
-{
-    const char *f = av[1];
-    int k = 2, err = 0;
-    do {
-        int avant = k;
-        for (const char *p = f; *p;) {
-            if (*p == '\\' && p[1]) { int c; const char *q = echappe(p + 1, &c); if (c < 0) { putchar('\\'); p++; } else { putchar(c); p = q; } continue; }
-            if (*p != '%') { putchar(*p++); continue; }
-            if (p[1] == '%') { putchar('%'); p += 2; continue; }
-            char spec[24], sortie[1100]; int n = 0;
-            spec[n++] = *p++;
-            while (*p && strchr("-+ #0123456789.", *p) && n < 16) spec[n++] = *p++;
-            char t = *p ? *p++ : 0;
-            const char *arg = k < ac ? av[k++] : "";
-            if (t == 's' || t == 'c' || t == 'b') { spec[n++] = t == 'c' ? 'c' : 's'; spec[n] = 0; if (t == 'c') snprintf(sortie, sizeof sortie, spec, *arg); else snprintf(sortie, sizeof sortie, spec, arg); }
-            else if (t && strchr("diouxX", t)) {
-                char *fin; long v = strtol(arg, &fin, 0);
-                if (*fin) { dprintf(2, "printf: %s : nombre incorrect\n", arg); err = 1; }
-                spec[n++] = 'l'; spec[n++] = t; spec[n] = 0; snprintf(sortie, sizeof sortie, spec, v);
-            } else { dprintf(2, "printf: format incorrect\n"); return 1; }
-            for (char *q = sortie; *q; q++) putchar(*q);
-        }
-        if (k == avant) break;
-    } while (k < ac);
-    return err;
-}
+#include "printf.h"
 static int lit_interne(int ac, char **av)
 {
     int i = 1, brut = 0;
@@ -1140,7 +1108,7 @@ static int interne(int ac, char **av)
         int r = write(1, t.s, t.n) != (ssize_t)t.n;
         free(t.s);
         return r;
-    } else if (!strcmp(c, "printf")) { if (ac < 2) return 2; return fmt_printf(ac, av); }
+    } else if (!strcmp(c, "printf")) { return fmt_printf(ac, av); }
     else if (!strcmp(c, "test") || !strcmp(c, "[")) {
         if (c[0] == '[') { if (strcmp(av[ac - 1], "]")) { dprintf(2, "[: ] attendu\n"); return 2; } ac--; }
         int i = 1;

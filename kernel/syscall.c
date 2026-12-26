@@ -223,6 +223,7 @@ static long appel(struct cadre *c)
         return copyout(a, &t, sizeof t);
     }
     case SYS_select: return sys_select(a);
+    case SYS_poll: return sys_poll(a, b, (i64)d);
     case SYS_mmap: return sys_mmap(a);
     case SYS_munmap: return sys_munmap(a, b);
     case SYS_mprotect: return sys_mprotect(a, b, d);

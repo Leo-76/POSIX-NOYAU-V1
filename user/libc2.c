@@ -198,9 +198,17 @@ int fgetpos(FILE *f, fpos_t *p) { return (*p = ftell(f)) < 0 ? -1 : 0; }
 int fsetpos(FILE *f, const fpos_t *p) { return fseek(f, *p, SEEK_SET); }
 int vfprintf(FILE *f, const char *m, va_list a)
 {
-    char t[1024]; int n = vsnprintf(t, sizeof t, m, a);
-    if (n > (int)sizeof t - 1) n = sizeof t - 1;
-    return !n || fwrite(t, 1, n, f) == (size_t)n ? n : -1;
+    char t[1024], *p = t;
+    va_list b; __builtin_va_copy(b, a);
+    int n = vsnprintf(t, sizeof t, m, a);
+    if (n > (int)sizeof t - 1) {
+        if ((p = malloc((size_t)n + 1))) vsnprintf(p, (size_t)n + 1, m, b);
+        else p = t, n = sizeof t - 1;
+    }
+    va_end(b);
+    int r = !n || fwrite(p, 1, n, f) == (size_t)n ? n : -1;
+    if (p != t) free(p);
+    return r;
 }
 int vprintf(const char *m, va_list a) { return vfprintf(stdout, m, a); }
 int printf(const char *m, ...) { va_list a; va_start(a, m); int r = vfprintf(stdout, m, a); va_end(a); return r; }

@@ -102,12 +102,13 @@ void trap(struct cadre *c)
 
 static void installe(void)
 {
-    static const char *dirs[] = { "/bin", "/dev", "/tmp", "/etc", "/home", "/home/invite", "/dev/shm", "/dev/mqueue", "/dev/sem" };
-    for (int i = 0; i < 9; i++) fs_mkdir(dirs[i], 0755);
+    static const char *dirs[] = { "/bin", "/dev", "/tmp", "/etc", "/home", "/home/invite", "/dev/shm", "/dev/mqueue", "/dev/sem", "/var", "/var/log" };
+    for (int i = 0; i < 11; i++) fs_mkdir(dirs[i], 0755);
     struct inode *ip;
     namei("/tmp", &ip); ip->mode = S_IFDIR | 01777;
     for (int i = 6; i < 9; i++) { namei(dirs[i], &ip); ip->mode = S_IFDIR | 01777; }
     namei("/home/invite", &ip); ip->uid = ip->gid = 1000;
+    fs_cree("/var/log/messages", S_IFREG | 0622, 0, NULL);
     fs_cree("/dev/console", S_IFCHR | 0666, 1, NULL);
     fs_cree("/dev/tty", S_IFCHR | 0666, 1, NULL);
     fs_cree("/dev/null", S_IFCHR | 0666, 2, NULL);

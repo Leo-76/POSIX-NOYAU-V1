@@ -1,4 +1,4 @@
-/* select et pselect : on reexamine les descripteurs a chaque tic */
+/* select, pselect et poll : on reexamine les descripteurs a chaque tic */
 #include "k.h"
 static int pret(struct file *f, int ecriture)
 {
@@ -37,6 +37,46 @@ long sys_select(u64 u)
         if (n || (s.delai && tics >= fin)) {
             for (int k = 0; k < 3; k++) if (ens[k] && copyout((u64)ens[k], &trouve[k], 8)) return -EFAULT;
             if (s.masque) moi->bloques = moi->masque_sauve, moi->a_masque_sauve = 0;
+            return n;
+        }
+        moi->reveil = tics + 1;
+        int coupe = dormir(&moi->reveil);
+        moi->reveil = 0;
+        if (coupe) return -EINTR;
+    }
+}
+
+static int etat_poll(struct file *f, int voulu)
+{
+    struct pipe *p = f->pipe;
+    int r = 0;
+    if (p) {
+        int lecture = (f->flags & O_ACCMODE) != O_WRONLY, ecriture = (f->flags & O_ACCMODE) != O_RDONLY;
+        if (lecture && p->lu != p->ecrit) r |= POLLIN | POLLRDNORM;
+        if (lecture && !ecriture && !p->ecrivains) r |= POLLHUP;
+        if (ecriture && !p->lecteurs) r |= POLLERR;
+        else if (ecriture && p->ecrit - p->lu < PIPE_BUF) r |= POLLOUT | POLLWRNORM;
+    } else {
+        if (pret(f, 0)) r |= POLLIN | POLLRDNORM;
+        r |= POLLOUT | POLLWRNORM;
+    }
+    return r & (voulu | POLLERR | POLLHUP);
+}
+long sys_poll(u64 u, u64 nb, i64 ms)
+{
+    struct pollfd v[OPEN_MAX * 2];
+    if (nb > OPEN_MAX * 2) return -EINVAL;
+    if (nb && copyin(v, u, nb * sizeof *v)) return -EFAULT;
+    u64 fin = ms > 0 ? tics + (ms * HZ + 999) / 1000 : tics;
+    for (;;) {
+        int n = 0;
+        for (u64 i = 0; i < nb; i++) {
+            struct file *f = v[i].fd >= 0 && v[i].fd < OPEN_MAX ? fd_get(v[i].fd) : NULL;
+            v[i].revents = v[i].fd < 0 ? 0 : !f ? POLLNVAL : etat_poll(f, v[i].events);
+            if (v[i].revents) n++;
+        }
+        if (n || (ms >= 0 && tics >= fin)) {
+            if (nb && copyout(u, v, nb * sizeof *v)) return -EFAULT;
             return n;
         }
         moi->reveil = tics + 1;

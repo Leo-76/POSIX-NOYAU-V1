@@ -9,7 +9,7 @@ typedef long ssize_t; typedef unsigned long size_t; typedef long off_t; typedef 
 typedef int pid_t; typedef unsigned int uid_t, gid_t, mode_t; typedef unsigned long ino_t, sigset_t;
 
 enum {
-    SYS_read=0, SYS_write=1, SYS_open=2, SYS_close=3, SYS_stat=4, SYS_fstat=5, SYS_lseek=8, SYS_pread=17, SYS_pwrite=18, SYS_brk=12,
+    SYS_read=0, SYS_write=1, SYS_open=2, SYS_close=3, SYS_poll=7, SYS_stat=4, SYS_fstat=5, SYS_lseek=8, SYS_pread=17, SYS_pwrite=18, SYS_brk=12,
     SYS_sigaction=13, SYS_sigprocmask=14, SYS_sigreturn=15, SYS_ioctl=16, SYS_access=21, SYS_pipe=22,
     SYS_dup=32, SYS_dup2=33, SYS_pause=34, SYS_nanosleep=35, SYS_alarm=37, SYS_getpid=39, SYS_fork=57,
     SYS_execve=59, SYS_exit=60, SYS_wait4=61, SYS_kill=62, SYS_uname=63, SYS_fcntl=72, SYS_ftruncate=77,
@@ -194,6 +194,19 @@ struct sigaction { union { sighandler_t sa_handler; void (*sa_sigaction)(int, si
 #define MS_SYNC 4
 /* mmap a six arguments : ils passent par une structure */
 struct mmap_args { u64 adresse, longueur; int prot, drapeaux, fd; off_t decalage; };
+/* poll */
+#define POLLIN 0x001
+#define POLLPRI 0x002
+#define POLLOUT 0x004
+#define POLLERR 0x008
+#define POLLHUP 0x010
+#define POLLNVAL 0x020
+#define POLLRDNORM 0x040
+#define POLLRDBAND 0x080
+#define POLLWRNORM 0x100
+#define POLLWRBAND 0x200
+struct pollfd { int fd; short events, revents; };
+typedef unsigned long nfds_t;
 /* futex : attendre tant que *mot == valeur, ou reveiller au plus valeur attentes */
 #define FUTEX_WAIT 0
 #define FUTEX_WAKE 1

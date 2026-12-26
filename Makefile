@@ -7,6 +7,7 @@ COMMUN = -std=gnu11 -Os -ffreestanding -fno-pic -fno-pie -fno-stack-protector -m
 KFLAGS = $(COMMUN) -mcmodel=kernel -fno-tree-loop-distribute-patterns
 UFLAGS = $(COMMUN) -mcmodel=small -ffunction-sections -fno-tree-loop-distribute-patterns -Iuser/include
 B = build
+ENTETES = $(wildcard user/include/*.h user/include/sys/*.h) include/abi.h
 PROGS = init sh boite essais
 KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o fil.o ata.o disque.o binaires.o)
 
@@ -16,15 +17,15 @@ $(B)/k/%.o: kernel/%.c kernel/k.h include/abi.h kernel/claviers.h | $(B)/k
 	$(CC) $(KFLAGS) -c $< -o $@
 $(B)/k/%.o: kernel/%.S | $(B)/k
 	$(CC) -c $< -o $@
-$(B)/u/%.o: user/%.c user/include/posix.h user/include/posix2.h user/include/libc.h user/include/pthread.h user/include/semaphore.h user/include/mqueue.h user/include/aio.h user/include/regex.h user/include/spawn.h include/abi.h | $(B)/u
+$(B)/u/%.o: user/%.c $(ENTETES) | $(B)/u
 	$(CC) $(UFLAGS) -c $< -o $@
-$(B)/u/bin/%.o: user/bin/%.c user/bin/essais_guide.h user/bin/essais_fils.h user/bin/essais_ipc.h user/bin/essais_spawn.h user/bin/outils.h user/include/posix.h user/include/posix2.h user/include/libc.h user/include/pthread.h user/include/semaphore.h user/include/mqueue.h user/include/aio.h user/include/regex.h user/include/spawn.h include/abi.h | $(B)/u
+$(B)/u/bin/%.o: user/bin/%.c $(ENTETES) $(wildcard user/bin/*.h) | $(B)/u
 	$(CC) $(UFLAGS) -c $< -o $@
 $(B)/u/crt0.o: user/crt0.S | $(B)/u
 	$(CC) -c $< -o $@
 $(B)/u/setjmp.o: user/setjmp.S | $(B)/u
 	$(CC) -c $< -o $@
-$(B)/bin/%: $(B)/u/crt0.o $(B)/u/bin/%.o $(B)/u/libc.o $(B)/u/libc2.o $(B)/u/libc3.o $(B)/u/libc4.o $(B)/u/libc5.o $(B)/u/libc6.o $(B)/u/libc7.o $(B)/u/setjmp.o user/user.ld | $(B)/bin
+$(B)/bin/%: $(B)/u/crt0.o $(B)/u/bin/%.o $(B)/u/libc.o $(B)/u/libc2.o $(B)/u/libc3.o $(B)/u/libc4.o $(B)/u/libc5.o $(B)/u/libc6.o $(B)/u/libc7.o $(B)/u/libc8.o $(B)/u/setjmp.o user/user.ld | $(B)/bin
 	$(LD) -static -s --gc-sections -z max-page-size=0x1000 -T user/user.ld -o $@ $(filter %.o,$^)
 
 # les programmes sont incorpores au noyau, qui les installe dans /bin au demarrage

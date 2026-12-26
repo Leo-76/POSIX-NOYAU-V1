@@ -299,26 +299,56 @@ int vsnprintf(char *d, size_t cap, const char *f, va_list a)
 #define MET(c) do { char o_ = (c); if (n + 1 < cap) d[n] = o_; n++; } while (0)
     for (; *f; f++) {
         if (*f != '%') { MET(*f); continue; }
-        int gauche = 0, zero = 0, larg = 0, lng = 0;
-        for (f++; *f == '-' || *f == '0'; f++) if (*f == '-') gauche = 1; else zero = 1;
-        while (isdigit(*f)) larg = larg * 10 + *f++ - '0';
-        while (*f == 'l' || *f == 'z') lng = 1, f++;
-        char t[32], *s = t + sizeof t - 1; *s = 0;
-        if (*f == 's') { s = va_arg(a, char *); if (!s) s = "(null)"; }
-        else if (*f == 'c') { *--s = (char)va_arg(a, int); }
-        else if (*f == '%') { *--s = '%'; }
-        else {
-            int base = *f == 'x' ? 16 : *f == 'o' ? 8 : 10, neg = 0;
-            unsigned long v;
-            if (*f == 'd') { long x = lng ? va_arg(a, long) : va_arg(a, int); neg = x < 0; v = neg ? -(unsigned long)x : (unsigned long)x; }
-            else v = lng ? va_arg(a, unsigned long) : va_arg(a, unsigned);
-            do *--s = "0123456789abcdef"[v % base]; while (v /= base);
-            if (neg) *--s = '-';
+        int gauche = 0, zero = 0, plus = 0, blanc = 0, diese = 0, larg = 0, prec = -1, lng = 0;
+        for (f++;; f++) {
+            if (*f == '-') gauche = 1; else if (*f == '0') zero = 1; else if (*f == '+') plus = 1;
+            else if (*f == ' ') blanc = 1; else if (*f == '#') diese = 1; else break;
         }
-        int l = (int)strlen(s);
-        for (int i = l; !gauche && i < larg; i++) MET(zero ? '0' : ' ');
-        while (*s) MET(*s++);
-        for (int i = l; gauche && i < larg; i++) MET(' ');
+        if (*f == '*') { larg = va_arg(a, int); f++; if (larg < 0) gauche = 1, larg = -larg; }
+        else while (isdigit(*f)) larg = larg * 10 + *f++ - '0';
+        if (*f == '.') {
+            prec = 0;
+            if (*++f == '*') { prec = va_arg(a, int); f++; }
+            else while (isdigit(*f)) prec = prec * 10 + *f++ - '0';
+        }
+        int courte = 0;
+        for (;; f++) { if (*f == 'l' || *f == 'z' || *f == 'j' || *f == 't') lng = 1; else if (*f == 'h') courte++; else break; }
+        char t[32], *s = t + sizeof t - 1, prefixe[3] = { 0 }; *s = 0;
+        int l, zeros = 0;
+        if (!*f) break;
+        if (*f == 's') {
+            s = va_arg(a, char *); if (!s) s = "(null)";
+            for (l = 0; (prec < 0 || l < prec) && s[l]; l++) {}
+        } else if (*f == 'c') { *--s = (char)va_arg(a, int); l = 1; }
+        else if (*f == '%') { *--s = '%'; l = 1; }
+        else if (*f == 'n') { *va_arg(a, int *) = (int)n; continue; }
+        else {
+            int signe = *f == 'd' || *f == 'i', base = *f == 'x' || *f == 'X' || *f == 'p' ? 16 : *f == 'o' ? 8 : 10;
+            unsigned long v;
+            if (*f == 'p') { v = (unsigned long)va_arg(a, void *); diese = 1; }
+            else if (signe) {
+                long x = lng ? va_arg(a, long) : va_arg(a, int);
+                if (courte == 1) x = (short)x; else if (courte) x = (signed char)x;
+                if (x < 0) prefixe[0] = '-'; else if (plus) prefixe[0] = '+'; else if (blanc) prefixe[0] = ' ';
+                v = x < 0 ? -(unsigned long)x : (unsigned long)x;
+            } else {
+                v = lng ? va_arg(a, unsigned long) : va_arg(a, unsigned);
+                if (courte == 1) v = (unsigned short)v; else if (courte) v = (unsigned char)v;
+            }
+            if (diese && base == 16 && v) prefixe[0] = '0', prefixe[1] = *f == 'X' ? 'X' : 'x';
+            if (v || prec) do *--s = (*f == 'X' ? "0123456789ABCDEF" : "0123456789abcdef")[v % base]; while (v /= base);
+            if (diese && base == 8 && *s != '0') *--s = '0';
+            l = (int)strlen(s);
+            if (prec > l) zeros = prec - l;
+            int p = (int)strlen(prefixe);
+            if (zero && !gauche && prec < 0 && larg > l + p) zeros = larg - l - p;
+        }
+        int total = l + zeros + (int)strlen(prefixe);
+        for (int i = total; !gauche && i < larg; i++) MET(' ');
+        for (char *p = prefixe; *p; p++) MET(*p);
+        for (int i = 0; i < zeros; i++) MET('0');
+        for (int i = 0; i < l; i++) MET(s[i]);
+        for (int i = total; gauche && i < larg; i++) MET(' ');
     }
     if (cap) d[n < cap ? n : cap - 1] = 0;
     return (int)n;
@@ -327,9 +357,17 @@ int vsnprintf(char *d, size_t cap, const char *f, va_list a)
 int snprintf(char *d, size_t n, const char *f, ...) { va_list a; va_start(a, f); int r = vsnprintf(d, n, f, a); va_end(a); return r; }
 static int vdp(int fd, const char *f, va_list a)
 {
-    char t[1024]; int n = vsnprintf(t, sizeof t, f, a);
-    if (n > (int)sizeof t - 1) n = sizeof t - 1;
-    return write(fd, t, n) == n ? n : -1;
+    char t[1024], *p = t;
+    va_list b; __builtin_va_copy(b, a);
+    int n = vsnprintf(t, sizeof t, f, a);
+    if (n > (int)sizeof t - 1) {
+        if ((p = malloc((size_t)n + 1))) vsnprintf(p, (size_t)n + 1, f, b);
+        else p = t, n = sizeof t - 1;
+    }
+    va_end(b);
+    int r = write(fd, p, n) == n ? n : -1;
+    if (p != t) free(p);
+    return r;
 }
 int dprintf(int fd, const char *f, ...) { va_list a; va_start(a, f); int r = vdp(fd, f, a); va_end(a); return r; }
 char *strerror(int e)
@@ -371,15 +409,22 @@ static const char *ensemble(const char *p, int c, int *dedans)
     *dedans = vu != non;
     return p + 1;
 }
-int fnmatch(const char *m, const char *s, int opt)
+static int correspond_motif(const char *m, const char *s, const char *debut, int opt)
 {
+    int tete = (opt & FNM_PERIOD) && *s == '.' && (s == debut || ((opt & FNM_PATHNAME) && s[-1] == '/'));
+    int barre = (opt & FNM_PATHNAME) && *s == '/';
     if (!*m) return *s != 0;
-    if (*m == '*') return (!fnmatch(m + 1, s, opt) || (*s && !fnmatch(m, s + 1, opt))) ? 0 : 1;
+    if (*m == '*') {
+        if (tete) return 1;
+        return !correspond_motif(m + 1, s, debut, opt) || (*s && !barre && !correspond_motif(m, s + 1, debut, opt)) ? 0 : 1;
+    }
     if (!*s) return 1;
     if (*m == '[') {
         int dedans; const char *f = ensemble(m + 1, (u8)*s, &dedans);
-        if (f) return dedans ? fnmatch(f, s + 1, opt) : 1;
+        if (f) return dedans && !tete && !barre ? correspond_motif(f, s + 1, debut, opt) : 1;
     }
-    if (*m == '\\' && m[1]) m++; else if (*m == '?') return fnmatch(m + 1, s + 1, opt);
-    return *m == *s ? fnmatch(m + 1, s + 1, opt) : 1;
+    if (*m == '?') return tete || barre ? 1 : correspond_motif(m + 1, s + 1, debut, opt);
+    if (*m == '\\' && m[1] && !(opt & FNM_NOESCAPE)) m++;
+    return *m == *s ? correspond_motif(m + 1, s + 1, debut, opt) : 1;
 }
+int fnmatch(const char *m, const char *s, int opt) { return correspond_motif(m, s, s, opt); }

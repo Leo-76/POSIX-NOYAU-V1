@@ -120,7 +120,7 @@ int menu_demarrage(void); void clavier_qwerty(void); time_t horloge_rtc(void);
 /* temps.c */
 void temps_tic(struct proc *); long temps_appel(long n, u64 a, u64 b, u64 d);
 /* select.c, file.c, tty.c */
-long sys_select(u64); struct file *fd_get(int); int tty_pret(void);
+long sys_select(u64), sys_poll(u64, u64, i64); struct file *fd_get(int); int tty_pret(void);
 
 /* signal.c */
 int signal_info(struct proc *, int, const siginfo_t *); int signal_prend(struct fil *, int, siginfo_t *); void signal_purge(struct proc *, int); int signal_fil(struct fil *, int);

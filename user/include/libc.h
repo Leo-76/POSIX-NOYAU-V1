@@ -58,6 +58,10 @@ char *getenv(const char *); int setenv(const char *, const char *, int); int uns
 int vsnprintf(char *, size_t, const char *, va_list); int snprintf(char *, size_t, const char *, ...);
 int printf(const char *, ...); int dprintf(int, const char *, ...); int puts(const char *); int putchar(int);
 void perror(const char *); char *strerror(int);
+#define FNM_NOMATCH 1
+#define FNM_PATHNAME 1
+#define FNM_NOESCAPE 2
+#define FNM_PERIOD 4
 int fnmatch(const char *, const char *, int);
 #define CHAR_BIT 8
 #define SCHAR_MIN (-128)
