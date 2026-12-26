@@ -3,16 +3,6 @@
 Noyau x86_64 pédagogique, écrit en C, qui offre à ses programmes les appels POSIX de base :
 processus, fils d'exécution, mémoire partagée, fichiers, tubes, signaux, terminal. Il démarre sous QEMU jusqu'à un shell.
 
-
-
-![Menu de démarrage](captures/osp-menu.png)
-
-![Le shell OSP, clavier AZERTY](captures/osp-shell.png)
-
-![Les essais dans le noyau](captures/osp-essais.png)
-
-Mesure avec posixtestsuite : [tests/pts/RESULTATS.md](tests/pts/RESULTATS.md).
-
 ## Construire et lancer
 
 Il faut `x86_64-elf-gcc` et `qemu-system-x86_64` (sous Linux x86_64 : `make CROSS=`).
