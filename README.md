@@ -89,21 +89,7 @@ Un démon `cron`, lancé par init, exécute les travaux de `at`, `batch` et `cro
 sortie des travaux est ajoutée à `/var/mail/<utilisateur>`. `batch` lance au plus tôt (la charge n'est pas
 mesurée) ; les fichiers `at.allow`, `at.deny`, `cron.allow` et `cron.deny` ne sont pas lus.
 
-## Ce qui manque
-
-- **Disque** : seul `/disque` persiste ; IDE seulement (ni AHCI ni virtio), pas de partitions, de journal
-  ni de vérificateur.
-- Threads : pas d'héritage de priorité, pas de mutex robustes. Sémaphores et files System V absents.
-- Liens symboliques, réseau.
-- **Calcul flottant** : SSE et x87 ne sont pas activés ; un programme qui les utilise reçoit `SIGILL`.
-- `termios` : un seul terminal ; vitesses et format des caractères mémorisés mais sans effet.
-- Libc : partielle. Pas de flottants (donc ni `<math.h>`, ni `%f`, ni `difftime`), pas
-  d'entrées-sorties en caractères larges, pas de catalogues de messages (`catgets` rend le texte par défaut), pas de `popen` ; seule la locale `C` existe.
-- Shell : proche d'un `sh` POSIX mais non certifié (`ulimit` ne règle que la taille de
-  fichier). Manquent aussi `awk`,
-  `make`, `vi`, `patch`, `m4`.
-- Noyau : un seul processeur, non préemptible, pas de copie à l'écriture, pas de SMEP/SMAP,
-  démarrage BIOS seulement (pas d'UEFI).
+Projet d'apprentissage, incomplet.
 
 Limites fixes : 64 processus, 128 fils d'exécution, 128 projections par processus, 32 descripteurs par processus, 512 inodes en mémoire et 256 sur disque, 2 Mo par fichier,
 noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.

@@ -13,5 +13,6 @@ f = I + '/RESULTATS.md'; vieux = open(f).read() if os.path.exists(f) else ''
 lignes = [l for l in vieux.split('\n') if re.match(r'\| [1-9] ', l) and not l.startswith('| ' + sys.argv[1] + ' ')]
 lignes.append(f"| {sys.argv[1]} | {ok} | {c['PASS']} | {c['FAIL']} | {c['UNRESOLVED']} | {c['delai']} |")
 open(f, 'w').write(f"# posixtestsuite 1.5.2 sur POSIX-NOYAU (QEMU)\n\n{len(r)} programmes.\n\n| etape | construits | PASS | FAIL | UNRESOLVED | delai |\n|---|--:|--:|--:|--:|--:|\n"
-    + '\n'.join(lignes) + '\n\n## Ce qui manque (premiere cause par fichier)\n\n| cause | nombre |\n|---|--:|\n' + ''.join(f'| {k} | {v} |\n' for k, v in h.most_common())
+    + '\n'.join(lignes) + '\n')
+open(B + '/pts-details.md', 'w').write('## Ce qui manque (premiere cause par fichier)\n\n| cause | nombre |\n|---|--:|\n' + ''.join(f'| {k} | {v} |\n' for k, v in h.most_common())
     + '\n## En echec ou non resolus\n\n' + ''.join(f'- {n} : {noms.get(v, v)}\n' for n, v in sorted(e.items()) if noms.get(v, v) not in ('PASS', 'UNSUPPORTED', 'UNTESTED')))
