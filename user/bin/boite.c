@@ -77,18 +77,7 @@ int main(int ac, char **av)
         printf("\n");
     }
     else if (EST("sleep") && ac > 1) sleep(atoi(av[1]));
-    else if (EST("kill") && ac > 1) {
-        int s = SIGTERM, i = 1;
-        if (av[1][0] == '-') {
-            static const struct { const char *n; int s; } noms[] = { { "HUP", SIGHUP }, { "INT", SIGINT }, { "QUIT", SIGQUIT }, { "KILL", SIGKILL }, { "USR1", SIGUSR1 },
-                { "USR2", SIGUSR2 }, { "PIPE", SIGPIPE }, { "ALRM", SIGALRM }, { "TERM", SIGTERM }, { "CONT", SIGCONT }, { "STOP", SIGSTOP }, { "TSTP", SIGTSTP } };
-            const char *n = av[1] + 1; i = 2;
-            if (!strcmp(n, "s") && ac > 2) n = av[2], i = 3;
-            s = isdigit(*n) ? atoi(n) : -1;
-            for (int k = 0; s < 0 && k < 12; k++) if (!strcmp(n, noms[k].n)) s = noms[k].s;
-        }
-        for (; i < ac; i++) if (kill(atoi(av[i]), s)) echec(av[i]);
-    } else if (EST("free")) {
+    else if (EST("free")) {
         struct meminfo m; syscall(SYS_meminfo, (long)&m, 0, 0);
         printf("pages libres %lu/%lu, processus %lu, inodes %lu, fichiers ouverts %lu\n", m.pages_libres, m.pages_totales, m.procs, m.inodes, m.fichiers);
     } else if (EST("su") && ac > 1) {

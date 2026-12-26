@@ -149,4 +149,34 @@ seq 30 > n; v more-tube "$(more n | wc -l | tr -d ' ')" 30
 stty -a </dev/null >s 2>/dev/null; v stty-pas-terminal $? 1
 cd /tmp; rm -r g
 rm -r /tmp/u /tmp/te /tmp/nc /tmp/fd
+mkdir /tmp/c; cd /tmp/c
+v printf-prec "$(printf '%.2s|%+d|%X|%*d|%#o' abc 5 255 3 7 8)" "ab|+5|FF|  7|010"
+v printf-b "$(command -v x >/dev/null; printf '%b' 'a\tb' | od -c | head -1 | tr -s ' ')" '0000000 a \t b'
+v printf-car "$(printf '%d' "'A")" 65
+v printf-bin "$(echo 7 | xargs printf '%03d')" 007
+echo bonjour > a; v file "$(file a . | tr '\n' ' ')" "a: ASCII text .: directory "
+v file-elf "$(file /bin/boite)" "/bin/boite: ELF 64-bit executable"
+pathchk -p bon/nom; v pathchk $? 0
+pathchk -p 'a b' 2>/dev/null; v pathchk-car $? 1
+v getconf "$(getconf NAME_MAX /) $(getconf INT_MAX)" "59 2147483647"
+v time "$( (time -p true) 2>&1 | wc -l | tr -d ' ')" 3
+time -p false 2>/dev/null; v time-statut $? 1
+printf 'abc\000\001def ghi\n' > b
+v uu "$(uuencode b x | uudecode -o /dev/stdout | cksum)" "$(cksum < b)"
+v uu64 "$(uuencode -m b x | uudecode -o /dev/stdout | cksum)" "$(cksum < b)"
+v uu-forme "$(printf Cat | uuencode x | head -2 | tail -1)" '#0V%T'
+v uu64-forme "$(printf Ca | uuencode -m x | head -2 | tail -1)" 'Q2E='
+v strings "$(strings -n 5 b)" "def ghi"
+v tsort "$(echo 'b c a b d d' | tsort | tr '\n' ' ')" "a b c d "
+v expand "$(printf 'a\tb\n' | expand -t 4)" "a   b"
+v unexpand "$(printf '        x  y\n' | unexpand | od -c | head -1 | tr -s ' ')" '0000000 \t x y \n'
+v asa "$(printf ' un\n0deux\n' | asa | tr '\n' /)" "un//deux/"
+logger essai de journal; v logger "$(grep -c 'root: essai de journal' /var/log/messages)" 1
+v locale "$(locale charmap)" ANSI_X3.4-1968
+mesg n; v mesg "$(mesg)" "is n"; mesg y
+v kill-l "$(kill -l 143)" TERM
+sleep 5 & kill -s KILL $!; wait $!; v kill-s $? 137
+v pr "$(printf '1\n2\n3\n4\n' | pr -t -2 -s: | tr '\n' ' ')" "1:3 2:4 "
+v pr-entete "$(echo x | pr -h titre | wc -l | tr -d ' ')" 66
+cd /tmp; rm -r c
 echo "shell : $((n-e))/$n"

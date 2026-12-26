@@ -628,9 +628,28 @@ static int fait_date(int ac, char **av)
 #include "outils2.h"
 #include "fichiers.h"
 #include "outils3.h"
+#include "printf.h"
+#include "outils4.h"
 static int fait_outil(const char *c, int ac, char **av)
 {
 #define EST_(x) (!strcmp(c, x))
+    if (EST_("file")) return fait_file(ac, av);
+    if (EST_("pathchk")) return fait_pathchk(ac, av);
+    if (EST_("getconf")) return fait_getconf(ac, av);
+    if (EST_("time")) return fait_time(ac, av);
+    if (EST_("uuencode")) return fait_uuencode(ac, av);
+    if (EST_("uudecode")) return fait_uudecode(ac, av);
+    if (EST_("strings")) return fait_strings(ac, av);
+    if (EST_("tsort")) return fait_tsort(ac, av);
+    if (EST_("expand")) return fait_expand(ac, av, 0);
+    if (EST_("unexpand")) return fait_expand(ac, av, 1);
+    if (EST_("asa")) return fait_asa(ac, av);
+    if (EST_("logger")) return fait_logger(ac, av);
+    if (EST_("locale")) return fait_locale(ac, av);
+    if (EST_("mesg")) return fait_mesg(ac, av);
+    if (EST_("kill")) return fait_kill(ac, av);
+    if (EST_("printf")) return fmt_printf(ac, av);
+    if (EST_("pr")) return fait_pr(ac, av);
     if (EST_("sort")) return fait_sort(ac, av);
     if (EST_("uniq")) return fait_uniq(ac, av);
     if (EST_("cut")) return fait_cut(ac, av);
