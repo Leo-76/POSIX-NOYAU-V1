@@ -10,7 +10,7 @@ for n, k, d in r:
     if k == 'liaison': h['fonction absente de la bibliotheque'] += 1
 ok = sum(k == 'ok' for n, k, d in r)
 f = I + '/RESULTATS.md'; vieux = open(f).read() if os.path.exists(f) else ''
-lignes = [l for l in vieux.split('\n') if re.match(r'\| [1-9] ', l) and not l.startswith('| ' + sys.argv[1] + ' ')]
+lignes = [l for l in vieux.split('\n') if re.match(r'\| \d+ ', l) and not l.startswith('| ' + sys.argv[1] + ' ')]
 lignes.append(f"| {sys.argv[1]} | {ok} | {c['PASS']} | {c['FAIL']} | {c['UNRESOLVED']} | {c['delai']} |")
 open(f, 'w').write(f"# posixtestsuite 1.5.2 sur POSIX-NOYAU (QEMU)\n\n{len(r)} programmes.\n\n| etape | construits | PASS | FAIL | UNRESOLVED | delai |\n|---|--:|--:|--:|--:|--:|\n"
     + '\n'.join(lignes) + '\n')

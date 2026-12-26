@@ -12,3 +12,4 @@
 | 8 (shell, utilitaires, disque) | 1634 | 1399 | 69 | 48 | 3 |
 | 9 corrections TEST-POSIX | 1642 | 1428 | 48 | 48 | 2 |
 | 10 commandes et en-têtes, lot système | 1648 | 1460 | 20 | 51 | 1 |
+| 11 liens symboliques, nouveautés 2024 | 1648 | 1458 | 20 | 51 | 3 |
