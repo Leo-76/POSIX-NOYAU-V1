@@ -8,7 +8,7 @@ KFLAGS = $(COMMUN) -mcmodel=kernel -fno-tree-loop-distribute-patterns
 UFLAGS = $(COMMUN) -mcmodel=small -ffunction-sections -fno-tree-loop-distribute-patterns -Iuser/include
 B = build
 ENTETES = $(wildcard user/include/*.h user/include/sys/*.h) include/abi.h
-PROGS = init sh boite essais
+PROGS = init sh boite essais newgrp planif
 KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o fil.o ata.o disque.o binaires.o)
 
 all: $(B)/noyau.elf
@@ -55,6 +55,7 @@ test: all
 	python3 tests/essais.py
 	python3 tests/sans_serie.py
 	python3 tests/disque.py
+	python3 tests/systeme.py
 iso: all
 	sh iso/construire.sh
 clean:

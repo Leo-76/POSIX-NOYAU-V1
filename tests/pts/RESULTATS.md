@@ -11,22 +11,19 @@
 | 6 (semaphores, messages, aio) | 1634 | 1395 | 75 | 48 | 1 |
 | 8 (shell, utilitaires, disque) | 1634 | 1399 | 69 | 48 | 3 |
 | 9 corrections TEST-POSIX | 1642 | 1428 | 48 | 48 | 2 |
+| 10 commandes et en-têtes, lot système | 1648 | 1460 | 20 | 51 | 1 |
 
 ## Ce qui manque (premiere cause par fichier)
 
 | cause | nombre |
 |---|--:|
-| declaration, type ou constante manquante | 10 |
+| declaration, type ou constante manquante | 12 |
 | fonction absente de la bibliotheque | 9 |
-| en-tete absent : sys/resource.h | 5 |
 | en-tete absent : sys/ipc.h | 2 |
 | en-tete absent : features.h | 2 |
-| en-tete absent : langinfo.h | 2 |
-| en-tete absent : nl_types.h | 1 |
 
 ## En echec ou non resolus
 
-- aio_cancel/3-1 : delai
 - aio_read/8-1 : FAIL
 - aio_suspend/1-1 : UNRESOLVED
 - aio_suspend/4-1 : UNRESOLVED
@@ -35,15 +32,15 @@
 - aio_suspend/8-1 : UNRESOLVED
 - aio_suspend/9-1 : UNRESOLVED
 - aio_write/6-1 : FAIL
-- asctime/1-1 : FAIL
 - fork/18-1 : UNRESOLVED
+- fork/7-1 : UNRESOLVED
 - lio_listio/14-1 : FAIL
 - mlockall/3-6 : FAIL
 - mlockall/3-7 : UNRESOLVED
 - mmap/1-2 : UNRESOLVED
 - mmap/28-1 : FAIL
 - pthread_cond_destroy/2-1 : FAIL
-- pthread_cond_init/1-3 : FAIL
+- pthread_cond_init/4-1 : UNRESOLVED
 - pthread_cond_timedwait/2-5 : UNRESOLVED
 - pthread_condattr_destroy/4-1 : signal 11
 - pthread_condattr_getpshared/1-1 : UNRESOLVED
@@ -61,6 +58,7 @@
 - pthread_exit/5-1 : UNRESOLVED
 - pthread_getschedparam/1-3 : FAIL
 - pthread_mutex_getprioceiling/1-1 : FAIL
+- pthread_mutex_init/5-1 : UNRESOLVED
 - pthread_mutexattr_destroy/4-1 : signal 11
 - pthread_mutexattr_getpshared/1-1 : UNRESOLVED
 - pthread_mutexattr_getpshared/1-2 : UNRESOLVED
@@ -80,32 +78,6 @@
 - sched_getscheduler/7-1 : FAIL
 - sched_setparam/2-1 : UNRESOLVED
 - sched_setparam/2-2 : UNRESOLVED
-- sigaction/16-1 : FAIL
-- sigaction/16-10 : FAIL
-- sigaction/16-11 : FAIL
-- sigaction/16-12 : FAIL
-- sigaction/16-13 : FAIL
-- sigaction/16-14 : FAIL
-- sigaction/16-15 : FAIL
-- sigaction/16-16 : FAIL
-- sigaction/16-17 : FAIL
-- sigaction/16-18 : FAIL
-- sigaction/16-19 : FAIL
-- sigaction/16-2 : FAIL
-- sigaction/16-20 : FAIL
-- sigaction/16-21 : FAIL
-- sigaction/16-22 : FAIL
-- sigaction/16-23 : FAIL
-- sigaction/16-24 : FAIL
-- sigaction/16-25 : FAIL
-- sigaction/16-26 : FAIL
-- sigaction/16-3 : FAIL
-- sigaction/16-4 : FAIL
-- sigaction/16-5 : FAIL
-- sigaction/16-6 : FAIL
-- sigaction/16-7 : FAIL
-- sigaction/16-8 : FAIL
-- sigaction/16-9 : FAIL
 - sigaddset/1-core-buildonly : UNRESOLVED
 - sigaddset/4-core-buildonly : UNRESOLVED
 - sigaltstack/9-1 : UNRESOLVED

@@ -5,6 +5,7 @@ int main(void)
     setvbuf(stdout, NULL, _IONBF, 0);
     open("/dev/console", O_RDWR); dup(0); dup(0);
     int fd = open("/etc/motd", O_RDONLY); char t[256]; ssize_t n = read(fd, t, sizeof t); write(1, t, n); close(fd);
+    if (!fork()) { execl("/bin/cron", "cron", (char *)0); _exit(127); }     /* at et crontab */
     for (;;) {
         pid_t sh = fork();
         if (sh == 0) {

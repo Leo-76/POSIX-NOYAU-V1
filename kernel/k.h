@@ -13,6 +13,7 @@
 #define NINODE (NRAM + 256)   /* puis ceux du disque */
 #define NFILE 256
 #define KPILE 16384
+#define TAILLE_MAX (512 * PAGE)   /* plus gros fichier possible */
 #define HZ 100
 #define USER_BASE 0x40000000UL
 #define USER_TOP  0x80000000UL
@@ -59,6 +60,8 @@ struct proc {
     int arret_signale, sig_arret, a_exec;
     u64 utime, stime, cutime, cstime;
     char nom[32];               /* dernier programme execute, pour ps */
+    int nice;                   /* -20 (favorise) a 19 */
+    u64 lim_fichier, lim_fichier_max;   /* RLIMIT_FSIZE, en octets */
 };
 /* un fil d'execution : ce que l'ordonnanceur choisit */
 enum etat_fil { F_LIBRE, F_PRET, F_DORT };
@@ -74,6 +77,7 @@ struct fil {
     stack_t pile_sig;
     int politique, prio;
     u64 fsbase, temps;
+    int passe, tranche;         /* pour nice : tours sautes, tics consommes */
     struct file *tenu;          /* fichier en cours d'utilisation pendant un appel bloquant */
 };
 
@@ -151,6 +155,7 @@ u32 ata_init(void); int ata_lit(u32 lba, void *, int n); int ata_ecrit(u32 lba, 
 struct inode *disque_monte(void); void disque_sync(void); void disque_inode(struct inode *);
 int disque_present(struct inode *, u64 page); int disque_lit(struct inode *, u64 page, void *); int disque_ecrit(struct inode *, u64 page, const void *);
 void disque_tronque(struct inode *, u64);
+void disque_etat(u64 *blocs, u64 *libres, u64 *inodes, u64 *inodes_libres);
 void fs_monte_disque(void);
 
 /* file.c */

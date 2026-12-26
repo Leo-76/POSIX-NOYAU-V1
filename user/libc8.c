@@ -3,6 +3,7 @@
 #include <poll.h>
 #include <sys/uio.h>
 #include <sys/resource.h>
+#include <sys/statvfs.h>
 #include <libgen.h>
 #include <search.h>
 #include <glob.h>
@@ -427,7 +428,12 @@ int getrlimit(int r, struct rlimit *l)
     switch (r) {
     case RLIMIT_CORE: v = 0; break;                                  /* aucun fichier core */
     case RLIMIT_CPU: case RLIMIT_DATA: case RLIMIT_AS: v = RLIM_INFINITY; break;
-    case RLIMIT_FSIZE: v = 2 * 1024 * 1024; break;
+    case RLIMIT_FSIZE: {
+        struct noyau_limite n;
+        if (syscall(SYS_getrlimit, (long)&n, 0, 0)) return -1;
+        l->rlim_cur = n.cur; l->rlim_max = n.max;
+        return 0;
+    }
     case RLIMIT_NOFILE: v = OPEN_MAX; break;
     case RLIMIT_STACK: v = 128 * 1024; break;
     default: EN_ERREUR(EINVAL);
@@ -440,6 +446,10 @@ int setrlimit(int r, const struct rlimit *l)
     struct rlimit a;
     if (getrlimit(r, &a)) return -1;
     if (l->rlim_cur > l->rlim_max) EN_ERREUR(EINVAL);
+    if (r == RLIMIT_FSIZE) {
+        struct noyau_limite n = { l->rlim_cur, l->rlim_max };
+        return syscall(SYS_setrlimit, (long)&n, 0, 0);
+    }
     if (l->rlim_cur == a.rlim_cur && l->rlim_max == a.rlim_max) return 0;
     EN_ERREUR(EPERM);                   /* le noyau ne sait pas changer une limite : on ne fait pas semblant */
 }
@@ -452,4 +462,27 @@ int getrusage(int qui, struct rusage *u)
     u->ru_utime = (struct timeval){ a / CLK_TCK, a % CLK_TCK * (1000000 / CLK_TCK) };
     u->ru_stime = (struct timeval){ s / CLK_TCK, s % CLK_TCK * (1000000 / CLK_TCK) };
     return 0;
+}
+
+/* ---------- priorites et systemes de fichiers ---------- */
+int getpriority(int genre, id_t qui)
+{
+    int r = syscall(SYS_getpriority, genre, qui, 0);
+    return r < 0 ? -1 : (errno = 0, r - NZERO);       /* -1 est aussi une valeur : errno la distingue */
+}
+int setpriority(int genre, id_t qui, int v) { return syscall(SYS_setpriority, genre, qui, v); }
+int nice(int n)
+{
+    errno = 0;
+    int v = getpriority(PRIO_PROCESS, 0);
+    if (errno) return -1;
+    if (setpriority(PRIO_PROCESS, 0, v + n)) { if (errno == EACCES) errno = EPERM; return -1; }
+    return getpriority(PRIO_PROCESS, 0);
+}
+int statvfs(const char *c, struct statvfs *s) { return syscall(SYS_statvfs, (long)c, (long)s, 0); }
+int fstatvfs(int fd, struct statvfs *s)
+{
+    struct stat st;
+    if (fstat(fd, &st)) return -1;
+    return statvfs(st.st_dev == 2 ? "/disque" : "/", s);     /* deux systemes seulement : memoire et disque */
 }

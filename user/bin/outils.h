@@ -634,6 +634,7 @@ static int fait_date(int ac, char **av)
 #include "pax.h"
 #include "bc.h"
 #include "outils5.h"
+#include "systeme.h"
 static int fait_outil(const char *c, int ac, char **av)
 {
 #define EST_(x) (!strcmp(c, x))
@@ -658,6 +659,11 @@ static int fait_outil(const char *c, int ac, char **av)
     if (EST_("pax")) return fait_pax(ac, av);
     if (EST_("bc")) return fait_bc(ac, av);
     if (EST_("link")) return fait_link(ac, av);
+    if (EST_("df")) return fait_df(ac, av);
+    if (EST_("id")) return fait_id(ac, av);
+    if (EST_("nice")) return fait_nice(ac, av);
+    if (EST_("renice")) return fait_renice(ac, av);
+    if (EST_("fuser")) return fait_fuser(ac, av);
     if (EST_("unlink")) return fait_unlink(ac, av);
     if (EST_("what")) return fait_what(ac, av);
     if (EST_("csplit")) return fait_csplit(ac, av);

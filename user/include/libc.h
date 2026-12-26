@@ -88,7 +88,7 @@ int fnmatch(const char *, const char *, int);
 #define _POSIX_MQ_PRIO_MAX 32
 #define _POSIX_AIO_LISTIO_MAX 2
 #define _POSIX_AIO_MAX 1
-int seteuid(uid_t), setegid(gid_t), mkstemp(char *);
+int seteuid(uid_t), setegid(gid_t), mkstemp(char *), nice(int);
 #include "posix.h"
 #include "posix2.h"
 

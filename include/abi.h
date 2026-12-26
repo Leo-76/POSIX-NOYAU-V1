@@ -24,7 +24,8 @@ enum {
     SYS_timer_create=222, SYS_timer_settime=223, SYS_timer_gettime=224, SYS_timer_getoverrun=225, SYS_timer_delete=226,
     SYS_clock_settime=227, SYS_clock_gettime=228, SYS_clock_getres=229,
     SYS_mmap=9, SYS_mprotect=10, SYS_munmap=11, SYS_msync=26, SYS_mlock=149, SYS_gettid=186, SYS_tkill=200, SYS_futex=202,
-    SYS_meminfo=500, SYS_arret=501, SYS_fil_cree=502, SYS_fil_fin=503, SYS_fil_tls=504, SYS_fil_sched=505, SYS_fil_temps=506, SYS_setreuid_effectif=507, SYS_procliste=508
+    SYS_meminfo=500, SYS_arret=501, SYS_fil_cree=502, SYS_fil_fin=503, SYS_fil_tls=504, SYS_fil_sched=505, SYS_fil_temps=506, SYS_setreuid_effectif=507, SYS_procliste=508,
+    SYS_fichiers=509, SYS_getrlimit=97, SYS_statvfs=137, SYS_getpriority=140, SYS_setpriority=141, SYS_setrlimit=160
 };
 
 /* erreurs */
@@ -271,6 +272,17 @@ enum { VINTR=0, VQUIT, VERASE, VKILL, VEOF, VTIME, VMIN, VSTART=8, VSTOP, VSUSP,
 #define TCIOFF 2
 #define TCION 3
 
+/* noms et valeurs des priorites et des limites, partages avec sys/resource.h et sys/statvfs.h */
+#define PRIO_PROCESS 0
+#define PRIO_PGRP 1
+#define PRIO_USER 2
+#define NZERO 20
+struct noyau_limite { u64 cur, max; };
+struct statvfs { unsigned long f_bsize, f_frsize; u64 f_blocks, f_bfree, f_bavail, f_files, f_ffree, f_favail; unsigned long f_fsid, f_flag, f_namemax; };
+#define ST_RDONLY 1
+#define ST_NOSUID 2
+/* fichiers tenus par les processus, pour fuser : genre 'f' descripteur, 'c' repertoire courant, 'm' projection */
+struct fichinfo { int pid; u32 uid, dev; u64 ino; int genre; };
 struct procinfo { int pid, ppid, pgid, sid; u32 uid; int zombie; u64 temps; char nom[32]; };
 struct meminfo { u64 pages_libres, pages_totales, procs, inodes, fichiers; };
 #endif

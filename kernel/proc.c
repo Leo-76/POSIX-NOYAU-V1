@@ -59,6 +59,7 @@ struct proc *proc_alloue(void)
         struct proc *p = &procs[i];
         memset(p, 0, sizeof *p);
         p->pid = pid_nouveau();
+        p->lim_fichier = p->lim_fichier_max = TAILLE_MAX;
         p->etat = VIVANT;
         return p;
     }
@@ -66,6 +67,13 @@ struct proc *proc_alloue(void)
 }
 
 static int executable(struct fil *f) { return f->etat == F_PRET && f->p->etat == VIVANT; }
+/* nice > 0 : le fil laisse passer des tours ; nice < 0 : il garde le processeur plus de tics. 0 : rien ne change. */
+static int saute_tour(struct fil *f)
+{
+    if (f->p->nice <= 0 || f->passe >= (f->p->nice + 3) / 4) return 0;
+    f->passe++;
+    return 1;
+}
 void ordonnanceur(void)
 {
     static int dernier;
@@ -76,6 +84,8 @@ void ordonnanceur(void)
         for (int k = 1; k <= NFIL; k++) {
             int i = (dernier + k) % NFIL;
             if (!executable(&fils[i]) || fils[i].prio < haute) continue;
+            if (saute_tour(&fils[i])) { trouve = 2; continue; }
+            fils[i].passe = 0;
             dernier = i; moi = &fils[i]; cur = moi->p; trouve = 1;
             vm_active(cur->pml4);
             msr_fs(moi->fsbase);
@@ -97,6 +107,8 @@ void preempte(void)
         while (i < NFIL && !(executable(&fils[i]) && fils[i].prio > moi->prio)) i++;
         if (i == NFIL) return;
     }
+    if (moi->p->nice < 0 && ++moi->tranche <= -moi->p->nice / 4) return;
+    moi->tranche = 0;
     yield();
 }
 /* renvoie -ERESTART si un signal interrompt l'attente */
@@ -139,6 +151,7 @@ int sys_fork(void)
     p->ppid = cur->pid; p->pgid = cur->pgid; p->sid = cur->sid;
     for (int i = 0; i < OPEN_MAX; i++) if ((p->fd[i] = cur->fd[i])) p->fd[i]->refs++;
     p->cloexec = cur->cloexec; p->cwd = iget(cur->cwd); p->umask = cur->umask;
+    p->nice = cur->nice; p->lim_fichier = cur->lim_fichier; p->lim_fichier_max = cur->lim_fichier_max;
     memcpy(p->nom, cur->nom, sizeof p->nom);
     p->uid = cur->uid; p->euid = cur->euid; p->suid = cur->suid;
     p->gid = cur->gid; p->egid = cur->egid; p->sgid = cur->sgid;

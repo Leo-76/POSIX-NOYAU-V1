@@ -169,6 +169,10 @@ static long write_fichier(struct file *f, u64 buf, u64 n)
     struct inode *ip = f->ip;
     if (S_ISCHR(ip->mode)) return ip->rdev == 1 ? tty_ecrit(buf, n) : (long)n;
     if (f->flags & O_APPEND) f->off = ip->size;
+    if (n && S_ISREG(ip->mode)) {           /* RLIMIT_FSIZE : ecriture partielle, puis SIGXFSZ */
+        if (f->off >= cur->lim_fichier) { signal_envoie(cur, SIGXFSZ); return -EFBIG; }
+        if (n > cur->lim_fichier - f->off) n = cur->lim_fichier - f->off;
+    }
     long r = inode_ecrit(ip, (void *)buf, f->off, n);
     if (r > 0) f->off += r;
     return r;

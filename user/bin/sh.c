@@ -2,6 +2,7 @@
    en ligne, if / while / until / for / case, groupes, sous-shells, fonctions, $(...), $((...)),
    ${v:-m}, jokers, controle des travaux, edition de ligne avec historique et completion. */
 #include <libc.h>
+#include <sys/resource.h>
 #define NJ 16
 #define NH 100
 
@@ -37,6 +38,7 @@ static char **params; static int nparams; static const char *nom0 = "sh";
 static pid_t shell_pgid, shell_pid, dernier_fond;
 static char *pieges[NSIG]; static volatile int recu[NSIG];
 
+static void oublie_memos(void);
 static struct var *cherche_var(const char *n) { for (struct var *v = vars; v; v = v->suiv) if (!strcmp(v->nom, n)) return v; return NULL; }
 static const char *lit_var(const char *n) { struct var *v = cherche_var(n); return v ? v->val : NULL; }
 static int pose_var(const char *n, const char *val, int exporte)
@@ -45,6 +47,7 @@ static int pose_var(const char *n, const char *val, int exporte)
     if (!v) { v = alloue(sizeof *v); v->nom = copie(n, strlen(n)); v->suiv = vars; vars = v; }
     if (v->lecture_seule) { dprintf(2, "sh: %s : lecture seule\n", n); return 1; }
     if (val) { char *c = copie(val, strlen(val)); free(v->val); v->val = c; }
+    if (val && !strcmp(n, "PATH")) oublie_memos();
     if (exporte || (opt_a && val)) v->exportee = 1;
     if (v->exportee && v->val) setenv(n, v->val, 1);
     return 0;
@@ -558,6 +561,34 @@ static void tous(struct champ *c, int etoile, int guill)
     }
     if (guill && !etoile && !nparams) c->vide_cite = -1;
 }
+/* s pointe apres le guillemet ouvrant, ou sur la ( ou { d'une substitution : rend la fermeture (ou la fin) */
+static const char *fin_substitution(const char *s);
+static const char *fin_guillemets(const char *f)
+{
+    while (*f && *f != '"') {
+        if (*f == '\\' && f[1]) f += 2;
+        else if (*f == '$' && (f[1] == '(' || f[1] == '{')) { f = fin_substitution(f + 1); if (*f) f++; }
+        else if (*f == '`') { for (f++; *f && *f != '`'; f++) if (*f == '\\' && f[1]) f++; if (*f) f++; }
+        else f++;
+    }
+    return f;
+}
+static const char *fin_substitution(const char *s)
+{
+    char ouvre = *s, ferme = ouvre == '(' ? ')' : '}';
+    struct mots_case mc = { { 0 }, 0, 0 };
+    int prof = 1;
+    const char *f = s + 1;
+    for (; *f; f++) {
+        if (*f == '\\' && f[1]) { f++; continue; }
+        if (*f == '"') { f = fin_guillemets(f + 1); if (!*f) break; continue; }
+        if (*f == '\'' || *f == '`') { char q = *f; for (f++; *f && *f != q; f++) if (q == '`' && *f == '\\' && f[1]) f++; if (!*f) break; continue; }
+        if (*f == ouvre) prof++;
+        else if (*f == ferme) { suit_case(&mc, *f); if (!(ouvre == '(' && prof == 1 && mc.prof) && !--prof) break; }
+        if (*f != ferme) suit_case(&mc, *f);
+    }
+    return f;
+}
 /* s pointe apres le $ ; renvoie la suite */
 static const char *dollar(const char *s, struct champ *c, int guill)
 {
@@ -576,17 +607,9 @@ static const char *dollar(const char *s, struct champ *c, int guill)
         }
     }
     if (*s == '(' || *s == '{') {
-        char ouvre = *s, ferme = ouvre == '(' ? ')' : '}';
-        const char *f = s + 1; int prof = 1; char q = 0;
-        struct mots_case mc = { { 0 }, 0, 0 };
-        for (; *f; f++) {
-            if (*f == '\\' && q != '\'' && f[1]) { f++; continue; }
-            if (q) { if (*f == q) q = 0; continue; }
-            if (*f == '\'' || *f == '"') q = *f;
-            else if (*f == ouvre) prof++;
-            else if (*f == ferme) { suit_case(&mc, *f); if (!(ouvre == '(' && prof == 1 && mc.prof) && !--prof) break; }
-            if (!q && *f != ferme) suit_case(&mc, *f);
-        }
+        char ouvre = *s;
+        const char *f;
+        f = fin_substitution(s);
         char *x = copie(s + 1, f - s - 1);
         const char *suite = *f ? f + 1 : f;
         if (ouvre == '(') { substitue_commande(x, c, guill); free(x); return suite; }
@@ -671,13 +694,8 @@ static void developpe(const char *s, struct champ *c, int guill, int doc)
         if (!doc && *s == '"') {
             const char *f = ++s; struct tampon t = { 0 }; ajoute_s(&t, "");
             /* repere le guillemet fermant sans s'arreter dans $( ) ou ${ } */
-            int prof = 0;
-            while (*f && (prof || *f != '"')) {
-                if (*f == '\\' && f[1]) { ajoute(&t, *f++); }
-                else if (*f == '$' && (f[1] == '(' || f[1] == '{')) { ajoute(&t, *f++); prof++; }
-                else if (prof && (*f == ')' || *f == '}')) prof--;
-                ajoute(&t, *f++);
-            }
+            f = fin_guillemets(f);
+            for (const char *p = s; p < f; p++) ajoute(&t, *p);
             if (c->vide_cite >= 0) c->vide_cite = 1;
             developpe(t.s, c, 1, 0);
             free(t.s);
@@ -965,12 +983,15 @@ static int lit_interne(int ac, char **av)
 }
 static const char *const internes[] = { ":", "true", "false", "cd", "pwd", "exit", "export", "readonly", "unset", "set", "shift", "return",
     "break", "continue", "eval", ".", "exec", "echo", "printf", "test", "[", "read", "local", "trap", "jobs", "fg", "bg", "wait",
-    "umask", "command", "type", "history", "alias", "unalias", "getopts", "times", 0 };
+    "umask", "command", "type", "history", "alias", "unalias", "getopts", "times", "ulimit", "hash", "fc", 0 };
 static int est_interne(const char *s) { for (int i = 0; internes[i]; i++) if (!strcmp(s, internes[i])) return 1; return 0; }
 static int execute_fichier(const char *chemin);
 static char *hist[NH]; static int nhist;
+#include "sh_systeme.h"
 static void lance_externe(char **av)
 {
+    const char *ou = retenu(av[0]);
+    if (ou) execv(ou, av);             /* echec : on recherche de nouveau */
     execvp(av[0], av);
     if (errno == ENOENT) { dprintf(2, "%s: commande introuvable\n", av[0]); _exit(127); }
     perror(av[0]); _exit(126);
@@ -1215,7 +1236,10 @@ static int interne(int ac, char **av)
             if (*p) *p = (*p)->suiv; else dprintf(2, "unalias: %s introuvable\n", av[i]), r = 1;
         }
         return r;
-    } else if (!strcmp(c, "history")) { for (int i = 0; i < nhist; i++) printf("%4d  %s\n", i + 1, hist[i]); }
+    } else if (!strcmp(c, "ulimit")) return fait_ulimit(ac, av);
+    else if (!strcmp(c, "hash")) return fait_hash(ac, av);
+    else if (!strcmp(c, "fc")) return fait_fc(ac, av);
+    else if (!strcmp(c, "history")) { for (int i = 0; i < nhist; i++) printf("%4d  %s\n", i + 1, hist[i]); }
     return 0;
 }
 

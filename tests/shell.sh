@@ -219,4 +219,43 @@ v compress-12 "$(compress -b 12 < g | uncompress | cksum)" "$s"
 printf ab > h; compress h; v compress-inutile "$? $(ls h*)" "2 h"
 echo faux > i.Z; uncompress i 2>/dev/null; v uncompress-faux "$? $(ls i*)" "1 i.Z"
 cd /tmp; rm -r e
+mkdir /tmp/s; cd /tmp/s
+v nice-valeur "$(nice)" 0
+v nice-commande "$(nice nice) $(nice -n 3 nice) $(nice -n -5 nice)" "10 3 -5"
+nice -n 1 absent 2>/dev/null; v nice-absent $? 127
+sleep 20 & p=$!; renice -n 7 -p $p; v renice $? 0
+v renice-groupe "$(nice -n 4 renice -n 0 -p 99999 2>/dev/null; echo $?)" 1
+echo 'renice -n -1 -p $$' | su 1000 2>/dev/null; v renice-refus $? 1
+v df-entete "$(df -P / | head -n 1)" "Filesystem 512-blocks Used Available Capacity Mounted on"
+v df-ligne "$(set -- $(df -k / | tail -n 1); echo "$1 $(($2 == $3 + $4)) $6")" "memoire 1 /"
+echo x > t; exec 3< t; v fuser "$(case " $(fuser t 2>/dev/null) " in *" $$ "*) echo oui;; esac)" oui
+exec 3<&-; v fuser-ferme "$(fuser t 2>/dev/null)" ""
+kill $p; wait $p 2>/dev/null
+v ulimit "$(ulimit) $(ulimit -f)" "4096 4096"
+v ulimit-pose "$( (ulimit -f 2; ulimit) )" 2
+(ulimit -f 1; dd if=/dev/zero of=g bs=512 count=4 2>/dev/null); v ulimit-xfsz $? 153
+v ulimit-taille "$(wc -c < g | tr -d ' ')" 512
+echo 'ulimit -f 8; ulimit -f 100' | su 1000 2>/dev/null; v ulimit-remonter $? 1
+hash -r; v hash-vide "$(hash)" ""
+hash ls cat; v hash "$(hash | sort | tr '\n' ' ')" "/bin/cat /bin/ls "
+PATH=/bin; v hash-path "$(hash)" ""
+hash absent 2>/dev/null; v hash-absent $? 1
+v newgrp "$(printf 'newgrp utilisateurs\nid -g\n' | su 1000)" 100
+v newgrp-refus "$(printf 'newgrp root\nid -g; id -u\n' | su 1000 2>/dev/null | tr '\n' ' ')" "1000 1000 "
+v newgrp-droits "$(printf 'newgrp\nid\n' | su 1000)" "uid=1000(invite) gid=1000(invite)"
+echo 'echo fait-$((6*7)) > /tmp/s/a' | at now 2>/dev/null; sleep 3; v at-now "$(cat a)" fait-42
+echo 'echo non' | at now + 2 hours 2>/dev/null; v at-liste "$(at -l | wc -l | tr -d ' ')" 1
+at -r $(at -l | cut -f1); v at-retrait "$? $(at -l)" "0 "
+echo x | at -t 203001021230 2>m; v at-t "$(cut -d' ' -f4- < m)" "Wed Jan  2 12:30:00 2030"; at -r $(at -l | cut -f1)
+echo x | at 25:00 2>/dev/null; v at-faux $? 1
+echo 'echo lot > /tmp/s/b' | batch 2>/dev/null; sleep 3; v batch "$(cat b)" lot
+echo '1,2 3-5 * * 0 echo x' > c; crontab c; v crontab "$(crontab -l)" "1,2 3-5 * * 0 echo x"
+echo '99 * * * * x' | crontab - 2>/dev/null; v crontab-faux "$? $(crontab -l)" "1 1,2 3-5 * * 0 echo x"
+crontab -r; crontab -l 2>/dev/null; v crontab-retrait $? 1
+echo 'echo "id -u > /tmp/q" | at now' | su 1000 2>/dev/null; sleep 3; v at-utilisateur "$(cat /tmp/q)" 1000
+echo 'ls /var/spool/at' | su 1000 2>/dev/null; v spool-ferme $? 1
+echo 'at -f /var/spool/cron/root now' | su 1000 2>/dev/null; v at-lecture-refusee $? 1
+cd /tmp; rm -r s /tmp/q
+v guillemets-arith "$(echo "a $((1+1)) b")" "a 2 b"
+v guillemets-imbriques "$(echo "x$(echo "y $((2*(3+1))) )")z")" "xy 8 )z"
 echo "shell : $((n-e))/$n"

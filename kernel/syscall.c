@@ -22,6 +22,57 @@ static long remplit_stat(struct inode *ip, struct file *f, u64 u)
 }
 static long proprietaire(struct inode *ip) { return cur->euid == 0 || cur->euid == ip->uid ? 0 : -EPERM; }
 
+/* getpriority rend nice + NZERO (toujours positif) ; who = 0 designe l'appelant */
+static long priorite(int genre, int qui, int pose, int valeur)
+{
+    if (genre < PRIO_PROCESS || genre > PRIO_USER) return -EINVAL;
+    if (!qui) qui = genre == PRIO_PROCESS ? cur->pid : genre == PRIO_PGRP ? cur->pgid : (int)cur->uid;
+    if (valeur < -NZERO) valeur = -NZERO;
+    if (valeur > NZERO - 1) valeur = NZERO - 1;
+    int trouves = 0, mini = NZERO; long r = 0;
+    for (int i = 0; i < NPROC; i++) {
+        struct proc *p = &procs[i];
+        if (p->etat == LIBRE || (genre == PRIO_PROCESS ? p->pid : genre == PRIO_PGRP ? p->pgid : (int)p->uid) != qui) continue;
+        trouves++;
+        if (!pose) { if (p->nice < mini) mini = p->nice; continue; }
+        if (cur->euid && cur->euid != p->uid && cur->euid != p->euid) { r = -EPERM; continue; }
+        if (cur->euid && valeur < p->nice) { r = -EACCES; continue; }
+        p->nice = valeur;
+    }
+    if (!trouves) return -ESRCH;
+    return pose ? r : mini + NZERO;
+}
+static long systeme_etat(struct inode *ip, u64 u)
+{
+    struct statvfs s;
+    memset(&s, 0, sizeof s);
+    s.f_bsize = s.f_frsize = PAGE; s.f_namemax = NAME_MAX; s.f_fsid = 1 + ip->disque;
+    if (ip->disque) disque_etat(&s.f_blocks, &s.f_bfree, &s.f_files, &s.f_ffree);
+    else {                      /* systeme en memoire : il partage la memoire libre avec les programmes */
+        s.f_blocks = pages_totales(); s.f_bfree = pages_libres(); s.f_files = NRAM;
+        for (int i = 0; i < NRAM; i++) s.f_ffree += !inode_numero(i + 1)->utilise;
+    }
+    s.f_bavail = s.f_bfree; s.f_favail = s.f_ffree;
+    return copyout(u, &s, sizeof s);
+}
+/* un utilisateur ordinaire ne voit que ses processus */
+static long liste_fichiers(u64 u, u64 max)
+{
+    u64 n = 0;
+    for (int i = 0; i < NPROC; i++) {
+        struct proc *p = &procs[i];
+        if (p->etat == LIBRE || p->etat == ZOMBIE || (cur->euid && p->uid != cur->uid)) continue;
+        for (int k = -1; k < OPEN_MAX + NREGION; k++) {
+            struct inode *ip = k < 0 ? p->cwd : k < OPEN_MAX ? (p->fd[k] ? p->fd[k]->ip : NULL) : p->regions[k - OPEN_MAX].ip;
+            if (!ip) continue;
+            struct fichinfo fi = { p->pid, p->uid, 1 + ip->disque, ip->ino, k < 0 ? 'c' : k < OPEN_MAX ? 'f' : 'm' };
+            if (n < max && copyout(u + n * sizeof fi, &fi, sizeof fi)) return -EFAULT;
+            n++;
+        }
+    }
+    return (long)n;
+}
+
 static long appel(struct cadre *c)
 {
     u64 a = c->rdi, b = c->rsi, d = c->rdx;
@@ -153,7 +204,8 @@ static long appel(struct cadre *c)
     case SYS_ftruncate:
         if (!(f = fd_get((int)a))) return -EBADF;
         if (!f->ip || !S_ISREG(f->ip->mode) || (f->flags & O_ACCMODE) == O_RDONLY || (long)b < 0) return -EINVAL;
-        if (b > 512 * PAGE) return -EFBIG;
+        if (b > TAILLE_MAX) return -EFBIG;
+        if (b > f->ip->size && b > cur->lim_fichier) { signal_envoie(cur, SIGXFSZ); return -EFBIG; }
         inode_tronque(f->ip, b); return 0;
     case SYS_getcwd: {
         char p[PATH_MAX];
@@ -340,6 +392,21 @@ static long appel(struct cadre *c)
         return (long)n;
     }
     case SYS_sync: disque_sync(); return 0;
+    case SYS_getpriority: return priorite((int)a, (int)b, 0, 0);
+    case SYS_setpriority: return priorite((int)a, (int)b, 1, (int)d);
+    case SYS_getrlimit: { struct noyau_limite l = { cur->lim_fichier, cur->lim_fichier_max }; return copyout(a, &l, sizeof l); }
+    case SYS_setrlimit: {                   /* seule la taille de fichier se regle */
+        struct noyau_limite l;
+        if (copyin(&l, a, sizeof l)) return -EFAULT;
+        if (l.cur > l.max) return -EINVAL;
+        if (l.max > TAILLE_MAX) l.max = TAILLE_MAX;
+        if (l.cur > TAILLE_MAX) l.cur = TAILLE_MAX;
+        if (l.max > cur->lim_fichier_max && cur->euid) return -EPERM;
+        cur->lim_fichier = l.cur; cur->lim_fichier_max = l.max;
+        return 0;
+    }
+    case SYS_statvfs: { CHEMIN(p, a); if ((r = namei(p, &ip))) return r; return systeme_etat(ip, b); }
+    case SYS_fichiers: return liste_fichiers(a, b);
     case SYS_procliste: {
         long n = 0;
         for (int i = 0; i < NPROC && n < (long)b; i++) {

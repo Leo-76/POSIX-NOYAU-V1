@@ -58,7 +58,6 @@ int main(int ac, char **av)
         if (f < 0) { echec(av[i]); return 1; }
         while (max > 0 && read(f, &x, 1) == 1) { write(1, &x, 1); if (x == '\n') max--; }
     } else if (EST("env")) { for (int i = 0; environ[i]; i++) puts(environ[i]); }
-    else if (EST("id")) printf("uid=%u gid=%u euid=%u egid=%u\n", getuid(), getgid(), geteuid(), getegid());
     else if (EST("uname")) {
         int choix = 0;
         for (int i = 1; i < ac; i++) {

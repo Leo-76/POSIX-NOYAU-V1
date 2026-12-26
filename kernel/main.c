@@ -107,6 +107,9 @@ static void installe(void)
     struct inode *ip;
     namei("/tmp", &ip); ip->mode = S_IFDIR | 01777;
     for (int i = 6; i < 9; i++) { namei(dirs[i], &ip); ip->mode = S_IFDIR | 01777; }
+    /* files d'attente de cron : seul root y ecrit, at et crontab sont set-uid */
+    static const char *spool[] = { "/var/spool", "/var/spool/cron", "/var/spool/at", "/var/mail" };
+    for (int i = 0; i < 4; i++) fs_mkdir(spool[i], i == 1 || i == 2 ? 0700 : 0755);
     namei("/home/invite", &ip); ip->uid = ip->gid = 1000;
     fs_cree("/var/log/messages", S_IFREG | 0622, 0, NULL);
     fs_cree("/dev/console", S_IFCHR | 0666, 1, NULL);
@@ -122,12 +125,19 @@ static void installe(void)
         "sort uniq cut tr tail nl sed expr find xargs cmp od date du tee seq basename dirname yes which sync chown "
         "chgrp comm join paste split tty cksum dd diff ps "
         "fold cal logname nohup more stty "
-        "file pathchk getconf time uuencode uudecode strings tsort expand unexpand asa logger locale mesg printf pr ed pax bc link unlink what csplit compress uncompress zcat ";
+        "file pathchk getconf time uuencode uudecode strings tsort expand unexpand asa logger locale mesg printf pr ed pax bc link unlink what csplit compress uncompress zcat df nice renice fuser ";
     for (const char *p = utiles; *p; p++) {
         char chemin[PATH_MAX] = "/bin/"; int n = 5;
         while (*p != ' ') chemin[n++] = *p++;
         chemin[n] = 0;
         if (fs_link("/bin/boite", chemin)) panique("liens de /bin");
+    }
+    /* newgrp, at, batch et crontab changent d'identite : programmes a part, set-uid root */
+    if (!namei("/bin/newgrp", &ip)) ip->mode |= S_ISUID;
+    if (!namei("/bin/planif", &ip)) {
+        ip->mode |= S_ISUID;
+        static const char *noms[] = { "/bin/at", "/bin/batch", "/bin/crontab", "/bin/cron" };
+        for (int i = 0; i < 4; i++) if (fs_link("/bin/planif", noms[i])) panique("liens de planif");
     }
     static const char passwd[] = "root:x:0:0:root:/:/bin/sh\ninvite:x:1000:1000:invite:/home/invite:/bin/sh\n";
     static const char group[] = "root:x:0:root\ninvite:x:1000:\nutilisateurs:x:100:invite\n";

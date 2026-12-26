@@ -23,21 +23,24 @@ Aucun émulateur ni code de shell repris : `user/bin/sh.c` s'exécute directemen
 
 - `if`, `while`, `until`, `for`, `case`, `{ }`, `( )`, fonctions, `local`, `return`, `break`, `continue`
 - `$(...)`, `$((...))`, `${v:-m}` `${v%m}` `${v##m}` `${#v}`, `"$@"`, documents en ligne
+- `ulimit -f`, `hash`, `fc`
 - `test` / `[`, `read`, `printf`, `trap`, `shift`, `eval`, `.`, `getopts`, `alias`, `times`, `set -e -u -x -f -C -a -n -o`
 - flèches, historique, recherche Ctrl-R, complétion par Tab, Ctrl-A E U K C D
 - utilitaires (options usuelles seulement) : `sort`, `uniq`, `cut`, `tr`, `head`, `tail`, `nl`, `grep`, `sed`, `expr`,
   `find`, `xargs`, `cmp`, `od`, `date`, `du`, `tee`, `seq`, `basename`, `dirname`, `which`, `sync`, `chown`,
   `chgrp`, `comm`, `join`, `paste`, `split`, `tty`, `cksum`, `dd`, `diff` (format normal seulement), `ps` ; `ls`, `cp`, `rm` et `mv` avec les options de POSIX les plus courantes, `fold`, `cal`, `logname`, `nohup`, `more`, `stty`,
   `file`, `pathchk`, `getconf`, `time`, `uuencode`, `uudecode`, `strings`, `tsort`, `expand`, `unexpand`, `asa`, `logger`, `locale`, `mesg`, `kill`, `printf`, `pr`,
-  `ed`, `bc`, `pax` (archives ustar), `link`, `unlink`, `what`, `csplit`, `compress`, `uncompress`, `zcat`
+  `ed`, `bc`, `pax` (archives ustar), `link`, `unlink`, `what`, `csplit`, `compress`, `uncompress`, `zcat`,
+  `id`, `df`, `nice`, `renice`, `fuser`, `newgrp`, `at`, `batch`, `crontab`
 
 ## Essais
 
 | Essai | Contenu | Résultat au 26/12/2026 |
 |---|---|---|
 | `essais` (dans le noyau) | 74 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 74/74 |
-| `tests/shell.py` | 200 essais du shell et des utilitaires, 12 de l'édition de ligne | 212/212 (`-kernel` et ISO) |
-| `tests/essais.py` | les 74, plus 24 contrôles du terminal, des travaux et du shell | 98/98 (`-kernel`) |
+| `tests/shell.py` | 236 essais du shell et des utilitaires, 12 de l'édition de ligne | 248/248 (`-kernel` et ISO) |
+| `tests/essais.py` | les 74, plus 24 contrôles du terminal, des travaux et du shell | 98/98 (`-kernel` et ISO) |
+| `tests/systeme.py` | `fc`, `crontab` et exécution par `cron` | 14/14 (`-kernel` et ISO) |
 | `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
 | `tests/clavier.py` | démarrage de l'ISO et saisie au clavier AZERTY | 3/3 |
 | `tests/sans_serie.py` | démarrage sans port série (cas de Parallels) | 1/1 |
@@ -80,6 +83,12 @@ Essayé aussi dans Parallels (Intel, BIOS, sans port série) : démarrage et 59/
 - Libc : `FILE *` et `scanf`, `setjmp`/`sigsetjmp`, temps (`gmtime`, `mktime`, `strftime`, `TZ` sans heure
   d'été), `/etc/passwd` et `/etc/group`, `sysconf`/`pathconf`, `qsort`, `strtok`, `system`, locale `C`.
 
+## Tâches différées
+
+Un démon `cron`, lancé par init, exécute les travaux de `at`, `batch` et `crontab`. Il n'y a pas de courrier : la
+sortie des travaux est ajoutée à `/var/mail/<utilisateur>`. `batch` lance au plus tôt (la charge n'est pas
+mesurée) ; les fichiers `at.allow`, `at.deny`, `cron.allow` et `cron.deny` ne sont pas lus.
+
 ## Ce qui manque
 
 - **Disque** : seul `/disque` persiste ; IDE seulement (ni AHCI ni virtio), pas de partitions, de journal
@@ -90,7 +99,8 @@ Essayé aussi dans Parallels (Intel, BIOS, sans port série) : démarrage et 59/
 - `termios` : un seul terminal ; vitesses et format des caractères mémorisés mais sans effet.
 - Libc : partielle. Pas de flottants (donc ni `<math.h>`, ni `%f`, ni `difftime`), pas
   d'entrées-sorties en caractères larges, pas de catalogues de messages (`catgets` rend le texte par défaut), pas de `popen` ; seule la locale `C` existe.
-- Shell : proche d'un `sh` POSIX mais non certifié (pas de `fc`, `ulimit`, `hash`). Manquent aussi `awk`,
+- Shell : proche d'un `sh` POSIX mais non certifié (`ulimit` ne règle que la taille de
+  fichier). Manquent aussi `awk`,
   `make`, `vi`, `patch`, `m4`.
 - Noyau : un seul processeur, non préemptible, pas de copie à l'écriture, pas de SMEP/SMAP,
   démarrage BIOS seulement (pas d'UEFI).
