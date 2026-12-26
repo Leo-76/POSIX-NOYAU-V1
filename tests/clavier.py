@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Demarre l'ISO, tape au clavier PS/2 (AZERTY) et capture l'ecran VGA dans docs/*.png."""
+"""Demarre l'ISO, tape au clavier PS/2 (AZERTY) et capture l'ecran VGA dans captures/*.png."""
 import os, re, struct, subprocess, sys, tempfile, time, zlib
 
 racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -46,8 +46,8 @@ def capture(nom):
 
     def bloc(t, x):
         return struct.pack(">I", len(x)) + t + x + struct.pack(">I", zlib.crc32(t + x))
-    os.makedirs(os.path.join(racine, "docs"), exist_ok=True)
-    open(os.path.join(racine, "docs", nom), "wb").write(
+    os.makedirs(os.path.join(racine, "captures"), exist_ok=True)
+    open(os.path.join(racine, "captures", nom), "wb").write(
         b"\x89PNG\r\n\x1a\n" + bloc(b"IHDR", struct.pack(">IIBBBBB", l, h, 8, 2, 0, 0, 0)) + bloc(b"IDAT", zlib.compress(brut, 9)) + bloc(b"IEND", b""))
     os.remove(ppm)
 

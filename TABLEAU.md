@@ -48,4 +48,4 @@ et ces chemins n'ont pas été vérifiés fichier par fichier dans les sources d
 | Construction | `Makefile`, `iso/construire.sh`, `iso/grub.cfg` | Kbuild, `grub-mkrescue`, `xorriso` | `xcodebuild`, Makefiles de XNU, `kmutil` |
 | Essais sous QEMU | `tests/essais.py`, `shell.py`, `clavier.py`, etc. | virtme-ng, kselftest, kvm-unit-tests | pas d'équivalent public standard |
 | Mesure POSIX | `tests/pts/` | Open POSIX Test Suite, LTP | pas d'équivalent officiel |
-| Documents | `README.md`, `docs/*.png` | `Documentation/`, pages man | pages man, documentation Apple Developer |
+| Documents | `README.md`, `captures/*.png` | `Documentation/`, pages man | pages man, documentation Apple Developer |

@@ -5,9 +5,11 @@ processus, fils d'exécution, mémoire partagée, fichiers, tubes, signaux, term
 
 
 
-![Menu de démarrage](docs/osp-menu.png)
+![Menu de démarrage](captures/osp-menu.png)
 
-![Le shell OSP, clavier AZERTY](docs/osp-shell.png)
+![Le shell OSP, clavier AZERTY](captures/osp-shell.png)
+
+![Les essais dans le noyau](captures/osp-essais.png)
 
 Mesure avec posixtestsuite : [tests/pts/RESULTATS.md](tests/pts/RESULTATS.md).
 
