@@ -6,7 +6,7 @@ struct entete {
          magie[6], version[2], prop[32], groupe[32], majeur[8], mineur[8], prefixe[155], fin[12];
 };
 struct pax {
-    int verbeux, sans_ecraser, seul, fd;        /* -v, -k, -d, archive */
+    int verbeux, sans_ecraser, seul, suivre, operande, fd;        /* -v, -k, -d, archive */
     ino_t archive;
     char **motifs; int nm, *trouves;
     struct { ino_t ino; char *nom; } *liens; int nl, capl;  /* fichiers a plusieurs liens deja ecrits */
@@ -61,15 +61,21 @@ static int pax_nomme(struct entete *h, const char *nom)
 static void pax_ajoute(struct pax *x, const char *chemin)
 {
     struct stat s; struct entete h;
-    if (stat(chemin, &s)) { echec(chemin); return; }
+    if (((x->suivre == 'L' || (x->suivre == 'H' && x->operande)) && !stat(chemin, &s)) ? 0 : lstat(chemin, &s)) { echec(chemin); return; }
+    x->operande = 0;
     if (x->archive && s.st_ino == x->archive) return;           /* l'archive elle-meme */
     char nom[PATH_MAX + 2];
     snprintf(nom, sizeof nom, "%s%s", chemin, S_ISDIR(s.st_mode) && chemin[strlen(chemin) - 1] != '/' ? "/" : "");
     memset(&h, 0, sizeof h);
     if (pax_nomme(&h, nom)) { dprintf(2, "pax: nom trop long : %s\n", chemin); erreur = 1; return; }
-    h.genre = S_ISDIR(s.st_mode) ? DIRTYPE : S_ISFIFO(s.st_mode) ? FIFOTYPE : REGTYPE;
-    if (!S_ISDIR(s.st_mode) && !S_ISFIFO(s.st_mode) && !S_ISREG(s.st_mode)) { dprintf(2, "pax: type non archive : %s\n", chemin); return; }
-    if (!S_ISDIR(s.st_mode) && s.st_nlink > 1) {
+    h.genre = S_ISDIR(s.st_mode) ? DIRTYPE : S_ISFIFO(s.st_mode) ? FIFOTYPE : S_ISLNK(s.st_mode) ? SYMTYPE : REGTYPE;
+    if (!S_ISDIR(s.st_mode) && !S_ISFIFO(s.st_mode) && !S_ISREG(s.st_mode) && !S_ISLNK(s.st_mode)) { dprintf(2, "pax: type non archive : %s\n", chemin); return; }
+    if (S_ISLNK(s.st_mode)) {
+        char but[PATH_MAX]; ssize_t n = readlink(chemin, but, sizeof but);
+        if (n < 0 || n > 100) { dprintf(2, "pax: lien trop long : %s\n", chemin); erreur = 1; return; }
+        memcpy(h.lien, but, n);
+    }
+    if (S_ISREG(s.st_mode) && s.st_nlink > 1) {
         for (int i = 0; i < x->nl; i++) if (x->liens[i].ino == s.st_ino && strlen(x->liens[i].nom) < 100) {
             h.genre = LNKTYPE; strcpy(h.lien, x->liens[i].nom);
         }
@@ -139,6 +145,15 @@ static int pax_sur(const char *nom)
         if (p[0] == '.' && p[1] == '.' && (p[2] == '/' || !p[2])) return 0;
     return 1;
 }
+/* un repertoire intermediaire qui est un lien symbolique permettrait a une archive d'ecrire ailleurs */
+static int pax_traverse(const char *nom)
+{
+    char t[260]; struct stat s;
+    snprintf(t, sizeof t, "%s", nom);
+    for (char *p = t + 1; *p; p++)
+        if (*p == '/') { *p = 0; if (!lstat(t, &s) && S_ISLNK(s.st_mode)) return 1; *p = '/'; }
+    return 0;
+}
 static void pax_parents(char *nom)
 {
     for (char *p = nom + 1; *p; p++)
@@ -159,18 +174,18 @@ static int pax_parcourt(struct pax *x, int extraire)
         size_t n = strlen(nom);
         while (n > 1 && nom[n - 1] == '/') nom[--n] = 0;
         unsigned long taille = pax_valeur(h.taille, 12), mode = pax_valeur(h.mode, 8);
-        unsigned long blocs = h.genre == LNKTYPE || h.genre == DIRTYPE || h.genre == FIFOTYPE ? 0 : (taille + 511) / 512;
+        unsigned long blocs = h.genre == LNKTYPE || h.genre == SYMTYPE || h.genre == DIRTYPE || h.genre == FIFOTYPE ? 0 : (taille + 511) / 512;
         int choisi = pax_choisi(x, nom), f = -1;
         if (choisi && !extraire) {
             if (x->verbeux) {
                 char d[32], m[11]; time_t t = pax_valeur(h.date, 12);
                 strftime(d, sizeof d, "%b %e %H:%M", localtime(&t));
-                droits((h.genre == DIRTYPE ? S_IFDIR : h.genre == FIFOTYPE ? S_IFIFO : S_IFREG) | mode, m);
-                printf("%s %lu %lu %lu %s %s%s%s\n", m, pax_valeur(h.uid, 8), pax_valeur(h.gid, 8), taille, d, nom, h.genre == LNKTYPE ? " == " : "", lien);
+                droits((h.genre == DIRTYPE ? S_IFDIR : h.genre == FIFOTYPE ? S_IFIFO : h.genre == SYMTYPE ? S_IFLNK : S_IFREG) | mode, m);
+                printf("%s %lu %lu %lu %s %s%s%s\n", m, pax_valeur(h.uid, 8), pax_valeur(h.gid, 8), taille, d, nom, h.genre == LNKTYPE ? " == " : h.genre == SYMTYPE ? " -> " : "", lien);
             } else puts(nom);
         } else if (choisi) {
-            struct stat s; int existe = !stat(nom, &s);
-            if (!pax_sur(nom) || (h.genre == LNKTYPE && !pax_sur(lien))) { dprintf(2, "pax: nom refuse : %s\n", nom); erreur = 1; }
+            struct stat s; int existe = !lstat(nom, &s);
+            if (!pax_sur(nom) || pax_traverse(nom) || (h.genre == LNKTYPE && (!pax_sur(lien) || pax_traverse(lien)))) { dprintf(2, "pax: nom refuse : %s\n", nom); erreur = 1; }
             else if (!(existe && x->sans_ecraser)) {
                 if (x->verbeux) dprintf(2, "%s\n", nom);
                 pax_parents(nom);
@@ -178,6 +193,7 @@ static int pax_parcourt(struct pax *x, int extraire)
                 else {
                     if (existe) unlink(nom);
                     if (h.genre == LNKTYPE) { if (link(lien, nom)) echec(nom); }
+                    else if (h.genre == SYMTYPE) { if (symlink(lien, nom)) echec(nom); }
                     else if (h.genre == FIFOTYPE) { if (mkfifo(nom, mode)) echec(nom); }
                     else if (h.genre == REGTYPE || h.genre == AREGTYPE || h.genre == CONTTYPE) {
                         if ((f = open(nom, O_WRONLY | O_CREAT | O_TRUNC, mode & 0777)) < 0) echec(nom);
@@ -203,11 +219,12 @@ static int pax_parcourt(struct pax *x, int extraire)
 static int fait_pax(int ac, char **av)
 {
     static struct pax x; int i = 1, lire = 0, ecrire = 0; const char *archive = NULL;
-    static const char *u = "pax [-r|-w] [-dkv] [-f archive] [-x ustar] [motif|fichier...] ; pax -rw [-dkv] fichier... repertoire";
+    static const char *u = "pax [-r|-w] [-dkvHL] [-f archive] [-x ustar] [motif|fichier...] ; pax -rw [-dkv] fichier... repertoire";
     for (; i < ac && av[i][0] == '-' && av[i][1]; i++) {
         if (!strcmp(av[i], "--")) { i++; break; }
         for (char *o = av[i] + 1; *o; o++) {
             if (*o == 'r') lire = 1; else if (*o == 'w') ecrire = 1; else if (*o == 'v') x.verbeux = 1;
+            else if (*o == 'H' || *o == 'L') x.suivre = *o;
             else if (*o == 'k') x.sans_ecraser = 1; else if (*o == 'd') x.seul = 1;
             else if (*o == 'f' || *o == 'x') {
                 char l = *o, *v = valeur(o, &i, ac, av);
@@ -226,7 +243,7 @@ static int fait_pax(int ac, char **av)
         if ((x.fd = mkstemp(t)) < 0) { echec("pax"); return 1; }
         unlink(t);
         fstat(x.fd, &s); x.archive = s.st_ino;
-        for (; i < ac - 1; i++) pax_ajoute(&x, av[i]);
+        for (; i < ac - 1; i++) x.operande = 1, pax_ajoute(&x, av[i]);
         static char zero[1024]; pax_met(&x, zero, 1024);
         lseek(x.fd, 0, SEEK_SET);
         x.archive = 0;
@@ -237,7 +254,7 @@ static int fait_pax(int ac, char **av)
         x.fd = archive ? open(archive, O_WRONLY | O_CREAT | O_TRUNC, 0666) : 1;
         if (x.fd < 0) { echec(archive); return 1; }
         if (archive && !fstat(x.fd, &s)) x.archive = s.st_ino;
-        if (i < ac) for (; i < ac; i++) pax_ajoute(&x, av[i]);
+        if (i < ac) for (; i < ac; i++) x.operande = 1, pax_ajoute(&x, av[i]);
         else {                                  /* noms lus sur l'entree, sans descendre */
             char *l = NULL; size_t cap = 0; x.seul = 1;
             while (ligne_de(stdin, &l, &cap)) if (*l) pax_ajoute(&x, l);

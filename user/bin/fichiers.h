@@ -1,5 +1,5 @@
-/* ls, cp, rm et mv d'apres POSIX.1-2017. Le noyau n'ayant pas de liens symboliques,
-   -H, -L et -P sont acceptes sans effet. */
+/* ls, cp, rm et mv d'apres POSIX.1-2017. Liens symboliques : rm et mv agissent sur le lien,
+   ls et cp le suivent ou non selon -H, -L, -P, -R. */
 
 static char *joint(const char *d, const char *n)
 {
@@ -48,8 +48,8 @@ static int contenu(const char *p, char ***v, int caches)
 static void libere_noms(char **v, int n) { while (n > 0) free(v[--n]); free(v); }
 
 /* ---------- ls ---------- */
-static struct { int caches, lng, num, groupe, proprio, rec, dossier, marque, barre, inverse, taille, temps, inode, brut, change, acces; } L;
-struct entree { char *nom; struct stat s; };
+static struct { int caches, lng, num, groupe, proprio, rec, dossier, marque, barre, inverse, taille, temps, inode, brut, change, acces, suivre; } L;   /* suivre : 1 = -H, 2 = -L */
+struct entree { char *nom; struct stat s; char *chemin; };
 static time_t date_de(const struct stat *s) { return L.change ? s->st_ctime : L.acces ? s->st_atime : s->st_mtime; }
 static int ordre(const void *a, const void *b)
 {
@@ -81,8 +81,13 @@ static void une_ligne(const struct entree *e)
     }
     fputs(e->nom, stdout);
     if (S_ISDIR(s->st_mode) && (L.marque || L.barre)) putchar('/');
+    else if (L.marque && !L.lng && S_ISLNK(s->st_mode)) putchar('@');
     else if (L.marque && S_ISFIFO(s->st_mode)) putchar('|');
     else if (L.marque && S_ISREG(s->st_mode) && (s->st_mode & 0111)) putchar('*');
+    if (L.lng && S_ISLNK(s->st_mode)) {
+        char but[PATH_MAX]; ssize_t n = readlink(e->chemin, but, sizeof but - 1);
+        if (n >= 0) { but[n] = 0; printf(" -> %s", but); }
+    }
     putchar('\n');
 }
 static void ls_dossier(const char *p, int titre, int profondeur)
@@ -94,8 +99,9 @@ static void ls_dossier(const char *p, int titre, int profondeur)
     if (!t) exit(2);
     for (int i = 0; i < n; i++) {
         char *c = joint(p, v[i]);
-        if (stat(c, &t[m].s)) echec(c); else { t[m].nom = v[i]; blocs += (t[m].s.st_size + 511) / 512; m++; }
-        free(c);
+        /* -L : la cible, et le lien lui-meme s'il ne mene nulle part */
+        if ((L.suivre == 2 && !stat(c, &t[m].s)) || !lstat(c, &t[m].s)) { t[m].nom = v[i]; t[m].chemin = c; blocs += (t[m].s.st_size + 511) / 512; m++; }
+        else { echec(c); free(c); }
     }
     if (!L.brut) qsort(t, m, sizeof *t, ordre);
     if (titre) printf("%s%s:\n", deja ? "\n" : "", p);
@@ -107,6 +113,7 @@ static void ls_dossier(const char *p, int titre, int profondeur)
             if (!S_ISDIR(t[i].s.st_mode) || !strcmp(t[i].nom, ".") || !strcmp(t[i].nom, "..")) continue;
             char *c = joint(p, t[i].nom); ls_dossier(c, 1, profondeur + 1); free(c);
         }
+    for (int i = 0; i < m; i++) free(t[i].chemin);
     free(t); libere_noms(v, n);
 }
 static int fait_ls(int ac, char **av)
@@ -133,7 +140,9 @@ static int fait_ls(int ac, char **av)
         case 'f': L.brut = 1; L.caches = 2; break;
         case 'c': L.change = 1; L.acces = 0; break;
         case 'u': L.acces = 1; L.change = 0; break;
-        case '1': case 'H': case 'L': break;
+        case '1': break;
+        case 'H': L.suivre = 1; break;
+        case 'L': L.suivre = 2; break;
         default: dprintf(2, "ls: -%c non pris en charge\n", *o); return 2;
         }
     }
@@ -142,7 +151,10 @@ static int fait_ls(int ac, char **av)
     if (!fic || !dos) return 2;
     for (int k = 0; k < n; k++) {
         struct entree e = { i < ac ? av[i + k] : "." };
-        if (stat(e.nom, &e.s)) { echec(e.nom); continue; }
+        /* un lien donne en operande est suivi, sauf avec -l, -d ou -F (hors -H et -L) */
+        int suit = L.suivre || (!L.lng && !L.dossier && !L.marque);
+        e.chemin = e.nom;
+        if (!(suit && !stat(e.nom, &e.s)) && lstat(e.nom, &e.s)) { echec(e.nom); continue; }
         if (S_ISDIR(e.s.st_mode) && !L.dossier) dos[d++] = e; else fic[f++] = e;
     }
     qsort(fic, f, sizeof *fic, ordre); qsort(dos, d, sizeof *dos, ordre);
@@ -156,10 +168,10 @@ static int rm_f, rm_i, rm_r;
 static void efface(const char *p, int profondeur)
 {
     struct stat s;
-    if (stat(p, &s)) { if (!(rm_f && errno == ENOENT)) echec(p); return; }
+    if (lstat(p, &s)) { if (!(rm_f && errno == ENOENT)) echec(p); return; }
     int dossier = S_ISDIR(s.st_mode);
     if (dossier && !rm_r) { dprintf(2, "rm: %s est un dossier\n", p); erreur = 1; return; }
-    int protege = !rm_f && isatty(0) && access(p, W_OK);
+    int protege = !rm_f && isatty(0) && !S_ISLNK(s.st_mode) && access(p, W_OK);
     if (dossier) {
         char **v; int n = contenu(p, &v, 2);
         if (n < 0) { echec(p); return; }
@@ -190,7 +202,7 @@ static int fait_rm(int ac, char **av)
     struct stat racine; stat("/", &racine);
     for (; i < ac; i++) {
         const char *b = dernier(av[i]); struct stat s;
-        if (!strcmp(b, ".") || !strcmp(b, "..") || (!stat(av[i], &s) && s.st_dev == racine.st_dev && s.st_ino == racine.st_ino)) {
+        if (!strcmp(b, ".") || !strcmp(b, "..") || (!lstat(av[i], &s) && s.st_dev == racine.st_dev && s.st_ino == racine.st_ino)) {
             dprintf(2, "rm: refus de supprimer %s\n", av[i]); erreur = 1; continue;
         }
         efface(av[i], 0);
@@ -199,7 +211,7 @@ static int fait_rm(int ac, char **av)
 }
 
 /* ---------- cp et mv ---------- */
-static int cp_i, cp_p, cp_r, cp_f;
+static int cp_i, cp_p, cp_r, cp_f, cp_suivre;   /* 0 : defaut, 'H', 'L', 'P' */
 static struct stat cp_racine;       /* dossier cree en premier : ne pas le recopier dans lui-meme */
 static int cp_vu;
 static void attributs(const char *vers, const struct stat *s)
@@ -213,8 +225,21 @@ static void attributs(const char *vers, const struct stat *s)
 static void copie(const char *de, const char *vers, int profondeur)
 {
     struct stat s, d;
-    if (stat(de, &s)) { echec(de); return; }
+    int suit = cp_suivre == 'L' || (cp_suivre == 'H' && !profondeur) || (!cp_suivre && !cp_r);
+    if (suit ? stat(de, &s) : lstat(de, &s)) { echec(de); return; }
     int existe = !stat(vers, &d);
+    if (S_ISLNK(s.st_mode)) {
+        char but[PATH_MAX]; ssize_t n = readlink(de, but, sizeof but - 1);
+        if (n < 0) { echec(de); return; }
+        but[n] = 0;
+        if (!lstat(vers, &d)) {
+            if (s.st_dev == d.st_dev && s.st_ino == d.st_ino) { dprintf(2, "cp: %s et %s : meme fichier\n", de, vers); erreur = 1; return; }
+            if (cp_i && !demande("cp: ecraser", vers)) return;
+            if (unlink(vers)) { echec(vers); return; }
+        }
+        if (symlink(but, vers)) echec(vers); else if (cp_p) lchown(vers, s.st_uid, s.st_gid);
+        return;
+    }
     if (existe && s.st_dev == d.st_dev && s.st_ino == d.st_ino) { dprintf(2, "cp: %s et %s : meme fichier\n", de, vers); erreur = 1; return; }
     if (S_ISDIR(s.st_mode)) {
         if (!cp_r) { dprintf(2, "cp: %s est un dossier (-R absent)\n", de); erreur = 1; return; }
@@ -268,7 +293,7 @@ static int fait_cp(int ac, char **av)
         if (!strcmp(av[i], "--")) { i++; break; }
         for (char *o = av[i] + 1; *o; o++) {
             if (*o == 'i') cp_i = 1; else if (*o == 'f') cp_f = 1; else if (*o == 'p') cp_p = 1;
-            else if (*o == 'r' || *o == 'R') cp_r = 1; else if (*o == 'H' || *o == 'L' || *o == 'P') ;
+            else if (*o == 'r' || *o == 'R') cp_r = 1; else if (*o == 'H' || *o == 'L' || *o == 'P') cp_suivre = *o;
             else { dprintf(2, "cp: -%c non pris en charge\n", *o); return 2; }
         }
     }
@@ -280,17 +305,17 @@ static int mv_i, mv_f;
 static void deplace(const char *de, const char *vers)
 {
     struct stat s, d;
-    if (stat(de, &s)) { echec(de); return; }
-    if (!stat(vers, &d)) {
+    if (lstat(de, &s)) { echec(de); return; }
+    if (!lstat(vers, &d)) {
         if (s.st_dev == d.st_dev && s.st_ino == d.st_ino) { dprintf(2, "mv: %s et %s : meme fichier\n", de, vers); erreur = 1; return; }
-        if (!mv_f && (mv_i || (isatty(0) && access(vers, W_OK))) && !demande("mv: remplacer", vers)) return;
+        if (!mv_f && (mv_i || (isatty(0) && !S_ISLNK(d.st_mode) && access(vers, W_OK))) && !demande("mv: remplacer", vers)) return;
         if (!S_ISDIR(s.st_mode) != !S_ISDIR(d.st_mode)) { dprintf(2, "mv: %s et %s : types differents\n", de, vers); erreur = 1; return; }
     }
     if (!rename(de, vers)) return;
     if (errno != EXDEV) { echec(vers); return; }
     /* d'un systeme de fichiers a l'autre (/disque) : copier puis supprimer la source */
-    if (!stat(vers, &d) && (S_ISDIR(d.st_mode) ? rmdir(vers) : unlink(vers))) { echec(vers); return; }
-    int avant = erreur; erreur = 0; cp_vu = 0; cp_r = cp_p = 1;
+    if (!lstat(vers, &d) && (S_ISDIR(d.st_mode) ? rmdir(vers) : unlink(vers))) { echec(vers); return; }
+    int avant = erreur; erreur = 0; cp_vu = 0; cp_r = cp_p = 1; cp_suivre = 'P';
     copie(de, vers, 0);
     if (!erreur) { rm_r = rm_f = 1; efface(de, 0); }
     erreur |= avant;

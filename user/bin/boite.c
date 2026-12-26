@@ -5,7 +5,7 @@ static void echec(const char *s) { perror(s); erreur = 1; }
 static void copie_flux(int e, int s) { char b[4096]; ssize_t n; while ((n = read(e, b, sizeof b)) > 0) if (write(s, b, n) != n) { echec("ecriture"); break; } if (n < 0) echec("lecture"); }
 static void droits(mode_t m, char *d)
 {
-    d[0] = S_ISDIR(m) ? 'd' : S_ISCHR(m) ? 'c' : S_ISFIFO(m) ? 'p' : '-';
+    d[0] = S_ISDIR(m) ? 'd' : S_ISLNK(m) ? 'l' : S_ISCHR(m) ? 'c' : S_ISFIFO(m) ? 'p' : '-';
     for (int i = 0; i < 9; i++) d[i + 1] = (m & (0400 >> i)) ? "rwx"[i % 3] : '-';
     if (m & S_ISUID) d[3] = 's';
     if (m & S_ISVTX) d[9] = 't';
@@ -32,11 +32,9 @@ int main(int ac, char **av)
         if (ac == 1) copie_flux(0, 1);
         for (int i = 1; i < ac; i++) { int f = open(av[i], O_RDONLY); if (f < 0) { echec(av[i]); continue; } copie_flux(f, 1); close(f); }
     } else if (EST("pwd")) { char d[PATH_MAX]; if (getcwd(d, sizeof d)) puts(d); else echec("pwd"); }
-    else if (EST("mkdir")) { for (int i = 1; i < ac; i++) if (mkdir(av[i], 0777)) echec(av[i]); }
     else if (EST("rmdir")) { for (int i = 1; i < ac; i++) if (rmdir(av[i])) echec(av[i]); }
     else if (EST("mkfifo")) { for (int i = 1; i < ac; i++) if (mkfifo(av[i], 0666)) echec(av[i]); }
     else if (EST("touch")) { for (int i = 1; i < ac; i++) { if (utime(av[i], 0)) { int f = open(av[i], O_WRONLY | O_CREAT, 0666); if (f < 0) echec(av[i]); else close(f); } } }
-    else if (EST("ln") && ac == 3) { if (link(av[1], av[2])) echec("ln"); }
     else if (EST("chmod") && ac > 2) { for (int i = 2; i < ac; i++) if (chmod(av[i], strtol(av[1], 0, 8))) echec(av[i]); }
     else if (EST("wc")) {
         int i = 1, choix = 0;

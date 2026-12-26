@@ -164,35 +164,49 @@ static const char *composant(const char *p, char *nom, int *trop)
     while (*p == '/') p++;
     return p;
 }
-static int resout(const char *p, int parent, struct inode **res, char *nom)
+/* mode : SUIT (le dernier lien symbolique aussi), PARENT, ou LIEN (le dernier lien n'est pas suivi).
+   Les liens rencontres en chemin sont toujours suivis, sauf si la barre finale manque en mode LIEN. */
+enum { SUIT, PARENT, LIEN };
+static int resout(const char *p, int mode, struct inode **res, char *nom)
 {
+    static char tampons[2][PATH_MAX];       /* le noyau n'est pas preemptible */
+    int lequel = 0, liens = 0;
     if (!*p) return -ENOENT;
     struct inode *ip = *p == '/' ? racine : cur ? cur->cwd : racine;
-    int trop = 0; const char *suite;
+    int trop = 0, barre = p[strlen(p) - 1] == '/'; const char *suite;
     while ((suite = composant(p, nom, &trop))) {
         if (trop) return -ENAMETOOLONG;
         if (!S_ISDIR(ip->mode)) return -ENOTDIR;
         if (cur && permission(ip, X_OK)) return -EACCES;
-        if (parent && !*suite) { *res = ip; return 0; }
+        if (mode == PARENT && !*suite) { *res = ip; return 0; }
+        struct inode *dir = ip;
         if (ip == racine_disque && ip && !strcmp(nom, "..")) ip = racine;   /* sortie du disque */
         else if (dir_cherche(ip, nom, &ip)) return -ENOENT;
         else if (ip == point_montage && racine_disque) ip = racine_disque;
         p = suite;
+        if (S_ISLNK(ip->mode) && (*suite || barre || mode != LIEN)) {
+            /* le chemin devient : contenu du lien, puis ce qui restait a parcourir */
+            if (++liens > SYMLOOP_MAX) return -ELOOP;
+            char *t = tampons[lequel ^= 1];
+            u64 n = ip->size, r = strlen(suite);
+            if (n + r + 2 > PATH_MAX) return -ENAMETOOLONG;
+            char reste[PATH_MAX];
+            memcpy(reste, suite, r + 1);
+            inode_lit(ip, t, 0, n);
+            if (r || barre) t[n++] = '/';
+            memcpy(t + n, reste, r + 1);
+            if (!*t) return -ENOENT;
+            p = t; ip = *t == '/' ? racine : dir;
+        }
     }
-    if (parent) return -EEXIST;          /* le chemin est la racine */
-    if (p[0] && p[strlen(p) - 1] == '/' && !S_ISDIR(ip->mode)) return -ENOTDIR;
+    if (mode == PARENT) return -EEXIST;          /* le chemin est la racine */
+    if (barre && !S_ISDIR(ip->mode)) return -ENOTDIR;
     *res = ip;
     return 0;
 }
-int namei(const char *p, struct inode **res)
-{
-    char nom[NAME_MAX + 1];
-    int r = resout(p, 0, res, nom);
-    u64 n = strlen(p);
-    if (!r && n && p[n - 1] == '/' && !S_ISDIR((*res)->mode)) return -ENOTDIR;
-    return r;
-}
-int nameiparent(const char *p, struct inode **res, char *nom) { return resout(p, 1, res, nom); }
+int namei(const char *p, struct inode **res) { char nom[NAME_MAX + 1]; return resout(p, SUIT, res, nom); }
+int lnamei(const char *p, struct inode **res) { char nom[NAME_MAX + 1]; return resout(p, LIEN, res, nom); }
+int nameiparent(const char *p, struct inode **res, char *nom) { return resout(p, PARENT, res, nom); }
 
 /* prepare la creation d'une entree dans le repertoire parent */
 static int nouveau_nom(const char *p, struct inode **d, char *nom)
@@ -215,6 +229,36 @@ int fs_cree(const char *p, u32 mode, u32 rdev, struct inode **res)
     if (res) *res = ip;
     return 0;
 }
+int fs_symlink(const char *contenu_, const char *p)
+{
+    struct inode *ip; u64 n = strlen(contenu_);
+    if (!n) return -ENOENT;
+    if (p[0] && p[strlen(p) - 1] == '/') return -ENOENT;
+    int r = fs_cree(p, S_IFLNK | 0777, 0, &ip);
+    if (r) return r;
+    if (inode_ecrit(ip, contenu_, 0, n) != (long)n) { fs_unlink(p); return -ENOSPC; }
+    return 0;
+}
+/* pour open(O_CREAT) : un lien final qui ne mene nulle part designe le fichier a creer */
+int fs_suit_final(const char *p, char *res)
+{
+    u64 n = strlen(p);
+    if (n >= PATH_MAX) return -ENAMETOOLONG;
+    memcpy(res, p, n + 1);
+    for (int k = 0; k <= SYMLOOP_MAX; k++) {
+        struct inode *ip;
+        if (lnamei(res, &ip) || !S_ISLNK(ip->mode)) return 0;
+        u64 base = strlen(res), l = ip->size;
+        while (base && res[base - 1] != '/') base--;
+        char t[PATH_MAX];
+        if (l >= PATH_MAX) return -ENAMETOOLONG;
+        inode_lit(ip, t, 0, l); t[l] = 0;
+        if (*t == '/') base = 0;
+        if (base + l >= PATH_MAX) return -ENAMETOOLONG;
+        memcpy(res + base, t, l + 1);
+    }
+    return -ELOOP;
+}
 int fs_mkdir(const char *p, u32 mode)
 {
     struct inode *d, *ip; char nom[NAME_MAX + 1];
@@ -227,7 +271,7 @@ int fs_mkdir(const char *p, u32 mode)
 int fs_link(const char *ancien, const char *neuf)
 {
     struct inode *ip, *d; char nom[NAME_MAX + 1];
-    int r = namei(ancien, &ip);
+    int r = lnamei(ancien, &ip);
     if (r) return r;
     if (S_ISDIR(ip->mode)) return -EPERM;
     if ((r = nouveau_nom(neuf, &d, nom))) return r;

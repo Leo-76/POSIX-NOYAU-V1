@@ -70,7 +70,16 @@ long sys_open(const char *chemin, int flags, u32 mode)
     struct inode *ip; int r, cree = 0;
     int fd = fd_libre(0);
     if (fd < 0) return fd;
-    r = namei(chemin, &ip);
+    char but[PATH_MAX];
+    if (flags & (O_NOFOLLOW | O_EXCL)) {
+        r = lnamei(chemin, &ip);
+        if (!r && S_ISLNK(ip->mode) && !(flags & O_CREAT)) return -ELOOP;
+        if (!r && S_ISLNK(ip->mode) && !(flags & O_EXCL)) return -ELOOP;
+    } else {
+        if ((flags & O_CREAT) && (r = fs_suit_final(chemin, but))) return r;
+        if (flags & O_CREAT) chemin = but;
+        r = namei(chemin, &ip);
+    }
     if (r == -ENOENT && (flags & O_CREAT)) {
         if ((r = fs_cree(chemin, S_IFREG | (mode & 07777 & ~cur->umask), 0, &ip))) return r;
         cree = 1;

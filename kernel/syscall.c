@@ -83,6 +83,17 @@ static long appel(struct cadre *c)
     case SYS_open: { CHEMIN(p, a); return sys_open(p, (int)b, (u32)d); }
     case SYS_close: return sys_close((int)a);
     case SYS_stat: { CHEMIN(p, a); if ((r = namei(p, &ip))) return r; return remplit_stat(ip, NULL, b); }
+    case SYS_lstat: { CHEMIN(p, a); if ((r = lnamei(p, &ip))) return r; return remplit_stat(ip, NULL, b); }
+    case SYS_symlink: { CHEMIN(q, a); CHEMIN(p, b); return fs_symlink(q, p); }
+    case SYS_readlink: {
+        CHEMIN(p, a);
+        if ((r = lnamei(p, &ip))) return r;
+        if (!S_ISLNK(ip->mode) || !(long)d) return -EINVAL;
+        u64 n = ip->size < d ? ip->size : d;
+        if (!user_ok(b, n, 1)) return -EFAULT;
+        inode_lit(ip, (void *)b, 0, n);
+        return (long)n;
+    }
     case SYS_fstat: if (!(f = fd_get((int)a))) return -EBADF; return remplit_stat(f->ip, f, b);
     case SYS_lseek: return sys_lseek((int)a, (long)b, (int)d);
     case SYS_pread: case SYS_pwrite: {      /* a la position r10, sans deplacer celle du fichier */
@@ -248,9 +259,9 @@ static long appel(struct cadre *c)
         disque_inode(g->ip);
         return 0;
     }
-    case SYS_chown: {
+    case SYS_chown: case SYS_lchown: {
         CHEMIN(p, a);
-        if ((r = namei(p, &ip))) return r;
+        if ((r = c->rax == SYS_chown ? namei(p, &ip) : lnamei(p, &ip))) return r;
         if (cur->euid && (cur->euid != ip->uid || ((u32)b != ~0u && (u32)b != ip->uid) || ((u32)d != ~0u && !membre((u32)d)))) return -EPERM;
         if ((u32)b != ~0u) ip->uid = (u32)b;
         if ((u32)d != ~0u) ip->gid = (u32)d;

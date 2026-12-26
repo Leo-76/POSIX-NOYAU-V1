@@ -644,7 +644,7 @@ long pathconf(const char *p, int n) { struct stat s; return stat(p, &s) ? -1 : c
 long fpathconf(int f, int n) { struct stat s; return fstat(f, &s) ? -1 : conf(n); }
 char *setlocale(int c, const char *l)
 {
-    if (c < LC_ALL || c > LC_TIME) return NULL;
+    if (c < LC_ALL || c > LC_MESSAGES) return NULL;
     return !l || !*l || !strcmp(l, "C") || !strcmp(l, "POSIX") ? "C" : NULL;
 }
 struct lconv *localeconv(void) { static struct lconv l = { ".", "", "" }; return &l; }

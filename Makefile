@@ -26,7 +26,7 @@ $(B)/u/crt0.o: user/crt0.S | $(B)/u
 	$(CC) -c $< -o $@
 $(B)/u/setjmp.o: user/setjmp.S | $(B)/u
 	$(CC) -c $< -o $@
-$(B)/bin/%: $(B)/u/crt0.o $(B)/u/bin/%.o $(B)/u/libc.o $(B)/u/libc2.o $(B)/u/libc3.o $(B)/u/libc4.o $(B)/u/libc5.o $(B)/u/libc6.o $(B)/u/libc7.o $(B)/u/libc8.o $(B)/u/libc9.o $(B)/u/setjmp.o user/user.ld | $(B)/bin
+$(B)/bin/%: $(B)/u/crt0.o $(B)/u/bin/%.o $(B)/u/libc.o $(B)/u/libc2.o $(B)/u/libc3.o $(B)/u/libc4.o $(B)/u/libc5.o $(B)/u/libc6.o $(B)/u/libc7.o $(B)/u/libc8.o $(B)/u/libc9.o $(B)/u/libc10.o $(B)/u/setjmp.o user/user.ld | $(B)/bin
 	$(LD) -static -s --gc-sections -z max-page-size=0x1000 -T user/user.ld -o $@ $(filter %.o,$^)
 
 # les programmes sont incorpores au noyau, qui les installe dans /bin au demarrage

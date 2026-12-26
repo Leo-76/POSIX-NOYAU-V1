@@ -221,7 +221,8 @@ static int developpe(char *chemin, size_t n, const char *motif, int drapeaux, in
     chemin[n] = 0;
     struct stat st;
     if (!*motif) {
-        if (stat(chemin, &st)) return 0;
+        if (lstat(chemin, &st)) return 0;
+        if (S_ISLNK(st.st_mode) && stat(chemin, &st)) st.st_mode = S_IFLNK;
         return ajoute_chemin(g, chemin, (drapeaux & GLOB_MARK) && S_ISDIR(st.st_mode) && chemin[n - 1] != '/' ? "/" : "");
     }
     const char *fin = motif; while (*fin && *fin != '/') fin++;
@@ -294,6 +295,7 @@ struct marche {
     int (*f3)(const char *, const struct stat *, int);
     int (*f4)(const char *, const struct stat *, int, struct FTW *);
     int drapeaux; u64 peripherique; char chemin[PATH_MAX];
+    struct { u64 dev, ino; } pile[64];      /* ancetres, contre les boucles de liens */
 };
 static int appelle(struct marche *m, const struct stat *st, int genre, int base, int niveau)
 {
@@ -316,13 +318,19 @@ static int appelle(struct marche *m, const struct stat *st, int genre, int base,
 static int visite(struct marche *m, size_t n, int base, int niveau)
 {
     struct stat st;
-    if (stat(m->chemin, &st)) {
+    int phys = m->drapeaux & FTW_PHYS;
+    if (phys ? lstat(m->chemin, &st) : stat(m->chemin, &st)) {
+        if (!phys && !lstat(m->chemin, &st) && S_ISLNK(st.st_mode)) return appelle(m, &st, m->f3 ? FTW_NS : FTW_SLN, base, niveau);
         if (errno == EACCES && niveau) { memset(&st, 0, sizeof st); return appelle(m, &st, FTW_NS, base, niveau); }
         return -1;
     }
     if (!niveau) m->peripherique = st.st_dev;
     else if ((m->drapeaux & FTW_MOUNT) && st.st_dev != m->peripherique) return 0;
+    if (S_ISLNK(st.st_mode)) return appelle(m, &st, FTW_SL, base, niveau);
     if (!S_ISDIR(st.st_mode)) return appelle(m, &st, FTW_F, base, niveau);
+    for (int i = 0; i < niveau && i < 64; i++)
+        if (m->pile[i].dev == st.st_dev && m->pile[i].ino == st.st_ino) return 0;
+    if (niveau < 64) m->pile[niveau].dev = st.st_dev, m->pile[niveau].ino = st.st_ino;
     DIR *d = opendir(m->chemin);
     if (!d) return errno == EACCES ? appelle(m, &st, FTW_DNR, base, niveau) : -1;
     char **noms = NULL; size_t nb = 0, cap = 0; int r = 0;

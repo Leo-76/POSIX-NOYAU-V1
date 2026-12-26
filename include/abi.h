@@ -25,14 +25,15 @@ enum {
     SYS_clock_settime=227, SYS_clock_gettime=228, SYS_clock_getres=229,
     SYS_mmap=9, SYS_mprotect=10, SYS_munmap=11, SYS_msync=26, SYS_mlock=149, SYS_gettid=186, SYS_tkill=200, SYS_futex=202,
     SYS_meminfo=500, SYS_arret=501, SYS_fil_cree=502, SYS_fil_fin=503, SYS_fil_tls=504, SYS_fil_sched=505, SYS_fil_temps=506, SYS_setreuid_effectif=507, SYS_procliste=508,
-    SYS_fichiers=509, SYS_getrlimit=97, SYS_statvfs=137, SYS_getpriority=140, SYS_setpriority=141, SYS_setrlimit=160
+    SYS_fichiers=509, SYS_getrlimit=97, SYS_statvfs=137, SYS_getpriority=140, SYS_setpriority=141, SYS_setrlimit=160,
+    SYS_lstat=6, SYS_symlink=88, SYS_readlink=89, SYS_lchown=94
 };
 
 /* erreurs */
 enum {
     EPERM=1, ENOENT, ESRCH, EINTR, EIO, ENXIO, E2BIG, ENOEXEC, EBADF, ECHILD, EAGAIN, ENOMEM, EACCES, EFAULT,
     EBUSY=16, EEXIST, EXDEV, ENODEV, ENOTDIR, EISDIR, EINVAL, ENFILE, EMFILE, ENOTTY, EFBIG=27, ENOSPC, ESPIPE,
-    EROFS, EMLINK, EPIPE, EDOM, ERANGE, EDEADLK=35, ENAMETOOLONG=36, ENOLCK=37, ENOSYS=38, ENOTEMPTY=39,
+    EROFS, EMLINK, EPIPE, EDOM, ERANGE, EDEADLK=35, ENAMETOOLONG=36, ENOLCK=37, ENOSYS=38, ENOTEMPTY=39, ELOOP=40,
     ENOMSG=42, EBADMSG=74, EOVERFLOW=75, EILSEQ=84, EMSGSIZE=90, ENOTSUP=95, ETIMEDOUT=110, EINPROGRESS=115, ECANCELED=125
 };
 
@@ -54,6 +55,7 @@ enum {
 #define O_APPEND 02000
 #define O_NONBLOCK 04000
 #define O_DIRECTORY 0200000
+#define O_NOFOLLOW 0400000
 #define O_CLOEXEC 02000000
 #define O_SYNC 04010000
 #define O_DSYNC 010000
@@ -85,6 +87,7 @@ struct flock { short l_type, l_whence; off_t l_start, l_len; pid_t l_pid; };
 #define S_IFCHR 0020000
 #define S_IFDIR 0040000
 #define S_IFREG 0100000
+#define S_IFLNK 0120000
 #define S_ISUID 04000
 #define S_ISGID 02000
 #define S_ISVTX 01000
@@ -99,6 +102,8 @@ struct flock { short l_type, l_whence; off_t l_start, l_len; pid_t l_pid; };
 #define S_IXOTH 01
 #define S_ISDIR(m) (((m)&S_IFMT)==S_IFDIR)
 #define S_ISREG(m) (((m)&S_IFMT)==S_IFREG)
+#define S_ISLNK(m) (((m)&S_IFMT)==S_IFLNK)
+#define SYMLOOP_MAX 8
 #define S_ISCHR(m) (((m)&S_IFMT)==S_IFCHR)
 #define S_ISFIFO(m) (((m)&S_IFMT)==S_IFIFO)
 

@@ -258,4 +258,87 @@ echo 'at -f /var/spool/cron/root now' | su 1000 2>/dev/null; v at-lecture-refuse
 cd /tmp; rm -r s /tmp/q
 v guillemets-arith "$(echo "a $((1+1)) b")" "a 2 b"
 v guillemets-imbriques "$(echo "x$(echo "y $((2*(3+1))) )")z")" "xy 8 )z"
+rm -rf /tmp/m; mkdir -p /tmp/m/a/b/c; v mkdir-p "$(test -d /tmp/m/a/b/c && mkdir -p /tmp/m/a/b && echo oui)" oui
+mkdir /tmp/m/a 2>/dev/null; v mkdir-existe $? 1
+mkdir -m 700 /tmp/m/d; v mkdir-m "$(ls -ld /tmp/m/d | cut -c1-10)" drwx------
+mkdir -m go-w /tmp/m/e; v mkdir-m-symb "$(ls -ld /tmp/m/e | cut -c1-10)" drwxr-xr-x; rm -r /tmp/m
+# liens symboliques
+rm -rf /tmp/sl /tmp/sl2; mkdir /tmp/sl; cd /tmp/sl; mkdir d; echo un >d/f
+ln -s d ld; ln -s d/f lf; ln -s rien lp
+v lien-lit "$(cat lf ld/f | tr '\n' ' ')" "un un "
+v lien-test "$(test -h lf && test -L ld && test -d ld && ! test -e lp && test -h lp && echo oui)" oui
+v lien-readlink "$(readlink lf)" d/f
+readlink d >/dev/null; v lien-readlink-pas-lien $? 1
+v lien-realpath "$(realpath lf)" /tmp/sl/d/f
+v lien-realpath-dossier "$(realpath ld/../ld/./f)" /tmp/sl/d/f
+v lien-realpath-absent "$(realpath ld/neuf)" /tmp/sl/d/neuf
+realpath -e ld/neuf 2>/dev/null; v lien-realpath-strict $? 1
+v lien-ls "$(ls -l lf | grep -c -- '-> d/f')" 1
+v lien-ls-type "$(ls -ld ld | cut -c1)" l
+v lien-ls-suit "$(ls ld)" f
+v lien-ls-marque "$(ls -F | tr '\n' ' ')" "d/ ld@ lf@ lp@ "
+v lien-ls-L "$(ls -lL lf | cut -c1)" -
+ln -s b1 b2; ln -s b2 b1; cat b1 2>/dev/null; v lien-boucle $? 1; rm b1 b2
+echo deux >lp; v lien-cree-cible "$(cat rien)" deux; rm rien
+ln -s ../d d/retour; v lien-relatif "$(cat ld/retour/retour/f)" un
+v lien-find "$(find . -type l | sort | tr '\n' ' ')" "./d/retour ./ld ./lf ./lp "
+v lien-find-L "$(find -L ld -name f 2>/dev/null)" ld/f
+rm d/retour
+cp -R /tmp/sl /tmp/sl2; v lien-cp-R "$(readlink /tmp/sl2/ld) $(readlink /tmp/sl2/lf)" "d d/f"
+cp lf copie; v lien-cp "$(test -h copie || cat copie)" un
+cp -R -L /tmp/sl/ld /tmp/sl2/vrai; v lien-cp-L "$(cat /tmp/sl2/vrai/f)" un
+mv lf lf2; v lien-mv "$(readlink lf2) $(cat d/f)" "d/f un"
+rm -r /tmp/sl2; ln -s /tmp/sl/d /tmp/sl2; rm -r /tmp/sl2; v lien-rm "$(cat d/f)" un
+mkdir a; ln -s ../d a/vers; rm -rf a; v lien-rm-r "$(cat d/f)" un
+ln d/f dur; ln -sf d/f ld2; ln -sf dur ld2; v lien-ln-f "$(readlink ld2)" dur
+ln -s d/f lf2 2>/dev/null; v lien-existe $? 1
+pax -w -f /tmp/sl.tar ld lf2; mkdir x; cd x; pax -r -f /tmp/sl.tar; v lien-pax "$(readlink ld) $(readlink lf2)" "d d/f"; cd ..
+ln -s d /tmp/sl/x/dehors; pax -w -f /tmp/sl2.tar d/f; rm -r x; mkdir x; cd x; ln -s ../d d; pax -r -f /tmp/sl2.tar 2>/dev/null; v lien-pax-refus $? 1; cd ..
+ln -s /etc /disque/le 2>/dev/null && { v lien-disque "$(test -f /disque/le/passwd && echo oui)" oui; rm /disque/le; }
+cd /tmp; rm -r sl sl.tar sl2.tar
+# timeout
+timeout 5 true; v delai-fini $? 0
+timeout 5 sh -c 'exit 7'; v delai-code $? 7
+timeout 1 sleep 5; v delai-expire $? 124
+timeout 0.2s sleep 5; v delai-decimal $? 124
+timeout -p -s INT 1 sleep 5; v delai-preserve $? 130
+timeout -k 1 1 sh -c 'trap "" TERM; sleep 9' 2>/dev/null; v delai-k $? 137
+timeout -f 1 sleep 5; v delai-devant $? 124
+timeout 1 /tmp/absent 2>/dev/null; v delai-absent $? 127
+timeout x true 2>/dev/null; v delai-usage $? 125
+# messages traduits
+mkdir -p /tmp/l/fr/LC_MESSAGES; cd /tmp/l
+cat >a.c <<'FIN'
+/* gettext("commentaire") */
+int main(void) { printf(gettext("bonjour\n")); gettext("de" "ux"); ngettext("un fichier", "%d fichiers", n); dgettext("d", "trois"); }
+FIN
+xgettext -n -d base a.c; v xg-nombre "$(grep -c '^msgid ' base.po)" 4
+v xg-pluriel "$(grep -c '^msgid_plural' base.po) $(grep -c commentaire base.po)" "1 0"
+v xg-ligne "$(grep -c '^#: a.c:2' base.po)" 4
+xgettext -j -d base a.c; v xg-joint "$(grep -c '^msgid ' base.po)" 4
+cat >fr.po <<'FIN'
+msgid ""
+msgstr "Plural-Forms: nplurals=2; plural=(n > 1);\n"
+msgid "hello"
+msgstr "salut"
+msgid "one file"
+msgid_plural "%d files"
+msgstr[0] "un fichier"
+msgstr[1] "des fichiers"
+#, fuzzy
+msgid "maybe"
+msgstr "peut-etre"
+FIN
+msgfmt -c -o fr/LC_MESSAGES/essai.mo fr.po; v msgfmt $? 0
+export TEXTDOMAINDIR=/tmp/l
+v gettext-C "$(gettext essai hello)" hello
+v gettext-fr "$(LANG=fr_FR.UTF-8 gettext essai hello)" salut
+v gettext-flou "$(LANG=fr gettext essai maybe)" maybe
+v ngettext-0 "$(LANG=fr ngettext essai 'one file' '%d files' 0)" "un fichier"
+v ngettext-2 "$(LANG=fr ngettext essai 'one file' '%d files' 2)" "des fichiers"
+v ngettext-C "$(ngettext essai 'one file' '%d files' 0)" "%d files"
+v gettext-s "$(LANG=fr gettext -d essai -s hello hello)" "salut salut"
+v gettext-LANGUAGE "$(LANG=de LANGUAGE=es:fr gettext essai hello)" salut
+printf 'msgid "a\\n"\nmsgstr "b"\n' >mauvais.po; msgfmt -c -o m.mo mauvais.po 2>/dev/null; v msgfmt-controle $? 1
+unset TEXTDOMAINDIR; cd /tmp; rm -r l
 echo "shell : $((n-e))/$n"

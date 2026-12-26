@@ -22,19 +22,25 @@ static const char *nature(const unsigned char *b, ssize_t n)
 }
 static int fait_file(int ac, char **av)
 {
-    int i = 1, simple = 0;
+    int i = 1, simple = 0, lien = 0;
     for (; i < ac && av[i][0] == '-' && av[i][1]; i++) {
         if (!strcmp(av[i], "--")) { i++; break; }
         for (char *o = av[i] + 1; *o; o++) {
             if (*o == 'i') simple = 1;
-            else if (*o != 'h') return usage("file [-hi] fichier...");
+            else if (*o == 'h') lien = 1;
+            else return usage("file [-hi] fichier...");
         }
     }
     if (i >= ac) return usage("file [-hi] fichier...");
     for (; i < ac; i++) {
         struct stat s; const char *t;
         static unsigned char b[1025];
-        if (stat(av[i], &s)) { printf("%s: cannot open (%s)\n", av[i], strerror(errno)); continue; }
+        if ((lien || stat(av[i], &s)) && lstat(av[i], &s)) { printf("%s: cannot open (%s)\n", av[i], strerror(errno)); continue; }
+        if (S_ISLNK(s.st_mode)) {
+            char but[PATH_MAX]; ssize_t k = readlink(av[i], but, sizeof but - 1);
+            but[k < 0 ? 0 : k] = 0;
+            printf("%s: symbolic link to %s\n", av[i], but); continue;
+        }
         if (S_ISDIR(s.st_mode)) t = "directory";
         else if (S_ISFIFO(s.st_mode)) t = "fifo";
         else if (S_ISCHR(s.st_mode)) t = "character special";

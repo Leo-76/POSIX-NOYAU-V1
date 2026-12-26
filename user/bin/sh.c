@@ -932,6 +932,7 @@ static int test_primaire(char **a, int *i, int n)
         case 'w': return !access(y, W_OK);
         case 'x': return !access(y, X_OK);
         }
+        if (x[1] == 'h' || x[1] == 'L') return !lstat(y, &s) && S_ISLNK(s.st_mode);
         ok = !stat(y, &s);
         if (!ok) return 0;
         return x[1] == 'e' ? 1 : x[1] == 'f' ? S_ISREG(s.st_mode) : x[1] == 'd' ? S_ISDIR(s.st_mode) : x[1] == 's' ? s.st_size > 0

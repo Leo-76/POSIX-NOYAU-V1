@@ -32,13 +32,15 @@ Aucun émulateur ni code de shell repris : `user/bin/sh.c` s'exécute directemen
   `file`, `pathchk`, `getconf`, `time`, `uuencode`, `uudecode`, `strings`, `tsort`, `expand`, `unexpand`, `asa`, `logger`, `locale`, `mesg`, `kill`, `printf`, `pr`,
   `ed`, `bc`, `pax` (archives ustar), `link`, `unlink`, `what`, `csplit`, `compress`, `uncompress`, `zcat`,
   `id`, `df`, `nice`, `renice`, `fuser`, `newgrp`, `at`, `batch`, `crontab`
+- nouveautés de POSIX.1-2024 : `readlink`, `realpath`, `timeout`, `gettext`, `ngettext`, `msgfmt`, `xgettext` ;
+  `ln -s`, `mkdir -p -m`.
 
 ## Essais
 
 | Essai | Contenu | Résultat au 26/12/2026 |
 |---|---|---|
 | `essais` (dans le noyau) | 74 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 74/74 |
-| `tests/shell.py` | 236 essais du shell et des utilitaires, 12 de l'édition de ligne | 248/248 (`-kernel` et ISO) |
+| `tests/shell.py` | 292 essais du shell et des utilitaires, 12 de l'édition de ligne | 304/304 (`-kernel` et ISO) |
 | `tests/essais.py` | les 74, plus 24 contrôles du terminal, des travaux et du shell | 98/98 (`-kernel` et ISO) |
 | `tests/systeme.py` | `fc`, `crontab` et exécution par `cron` | 19/19 (`-kernel` et ISO) |
 | `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
@@ -62,8 +64,10 @@ Testé sous QEMU en émulation sur macOS uniquement. **Ni matériel réel, ni Pa
   `SA_NOCLDWAIT`), `sigprocmask`, `sigpending`, `sigsuspend`, `pause`, `kill` avec contrôle des droits,
   arrêt et reprise, `EINTR`, fautes du processeur traduites en signaux.
 - **Fichiers** : arborescence en mémoire, `open`, `read`, `write`, `lseek`, `ftruncate`, `stat`, `fstat`,
-  `access`, `link`, `unlink`, `rename`, `mkdir`, `rmdir`, lecture de répertoire, `chdir`, `getcwd`,
+  `access`, `link`, `symlink`, `readlink`, `lstat`, `lchown`, `unlink`, `rename`, `mkdir`, `rmdir`, lecture de répertoire, `chdir`, `getcwd`,
   droits, `chmod`, `fchmod`, propriétaires, `umask`, bit collant, `utime`, `dup`, `dup2`, `fcntl`.
+- **Liens symboliques** : au plus 8 par résolution (`ELOOP`), en mémoire comme sur `/disque`.
+- **Messages traduits** : `libintl.h` et fichiers `.mo`, choisis d'après `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` et `LANG`.
 - **Disque** : pilote IDE (mode programmé, disque maître du premier canal) et système de fichiers maison
   monté sur `/disque`, écrit immédiatement. Un disque vierge (premier bloc nul) est formaté ; tout autre
   contenu est laissé intact. 256 fichiers et dossiers, 2 Mo par fichier. Pas de journal : une coupure en

@@ -80,6 +80,7 @@ long sysconf(int), pathconf(const char *, int), fpathconf(int, int);
 #define LC_MONETARY 3
 #define LC_NUMERIC 4
 #define LC_TIME 5
+#define LC_MESSAGES 6
 struct lconv { char *decimal_point, *thousands_sep, *currency_symbol; };
 char *setlocale(int, const char *); struct lconv *localeconv(void);
 

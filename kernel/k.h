@@ -135,7 +135,8 @@ long sys_kill(int pid, int sig);
 /* fs.c */
 void fs_init(void); extern struct inode *racine;
 struct inode *iget(struct inode *); void iput(struct inode *);
-int namei(const char *, struct inode **); int nameiparent(const char *, struct inode **, char *nom);
+int namei(const char *, struct inode **); int lnamei(const char *, struct inode **);
+int fs_symlink(const char *contenu, const char *chemin); int fs_suit_final(const char *, char *res); int nameiparent(const char *, struct inode **, char *nom);
 int dir_cherche(struct inode *, const char *, struct inode **);
 int dir_ajoute(struct inode *, const char *, struct inode *); int dir_retire(struct inode *, const char *);
 int dir_vide(struct inode *); int permission(struct inode *, int masque); int membre(u32 gid);

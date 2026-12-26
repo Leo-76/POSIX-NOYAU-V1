@@ -39,6 +39,10 @@ char *getcwd(char *b, size_t n) { return S2(getcwd, b, n) < 0 ? NULL : b; }
 int mkdir(const char *p, mode_t m) { return S2(mkdir, p, m); }
 int rmdir(const char *p) { return S1(rmdir, p); }
 int link(const char *a, const char *b) { return S2(link, a, b); }
+int symlink(const char *a, const char *b) { return S2(symlink, a, b); }
+ssize_t readlink(const char *p, char *b, size_t n) { return S3(readlink, p, b, n); }
+int lstat(const char *p, struct stat *s) { return S2(lstat, p, s); }
+int lchown(const char *p, uid_t u, gid_t g) { return S3(lchown, p, u, g); }
 int unlink(const char *p) { return S1(unlink, p); }
 int rename(const char *a, const char *b) { return S2(rename, a, b); }
 int chmod(const char *p, mode_t m) { return S2(chmod, p, m); }
@@ -380,7 +384,7 @@ char *strerror(int e)
     switch (e) {
     case EEXIST: return "existe deja"; case ENOTDIR: return "n'est pas un dossier"; case EISDIR: return "est un dossier";
     case EINVAL: return "argument invalide"; case ENOTEMPTY: return "dossier non vide"; case EPIPE: return "tube sans lecteur";
-    case ENOSPC: return "plus de place"; case ENAMETOOLONG: return "nom trop long"; case ENOTTY: return "pas un terminal";
+    case ENOSPC: return "plus de place"; case ENAMETOOLONG: return "nom trop long"; case ENOTTY: return "pas un terminal"; case ELOOP: return "trop de liens symboliques";
     }
     return "erreur";
 }

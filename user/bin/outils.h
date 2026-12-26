@@ -482,12 +482,29 @@ static int fait_expr(int ac, char **av)
 }
 
 /* ---------- arbres de fichiers : find, du ---------- */
-static void find_dans(const char *chemin, const char *nom, int type, char **exec, int nexec)
+/* parcours de find et du : 0 = liens non suivis (defaut, -P), 1 = -H, 2 = -L */
+static int parc_suivre;
+static struct { unsigned long dev, ino; } parc_pile[64];
+static int parc_etat(const char *chemin, int niveau, struct stat *s)
+{
+    if ((parc_suivre == 2 || (parc_suivre == 1 && !niveau)) && !stat(chemin, s)) return 0;
+    return lstat(chemin, s);
+}
+/* un lien suivi peut remonter vers un ancetre : ne pas tourner en rond */
+static int parc_entre(const char *chemin, int niveau, const struct stat *s)
+{
+    if (niveau >= 64) return 0;
+    for (int i = 0; i < niveau; i++)
+        if (parc_pile[i].dev == s->st_dev && parc_pile[i].ino == s->st_ino) { dprintf(2, "%s: boucle de liens symboliques\n", chemin); erreur = 1; return 0; }
+    parc_pile[niveau].dev = s->st_dev; parc_pile[niveau].ino = s->st_ino;
+    return 1;
+}
+static void find_dans(const char *chemin, const char *nom, int type, char **exec, int nexec, int niveau)
 {
     struct stat s;
-    if (stat(chemin, &s)) { echec(chemin); return; }
+    if (parc_etat(chemin, niveau, &s)) { echec(chemin); return; }
     const char *base = strrchr(chemin, '/'); base = base && base[1] ? base + 1 : chemin;
-    if ((!nom || !fnmatch(nom, base, 0)) && (!type || (type == 'f' ? S_ISREG(s.st_mode) : type == 'd' ? S_ISDIR(s.st_mode) : type == 'p' ? S_ISFIFO(s.st_mode) : S_ISCHR(s.st_mode)))) {
+    if ((!nom || !fnmatch(nom, base, 0)) && (!type || (type == 'f' ? S_ISREG(s.st_mode) : type == 'd' ? S_ISDIR(s.st_mode) : type == 'p' ? S_ISFIFO(s.st_mode) : type == 'l' ? S_ISLNK(s.st_mode) : S_ISCHR(s.st_mode)))) {
         if (!exec) puts(chemin);
         else {
             char *v[32]; int k = 0;
@@ -498,7 +515,7 @@ static void find_dans(const char *chemin, const char *nom, int type, char **exec
             wait(0);
         }
     }
-    if (!S_ISDIR(s.st_mode)) return;
+    if (!S_ISDIR(s.st_mode) || !parc_entre(chemin, niveau, &s)) return;
     DIR *d = opendir(chemin);
     if (!d) { echec(chemin); return; }
     struct lignes t = { 0 }; struct dirent *e;
@@ -509,12 +526,15 @@ static void find_dans(const char *chemin, const char *nom, int type, char **exec
         t.v[t.n++] = strdup(p);
     }
     closedir(d);
-    for (int i = 0; i < t.n; i++) { find_dans(t.v[i], nom, type, exec, nexec); free(t.v[i]); }
+    for (int i = 0; i < t.n; i++) { find_dans(t.v[i], nom, type, exec, nexec, niveau + 1); free(t.v[i]); }
     free(t.v);
 }
 static int fait_find(int ac, char **av)
 {
     int i = 1, debut = 1, type = 0, nexec = 0; const char *nom = NULL; char **exec = NULL;
+    for (; i < ac && (!strcmp(av[i], "-H") || !strcmp(av[i], "-L") || !strcmp(av[i], "-P")); i++)
+        parc_suivre = av[i][1] == 'H' ? 1 : av[i][1] == 'L' ? 2 : 0;
+    debut = i;
     while (i < ac && av[i][0] != '-') i++;
     int fin = i;
     for (; i < ac; i++) {
@@ -524,16 +544,16 @@ static int fait_find(int ac, char **av)
         else if (!strcmp(av[i], "-exec")) { exec = av + ++i; while (i < ac && strcmp(av[i], ";")) i++, nexec++; }
         else { dprintf(2, "find: %s non pris en charge\n", av[i]); return 2; }
     }
-    if (fin == debut) find_dans(".", nom, type, exec, nexec);
-    for (int k = debut; k < fin; k++) find_dans(av[k], nom, type, exec, nexec);
+    if (fin == debut) find_dans(".", nom, type, exec, nexec, 0);
+    for (int k = debut; k < fin; k++) find_dans(av[k], nom, type, exec, nexec, 0);
     return erreur;
 }
 static long du_de(const char *chemin, int resume, int niveau)
 {
     struct stat s;
-    if (stat(chemin, &s)) { echec(chemin); return 0; }
+    if (parc_etat(chemin, niveau, &s)) { echec(chemin); return 0; }
     long blocs = (s.st_size + 511) / 512;
-    if (S_ISDIR(s.st_mode)) {
+    if (S_ISDIR(s.st_mode) && parc_entre(chemin, niveau, &s)) {
         DIR *d = opendir(chemin); struct dirent *e;
         while (d && (e = readdir(d))) if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..")) {
             char p[PATH_MAX]; snprintf(p, sizeof p, "%s/%s", chemin, e->d_name);
@@ -635,6 +655,7 @@ static int fait_date(int ac, char **av)
 #include "bc.h"
 #include "outils5.h"
 #include "systeme.h"
+#include "issue8.h"
 static int fait_outil(const char *c, int ac, char **av)
 {
 #define EST_(x) (!strcmp(c, x))
@@ -684,7 +705,26 @@ static int fait_outil(const char *c, int ac, char **av)
     if (EST_("cmp")) return fait_cmp(ac, av);
     if (EST_("od")) return fait_od(ac, av);
     if (EST_("date")) return fait_date(ac, av);
-    if (EST_("du")) { int r = ac > 1 && !strcmp(av[1], "-s"); if (ac == 1 + r) du_de(".", r, 0); for (int i = 1 + r; i < ac; i++) du_de(av[i], r, 0); return erreur; }
+    if (EST_("mkdir")) return fait_mkdir(ac, av);
+    if (EST_("ln")) return fait_ln(ac, av);
+    if (EST_("readlink")) return fait_readlink(ac, av);
+    if (EST_("realpath")) return fait_realpath(ac, av);
+    if (EST_("timeout")) return fait_timeout(ac, av);
+    if (EST_("gettext")) return fait_gettext(ac, av, 0);
+    if (EST_("ngettext")) return fait_gettext(ac, av, 1);
+    if (EST_("msgfmt")) return fait_msgfmt(ac, av);
+    if (EST_("xgettext")) return fait_xgettext(ac, av);
+    if (EST_("du")) {
+        int r = 0, i = 1;
+        for (; i < ac && av[i][0] == '-' && av[i][1]; i++)
+            for (char *o = av[i] + 1; *o; o++) {
+                if (*o == 's') r = 1; else if (*o == 'H') parc_suivre = 1; else if (*o == 'L') parc_suivre = 2;
+                else return usage("du [-s] [-H|-L] [fichier...]");
+            }
+        if (i == ac) du_de(".", r, 0);
+        for (; i < ac; i++) du_de(av[i], r, 0);
+        return erreur;
+    }
     if (EST_("tee")) {
         int a = ac > 1 && !strcmp(av[1], "-a"), n = 0, f[16];
         for (int i = 1 + a; i < ac && n < 16; i++) { f[n] = open(av[i], O_WRONLY | O_CREAT | (a ? O_APPEND : O_TRUNC), 0666); if (f[n] < 0) echec(av[i]); else n++; }
@@ -744,10 +784,13 @@ static int fait_outil(const char *c, int ac, char **av)
     if (EST_("logname")) return fait_logname();
     if (EST_("sync")) { sync(); return 0; }
     if (EST_("chown") && ac > 2) {
+        int h = !strcmp(av[1], "-h");
+        if (h) av++, ac--;
+        if (ac < 3) return usage("chown [-h] proprietaire[:groupe] fichier...");
         char *g = strchr(av[1], ':'); if (g) *g++ = 0;
         struct passwd *pw = getpwnam(av[1]); uid_t u = pw ? pw->pw_uid : (uid_t)atoi(av[1]);
         struct group *gr = g ? getgrnam(g) : 0; gid_t gid = !g ? (gid_t)-1 : gr ? gr->gr_gid : (gid_t)atoi(g);
-        for (int i = 2; i < ac; i++) if (chown(av[i], u, gid)) echec(av[i]);
+        for (int i = 2; i < ac; i++) if (h ? lchown(av[i], u, gid) : chown(av[i], u, gid)) echec(av[i]);
         return erreur;
     }
     return -1;
