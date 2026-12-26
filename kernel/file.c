@@ -4,7 +4,7 @@ static struct file fichiers[NFILE];
 static struct pipe pipes[NFILE / 2];
 
 u32 nb_fichiers(void) { u32 n = 0; for (int i = 0; i < NFILE; i++) n += fichiers[i].refs > 0; return n; }
-static struct file *file_alloue(void)
+struct file *file_alloue(void)
 {
     for (int i = 0; i < NFILE; i++) if (!fichiers[i].refs) { memset(&fichiers[i], 0, sizeof *fichiers); fichiers[i].refs = 1; return &fichiers[i]; }
     return NULL;
@@ -23,11 +23,10 @@ static struct pipe *pipe_alloue(void)
 static void pipe_libere(struct pipe *p) { page_free(p->buf); p->utilise = 0; }
 
 struct file *fd_get(int fd) { return fd < 0 || fd >= OPEN_MAX ? NULL : cur->fd[fd]; }
-static int fd_libre(int min) { for (int i = min; i < OPEN_MAX; i++) if (!cur->fd[i]) return i; return -EMFILE; }
+int fd_libre(int min) { for (int i = min; i < OPEN_MAX; i++) if (!cur->fd[i]) return i; return -EMFILE; }
 static int lisible(struct file *f) { return (f->flags & O_ACCMODE) != O_WRONLY; }
 static int ecrivable(struct file *f) { return (f->flags & O_ACCMODE) != O_RDONLY; }
 
-static void file_lache(struct file *f);
 void file_ferme(struct file *f)
 {
     /* POSIX : fermer un descripteur rend tous les verrous du processus sur ce fichier */
@@ -35,9 +34,10 @@ void file_ferme(struct file *f)
     file_lache(f);
 }
 /* rend une reference ; la derniere ferme vraiment */
-static void file_lache(struct file *f)
+void file_lache(struct file *f)
 {
     if (--f->refs) return;
+    if (f->sock) sock_ferme(f->sock);
     struct pipe *p = f->pipe;
     if (p) {
         if (lisible(f)) p->lecteurs--;
@@ -89,6 +89,7 @@ long sys_open(const char *chemin, int flags, u32 mode)
     if (S_ISDIR(ip->mode) && (acc != O_RDONLY || (flags & O_CREAT))) return -EISDIR;
     if ((flags & O_DIRECTORY) && !S_ISDIR(ip->mode)) return -ENOTDIR;
     if (!cree && (r = permission(ip, acc == O_RDONLY ? R_OK : acc == O_WRONLY ? W_OK : R_OK | W_OK))) return r;
+    if (S_ISSOCK(ip->mode)) return -ENXIO;          /* une prise ne s'ouvre pas */
     struct file *f = file_alloue();
     if (!f) return -ENFILE;
     f->flags = flags; f->ip = iget(ip);
@@ -154,6 +155,7 @@ static long read_fichier(struct file *f, u64 buf, u64 n)
 {
     if (!user_ok(buf, n, 1)) return -EFAULT;
     if (f->pipe) return pipe_lit(f, buf, n);
+    if (f->sock) return sock_lit(f, buf, n);
     struct inode *ip = f->ip;
     if (S_ISCHR(ip->mode)) return ip->rdev == 1 ? tty_lit(buf, n, f->flags & O_NONBLOCK) : ip->rdev == 3 ? (memset((void *)buf, 0, n), (long)n) : 0;
     if (S_ISDIR(ip->mode)) return -EISDIR;
@@ -175,6 +177,7 @@ static long write_fichier(struct file *f, u64 buf, u64 n)
 {
     if (!user_ok(buf, n, 0)) return -EFAULT;
     if (f->pipe) return pipe_ecrit(f, buf, n);
+    if (f->sock) return sock_ecrit(f, buf, n);
     struct inode *ip = f->ip;
     if (S_ISCHR(ip->mode)) return ip->rdev == 1 ? tty_ecrit(buf, n) : (long)n;
     if (f->flags & O_APPEND) f->off = ip->size;
@@ -190,7 +193,7 @@ long sys_lseek(int fd, long d, int d_ou)
 {
     struct file *f = fd_get(fd);
     if (!f) return -EBADF;
-    if (f->pipe || S_ISCHR(f->ip->mode)) return -ESPIPE;
+    if (f->pipe || f->sock || S_ISCHR(f->ip->mode)) return -ESPIPE;
     long base = d_ou == SEEK_SET ? 0 : d_ou == SEEK_CUR ? (long)f->off : d_ou == SEEK_END ? (long)f->ip->size : -1;
     if (base < 0 || base + d < 0) return -EINVAL;
     f->off = base + d;

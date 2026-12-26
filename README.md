@@ -41,7 +41,7 @@ Aucun émulateur ni code de shell repris : `user/bin/sh.c` s'exécute directemen
 | Essai | Contenu | Résultat au 26/12/2026 |
 |---|---|---|
 | `essais` (dans le noyau) | 74 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 74/74 |
-| `tests/shell.py` | 300 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 61 contrôles sur les nombres à virgule et l'horloge du processeur, et `essai_vi`, 146 contrôles sur `vi`, `ex`, terminfo et curses) et des utilitaires, 12 de l'édition de ligne | 312/312 (`-kernel` et ISO) |
+| `tests/shell.py` | 301 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 61 contrôles sur les nombres à virgule et l'horloge du processeur, et `essai_vi`, 146 contrôles sur `vi`, `ex`, terminfo et curses, et `essai_reseau`, 101 contrôles sur les prises) et des utilitaires, 12 de l'édition de ligne | 313/313 (`-kernel` et ISO) |
 | `tests/essais.py` | les 74, plus 24 contrôles du terminal, des travaux et du shell | 98/98 (`-kernel` et ISO) |
 | `tests/systeme.py` | `fc`, `crontab` et exécution par `cron` | 19/19 (`-kernel` et ISO) |
 | `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
@@ -67,6 +67,9 @@ Testé sous QEMU en émulation sur macOS uniquement. **Ni matériel réel, ni Pa
   Les fonctions transcendantes sont approchées : l'erreur n'est bornée par aucune preuve.
 - **Écran** : la console comprend les principales séquences VT100/ANSI ; taille du terminal (`tcgetwinsize`,
   `SIGWINCH`), `term.h` (terminfo, dans un format compilé propre à ce système) et `curses.h` pour les caractères simples (fenêtres, tampons, couleurs, étiquettes de touches).
+- **Prises** : `AF_UNIX` (flots, datagrammes, `SOCK_SEQPACKET`, descripteurs passés par `SCM_RIGHTS`) et
+  boucle locale IPv4 (flots et datagrammes), sans carte réseau ; `getaddrinfo`, `getnameinfo`, `inet_pton` et
+  `inet_ntop`, bases `/etc/hosts`, `services`, `protocols`, `networks`.
 - **Signaux** : `sigaction` (`sa_mask`, `SA_RESTART`, `SA_NODEFER`, `SA_RESETHAND`, `SA_NOCLDSTOP`,
   `SA_NOCLDWAIT`), `sigprocmask`, `sigpending`, `sigsuspend`, `pause`, `kill` avec contrôle des droits,
   arrêt et reprise, `EINTR`, fautes du processeur traduites en signaux.

@@ -143,6 +143,14 @@ static void installe(void)
     static const char passwd[] = "root:x:0:0:root:/:/bin/sh\ninvite:x:1000:1000:invite:/home/invite:/bin/sh\n";
     static const char group[] = "root:x:0:root\ninvite:x:1000:\nutilisateurs:x:100:invite\n";
     fs_cree("/etc/passwd", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, passwd, 0, sizeof passwd - 1);
+    static const char hosts[] = "127.0.0.1\tlocalhost\n::1\t\tlocalhost ip6-localhost\n";
+    static const char reseaux[] = "loopback\t127\n";
+    static const char protocoles[] = "ip\t0\tIP\nicmp\t1\tICMP\ntcp\t6\tTCP\nudp\t17\tUDP\nipv6\t41\tIPv6\n";
+    static const char services[] = "echo\t7/tcp\necho\t7/udp\nftp\t21/tcp\nssh\t22/tcp\ntelnet\t23/tcp\nsmtp\t25/tcp\tmail\ndomain\t53/tcp\ndomain\t53/udp\nhttp\t80/tcp\twww\ntalk\t517/udp\n";
+    fs_cree("/etc/hosts", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, hosts, 0, sizeof hosts - 1);
+    fs_cree("/etc/networks", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, reseaux, 0, sizeof reseaux - 1);
+    fs_cree("/etc/protocols", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, protocoles, 0, sizeof protocoles - 1);
+    fs_cree("/etc/services", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, services, 0, sizeof services - 1);
     fs_cree("/etc/group", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, group, 0, sizeof group - 1);
     static const char motd[] = "Bienvenue sur POSIX-NOYAU. Essais : essais ; aide : cat /etc/aide\n";
     static const char aide[] = "Commandes : ls /bin\nShell : | < > >> 2> ; && || & $VAR * ? jobs fg bg cd export\nCtrl-C interrompt, Ctrl-Z suspend, Ctrl-D termine.\nClavier PS/2 : AZERTY (F12 QWERTY, F11 AZERTY). arret : eteint QEMU.\n";

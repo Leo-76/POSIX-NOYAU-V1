@@ -16,3 +16,4 @@
 | 12 appels at, flux mémoire, mutex robustes | 1648 | 1459 | 20 | 51 | 2 |
 | 13 nombres à virgule | 1657 | 1455 | 25 | 59 | 2 |
 | 14 vi, curses | 1657 | 1466 | 21 | 52 | 2 |
+| 15 réseau : AF_UNIX et boucle locale | 1657 | 1466 | 20 | 52 | 2 |

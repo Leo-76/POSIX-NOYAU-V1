@@ -2,6 +2,7 @@
 #include "k.h"
 static int pret(struct file *f, int ecriture)
 {
+    if (f->sock) return sock_poll(f->sock) >> (ecriture ? 1 : 0) & 1;
     struct pipe *p = f->pipe;
     if (p) return ecriture ? !p->lecteurs || p->ecrit - p->lu < PIPE_BUF : p->lu != p->ecrit || !p->ecrivains;
     if (!ecriture && S_ISCHR(f->ip->mode) && f->ip->rdev == 1) return tty_pret();
@@ -50,7 +51,13 @@ static int etat_poll(struct file *f, int voulu)
 {
     struct pipe *p = f->pipe;
     int r = 0;
-    if (p) {
+    if (f->sock) {
+        int s = sock_poll(f->sock);
+        if (s & 1) r |= POLLIN | POLLRDNORM;
+        if (s & 4) r |= POLLHUP;
+        if (s & 8) r |= POLLERR;
+        if (s & 2) r |= POLLOUT | POLLWRNORM;
+    } else if (p) {
         int lecture = (f->flags & O_ACCMODE) != O_WRONLY, ecriture = (f->flags & O_ACCMODE) != O_RDONLY;
         if (lecture && p->lu != p->ecrit) r |= POLLIN | POLLRDNORM;
         if (lecture && !ecriture && !p->ecrivains) r |= POLLHUP;

@@ -38,7 +38,7 @@ struct inode {
 };
 struct pipe { char *buf; u32 lu, ecrit, lecteurs, ecrivains, ouv_l, ouv_e; u8 utilise; };
 /* description de fichier ouvert : partagee par dup et fork (position commune) */
-struct file { int refs, flags; struct inode *ip; struct pipe *pipe; u64 off; };
+struct file { int refs, flags; struct inode *ip; struct pipe *pipe; struct sock *sock; u64 off; };
 
 /* un processus : ce que ses fils d'execution partagent */
 enum etat { LIBRE, VIVANT, ARRETE, ZOMBIE };
@@ -172,6 +172,10 @@ long sys_open(const char *, int, u32); long sys_close(int); long sys_read(int, u
 long sys_lseek(int, long, int); long sys_dup(int); long sys_dup2(int, int); long sys_pipe(u64);
 long sys_fcntl(int, int, long); void file_ferme(struct file *); u32 nb_fichiers(void);
 
+/* sock.c */
+struct file *file_alloue(void); void file_lache(struct file *); int fd_libre(int min);
+long sock_appel(struct cadre *); void sock_ferme(struct sock *); int sock_poll(struct sock *);
+long sock_lit(struct file *, u64 buf, u64 n); long sock_ecrit(struct file *, u64 buf, u64 n);
 /* verrou.c */
 long verrou_fcntl(struct file *, int cmd, u64 uarg);
 void verrous_libere(struct inode *, int pid);

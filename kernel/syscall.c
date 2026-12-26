@@ -201,6 +201,9 @@ static long appel(struct cadre *c)
         iget(ip); iput(cur->cwd); cur->cwd = ip;
         return 0;
     }
+    case SYS_socket: case SYS_connect: case SYS_accept: case SYS_accept4: case SYS_sendto: case SYS_recvfrom: case SYS_sendmsg:
+    case SYS_recvmsg: case SYS_shutdown: case SYS_bind: case SYS_listen: case SYS_getsockname: case SYS_getpeername:
+    case SYS_socketpair: case SYS_setsockopt: case SYS_getsockopt: return sock_appel(c);
     case SYS_read: return sys_read((int)a, b, d);
     case SYS_write: return sys_write((int)a, b, d);
     case SYS_open: { CHEMIN(p, a); return sys_open(p, (int)b, (u32)d); }
