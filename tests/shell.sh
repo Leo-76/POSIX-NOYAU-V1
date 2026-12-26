@@ -76,5 +76,32 @@ unalias dire ls
 dire 2>/dev/null; v unalias $? 127
 echo un > /tmp/nc; set -C; { echo deux > /tmp/nc; } 2>/dev/null; v noclobber "$? $(cat /tmp/nc)" "1 un"; echo trois >| /tmp/nc; v force "$(cat /tmp/nc)" trois; set +C
 set -a; AA=1; set +a; v allexport "$(sh -c 'echo $AA')" 1
+mkdir /tmp/c2; cd /tmp/c2
+printf 'a\nb\nc\n' > f1; printf 'b\nc\nd\n' > f2
+v comm "$(comm -12 f1 f2 | tr '\n' ' ')" "b c "
+v comm-3col "$(comm f1 f2 | tr '\t\n' '- ')" "a --b --c -d "
+printf '1 un\n2 deux\n3 trois\n' > j1; printf '1 one\n3 three\n3 tres\n' > j2
+v join "$(join j1 j2 | tr '\n' ';')" "1 un one;3 trois three;3 trois tres;"
+v join-a "$(join -a 1 j1 j2 | grep -c .)" 4
+printf 'x:1\ny:2\n' > j3; v join-t "$(join -t : j3 j3 | tr '\n' ' ')" "x:1:1 y:2:2 "
+v paste "$(paste -d, f1 f2 | tr '\n' ' ')" "a,b b,c c,d "
+v paste-s "$(paste -s -d+ f1)" a+b+c
+printf '1\n2\n3\n4\n5\n' > cinq; split -l 2 cinq m.
+v split "$(cat m.aa | tr '\n' ' ')/$(cat m.ac)" "1 2 /5"
+v split-b "$(printf abcdef | split -b 4; cat xab)" ef
+v cksum "$(printf 123456789 | cksum)" "930766865 9"
+v cksum-vide "$(printf '' | cksum)" "4294967295 0"
+printf abcdefgh > d1; dd if=d1 of=d2 bs=2 skip=1 count=2 2>d.err
+v dd "$(cat d2)" cdef; v dd-compte "$(head -1 d.err)" "2+0 records in"
+v diff-egal "$(diff f1 f1)$?" 0
+v diff "$(diff f1 f2 | tr '\n' ';')" "1d0;< a;3a3;> d;"
+printf 'a\nB\nc\n' > f3; v diff-change "$(diff f1 f3 | tr '\n' ';')" "2c2;< b;---;> B;"
+diff f1 f2 >/dev/null; v diff-code $? 1
+chgrp utilisateurs f1; v chgrp "$(ls -l f1 | tr -s ' ' | cut -d' ' -f4)" 100
+chgrp inconnu f1 2>/dev/null; v chgrp-inconnu $? 1
+v tty-non "$(echo | tty)" "not a tty"
+v ps "$(ps | grep -c 'ps$')" 1
+v ps-ef "$(ps -ef | grep -c ' 1     0 .*init')" 1
+cd /tmp; rm c2/*; rmdir c2
 rm -r /tmp/u /tmp/te /tmp/nc /tmp/fd
 echo "shell : $((n-e))/$n"

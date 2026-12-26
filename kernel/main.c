@@ -118,7 +118,8 @@ static void installe(void)
             panique("installation de /bin");
     }
     static const char *utiles = "echo cat ls pwd mkdir rmdir rm mkfifo touch mv ln cp chmod wc head grep env id uname sleep kill free su arret true false "
-        "sort uniq cut tr tail nl sed expr find xargs cmp od date du tee seq basename dirname yes which sync chown ";
+        "sort uniq cut tr tail nl sed expr find xargs cmp od date du tee seq basename dirname yes which sync chown "
+        "chgrp comm join paste split tty cksum dd diff ps ";
     for (const char *p = utiles; *p; p++) {
         char chemin[PATH_MAX] = "/bin/"; int n = 5;
         while (*p != ' ') chemin[n++] = *p++;

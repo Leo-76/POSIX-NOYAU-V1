@@ -84,6 +84,10 @@ static long execute(const char *chemin)
         args.argc += (opt[0] ? 2 : 1) + (args.argc ? 0 : 1);
         chemin = interp;
     }
+    char nom[32];                /* copie avant de quitter l'ancien espace */
+    const char *base = chemin;
+    for (const char *p = chemin; *p; p++) if (*p == '/') base = p + 1;
+    strlcpy(nom, base, sizeof nom);
     u64 *pml4 = vm_nouveau(), entree, fin;
     if (!pml4) return -ENOMEM;
     if ((r = charge(ip, pml4, &entree, &fin))) goto echec;
@@ -115,6 +119,7 @@ static long execute(const char *chemin)
     if (ip->mode & S_ISGID) cur->egid = ip->gid;
     cur->suid = cur->euid; cur->sgid = cur->egid;
     cur->a_exec = 1;
+    memcpy(cur->nom, nom, sizeof cur->nom);
     struct cadre *c = moi->tf;
     memset(c, 0, sizeof *c);
     c->rip = entree; c->rsp = sp; c->cs = 0x1B; c->ss = 0x23; c->rflags = 0x202;

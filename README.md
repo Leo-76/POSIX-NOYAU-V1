@@ -34,14 +34,15 @@ Aucun émulateur ni code de shell repris : `user/bin/sh.c` s'exécute directemen
 - `test` / `[`, `read`, `printf`, `trap`, `shift`, `eval`, `.`, `getopts`, `alias`, `times`, `set -e -u -x -f -C -a -n -o`
 - flèches, historique, recherche Ctrl-R, complétion par Tab, Ctrl-A E U K C D
 - utilitaires (options usuelles seulement) : `sort`, `uniq`, `cut`, `tr`, `head`, `tail`, `nl`, `grep`, `sed`, `expr`,
-  `find`, `xargs`, `cmp`, `od`, `date`, `du`, `tee`, `seq`, `basename`, `dirname`, `which`, `sync`, `chown`
+  `find`, `xargs`, `cmp`, `od`, `date`, `du`, `tee`, `seq`, `basename`, `dirname`, `which`, `sync`, `chown`,
+  `chgrp`, `comm`, `join`, `paste`, `split`, `tty`, `cksum`, `dd`, `diff` (format normal seulement), `ps`
 
 ## Essais
 
 | Essai | Contenu | Résultat au 25/12/2026 |
 |---|---|---|
 | `essais` (dans le noyau) | 72 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 72/72 |
-| `tests/shell.py` | 77 essais du shell et des utilitaires, 12 de l'édition de ligne | 89/89 (`-kernel`) |
+| `tests/shell.py` | 99 essais du shell et des utilitaires, 12 de l'édition de ligne | 111/111 (`-kernel`) |
 | `tests/essais.py` | les 72, plus 24 contrôles du terminal, des travaux et du shell | 96/96 (`-kernel` et ISO) |
 | `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 6/6 (`-kernel` et ISO) |
 | `tests/clavier.py` | démarrage de l'ISO et saisie au clavier AZERTY | 3/3 |
@@ -96,7 +97,7 @@ Essayé aussi dans Parallels (Intel, BIOS, sans port série) : démarrage et 59/
 - Libc : partielle. Pas de flottants (donc ni `<math.h>`, ni `%f`, ni `difftime`), de caractères larges,
   de catalogues de messages, de `glob`, de `popen` ; seule la locale `C` existe.
 - Shell : proche d'un `sh` POSIX mais non certifié (pas de `fc`, `ulimit`, `hash`). Manquent aussi `awk`,
-  `ed`, `make`, `vi`, `ps`.
+  `ed`, `make`, `vi`.
 - Noyau : un seul processeur, non préemptible, pas de copie à l'écriture, pas de SMEP/SMAP,
   démarrage BIOS seulement (pas d'UEFI).
 

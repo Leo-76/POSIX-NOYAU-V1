@@ -324,6 +324,18 @@ static long appel(struct cadre *c)
         return (long)n;
     }
     case SYS_sync: disque_sync(); return 0;
+    case SYS_procliste: {
+        long n = 0;
+        for (int i = 0; i < NPROC && n < (long)b; i++) {
+            struct proc *p = &procs[i];
+            if (p->etat == LIBRE) continue;
+            struct procinfo pi = { p->pid, p->ppid, p->pgid, p->sid, p->uid, p->etat == ZOMBIE, p->utime + p->stime, "" };
+            memcpy(pi.nom, p->nom, sizeof pi.nom);
+            if (copyout(a + n * sizeof pi, &pi, sizeof pi)) return -EFAULT;
+            n++;
+        }
+        return n;
+    }
     case SYS_meminfo: {
         struct meminfo m = { pages_libres(), pages_totales(), 0, fs_nb_inodes(), nb_fichiers() };
         for (int i = 0; i < NPROC; i++) m.procs += procs[i].etat != LIBRE;

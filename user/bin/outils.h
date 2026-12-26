@@ -625,6 +625,7 @@ static int fait_date(int ac, char **av)
     puts(b);
     return 0;
 }
+#include "outils2.h"
 static int fait_outil(const char *c, int ac, char **av)
 {
 #define EST_(x) (!strcmp(c, x))
@@ -680,6 +681,16 @@ static int fait_outil(const char *c, int ac, char **av)
         for (int i = 1; i < ac; i++) { char p[PATH_MAX]; snprintf(p, sizeof p, "/bin/%s", av[i]); if (!access(p, X_OK)) puts(p); else r = 1; }
         return r;
     }
+    if (EST_("chgrp")) return fait_chgrp(ac, av);
+    if (EST_("comm")) return fait_comm(ac, av);
+    if (EST_("join")) return fait_join(ac, av);
+    if (EST_("paste")) return fait_paste(ac, av);
+    if (EST_("split")) return fait_split(ac, av);
+    if (EST_("tty")) return fait_tty(ac, av);
+    if (EST_("cksum")) return fait_cksum(ac, av);
+    if (EST_("dd")) return fait_dd(ac, av);
+    if (EST_("diff")) return fait_diff(ac, av);
+    if (EST_("ps")) return fait_ps(ac, av);
     if (EST_("sync")) { sync(); return 0; }
     if (EST_("chown") && ac > 2) {
         char *g = strchr(av[1], ':'); if (g) *g++ = 0;

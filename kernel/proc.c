@@ -139,6 +139,7 @@ int sys_fork(void)
     p->ppid = cur->pid; p->pgid = cur->pgid; p->sid = cur->sid;
     for (int i = 0; i < OPEN_MAX; i++) if ((p->fd[i] = cur->fd[i])) p->fd[i]->refs++;
     p->cloexec = cur->cloexec; p->cwd = iget(cur->cwd); p->umask = cur->umask;
+    memcpy(p->nom, cur->nom, sizeof p->nom);
     p->uid = cur->uid; p->euid = cur->euid; p->suid = cur->suid;
     p->gid = cur->gid; p->egid = cur->egid; p->sgid = cur->sgid;
     memcpy(p->groupes, cur->groupes, sizeof p->groupes); p->ngroupes = cur->ngroupes;

@@ -57,6 +57,7 @@ struct proc {
     struct minuteur { u8 pris; int clock, notifie, signo, perdus; union sigval valeur; u64 fin, periode; } minuteurs[TIMER_MAX];
     int arret_signale, sig_arret, a_exec;
     u64 utime, stime, cutime, cstime;
+    char nom[32];               /* dernier programme execute, pour ps */
 };
 /* un fil d'execution : ce que l'ordonnanceur choisit */
 enum etat_fil { F_LIBRE, F_PRET, F_DORT };

@@ -24,7 +24,7 @@ enum {
     SYS_timer_create=222, SYS_timer_settime=223, SYS_timer_gettime=224, SYS_timer_getoverrun=225, SYS_timer_delete=226,
     SYS_clock_settime=227, SYS_clock_gettime=228, SYS_clock_getres=229,
     SYS_mmap=9, SYS_mprotect=10, SYS_munmap=11, SYS_msync=26, SYS_mlock=149, SYS_gettid=186, SYS_tkill=200, SYS_futex=202,
-    SYS_meminfo=500, SYS_arret=501, SYS_fil_cree=502, SYS_fil_fin=503, SYS_fil_tls=504, SYS_fil_sched=505, SYS_fil_temps=506, SYS_setreuid_effectif=507
+    SYS_meminfo=500, SYS_arret=501, SYS_fil_cree=502, SYS_fil_fin=503, SYS_fil_tls=504, SYS_fil_sched=505, SYS_fil_temps=506, SYS_setreuid_effectif=507, SYS_procliste=508
 };
 
 /* erreurs */
@@ -256,5 +256,6 @@ enum { VINTR=0, VQUIT, VERASE, VKILL, VEOF, VTIME, VMIN, VSTART=8, VSTOP, VSUSP,
 #define TCIOFF 2
 #define TCION 3
 
+struct procinfo { int pid, ppid, pgid, sid; u32 uid; int zombie; u64 temps; char nom[32]; };
 struct meminfo { u64 pages_libres, pages_totales, procs, inodes, fichiers; };
 #endif
