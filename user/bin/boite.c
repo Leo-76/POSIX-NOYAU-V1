@@ -11,30 +11,6 @@ static void droits(mode_t m, char *d)
     if (m & S_ISVTX) d[9] = 't';
     d[10] = 0;
 }
-static void ls(const char *p, int lng, int tout)
-{
-    struct stat s;
-    if (stat(p, &s)) { echec(p); return; }
-    DIR *d = S_ISDIR(s.st_mode) ? opendir(p) : 0;
-    struct dirent *e = 0; static char noms[256][NAME_MAX + 1]; int n = 0;
-    if (d) {
-        while (n < 256 && (e = readdir(d))) {
-            if (e->d_name[0] == '.' && !tout) continue;
-            int i = n++;
-            while (i && strcmp(noms[i - 1], e->d_name) > 0) { strcpy(noms[i], noms[i - 1]); i--; }
-            strcpy(noms[i], e->d_name);
-        }
-        closedir(d);
-    } else { snprintf(noms[0], sizeof noms[0], "%s", p); n = 1; }
-    for (int i = 0; i < n; i++) {
-        if (!lng) { puts(noms[i]); continue; }
-        char t[PATH_MAX], dr[11];
-        snprintf(t, sizeof t, d ? "%s/%s" : "%s", d ? p : noms[i], noms[i]);
-        if (stat(t, &s)) { echec(t); continue; }
-        droits(s.st_mode, dr);
-        printf("%s %2u %4u %4u %7ld %s\n", dr, s.st_nlink, s.st_uid, s.st_gid, s.st_size, noms[i]);
-    }
-}
 #include "outils.h"
 int main(int ac, char **av)
 {
@@ -55,27 +31,13 @@ int main(int ac, char **av)
     } else if (EST("cat")) {
         if (ac == 1) copie_flux(0, 1);
         for (int i = 1; i < ac; i++) { int f = open(av[i], O_RDONLY); if (f < 0) { echec(av[i]); continue; } copie_flux(f, 1); close(f); }
-    } else if (EST("ls")) {
-        int lng = 0, tout = 0, i = 1;
-        for (; i < ac && av[i][0] == '-'; i++) { lng |= !!strchr(av[i], 'l'); tout |= !!strchr(av[i], 'a'); }
-        if (i == ac) ls(".", lng, tout);
-        for (; i < ac; i++) ls(av[i], lng, tout);
     } else if (EST("pwd")) { char d[PATH_MAX]; if (getcwd(d, sizeof d)) puts(d); else echec("pwd"); }
     else if (EST("mkdir")) { for (int i = 1; i < ac; i++) if (mkdir(av[i], 0777)) echec(av[i]); }
     else if (EST("rmdir")) { for (int i = 1; i < ac; i++) if (rmdir(av[i])) echec(av[i]); }
-    else if (EST("rm")) { for (int i = 1; i < ac; i++) if (unlink(av[i])) echec(av[i]); }
     else if (EST("mkfifo")) { for (int i = 1; i < ac; i++) if (mkfifo(av[i], 0666)) echec(av[i]); }
     else if (EST("touch")) { for (int i = 1; i < ac; i++) { if (utime(av[i], 0)) { int f = open(av[i], O_WRONLY | O_CREAT, 0666); if (f < 0) echec(av[i]); else close(f); } } }
-    else if (EST("mv") && ac == 3) { if (rename(av[1], av[2])) echec("mv"); }
     else if (EST("ln") && ac == 3) { if (link(av[1], av[2])) echec("ln"); }
-    else if (EST("cp") && ac == 3) {
-        struct stat s;
-        int e = open(av[1], O_RDONLY);
-        if (e < 0 || fstat(e, &s)) { echec(av[1]); return 1; }
-        int f = open(av[2], O_WRONLY | O_CREAT | O_TRUNC, s.st_mode & 0777);
-        if (f < 0) { echec(av[2]); return 1; }
-        copie_flux(e, f);
-    } else if (EST("chmod") && ac > 2) { for (int i = 2; i < ac; i++) if (chmod(av[i], strtol(av[1], 0, 8))) echec(av[i]); }
+    else if (EST("chmod") && ac > 2) { for (int i = 2; i < ac; i++) if (chmod(av[i], strtol(av[1], 0, 8))) echec(av[i]); }
     else if (EST("wc")) {
         int i = 1, choix = 0;
         for (; i < ac && av[i][0] == '-' && av[i][1]; i++)

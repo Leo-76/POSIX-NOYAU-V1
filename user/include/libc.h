@@ -87,4 +87,10 @@ int fnmatch(const char *, const char *, int);
 int seteuid(uid_t), setegid(gid_t), mkstemp(char *);
 #include "posix.h"
 #include "posix2.h"
+
+/* conseils et reservations */
+enum { POSIX_FADV_NORMAL, POSIX_FADV_SEQUENTIAL, POSIX_FADV_RANDOM, POSIX_FADV_WILLNEED, POSIX_FADV_DONTNEED, POSIX_FADV_NOREUSE };
+enum { POSIX_MADV_NORMAL, POSIX_MADV_SEQUENTIAL, POSIX_MADV_RANDOM, POSIX_MADV_WILLNEED, POSIX_MADV_DONTNEED };
+int posix_fadvise(int, off_t, off_t, int), posix_fallocate(int, off_t, off_t);
+int posix_madvise(void *, size_t, int), posix_memalign(void **, size_t, size_t);
 #endif

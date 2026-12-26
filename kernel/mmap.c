@@ -37,6 +37,11 @@ static void retire(u64 a, u64 b)
     for (int i = 0; i < NREGION; i++) {
         struct region *r = &cur->regions[i];
         if (!r->fin || r->debut < a || r->fin > b) continue;
+        /* ce qui a ete ecrit apres la fin du fichier, dans sa derniere page, ne reste pas */
+        if (r->ip && r->partage && r->ip->size % PAGE && r->off + (r->fin - r->debut) >= r->ip->size && r->off < r->ip->size) {
+            u8 *p = inode_page(r->ip, r->ip->size / PAGE);
+            if (p) memset(p + r->ip->size % PAGE, 0, PAGE - r->ip->size % PAGE);
+        }
         for (u64 v = r->debut; v < r->fin; v += PAGE) vm_retire(cur->pml4, v);
         if (r->ip) iput(r->ip);
         memset(r, 0, sizeof *r);
@@ -78,6 +83,7 @@ long sys_mmap(u64 u)
     if (copyin(&m, u, sizeof m)) return -EFAULT;
     int type = m.drapeaux & (MAP_SHARED | MAP_PRIVATE);
     if (!m.longueur || (type != MAP_SHARED && type != MAP_PRIVATE) || (m.prot & ~7)) return -EINVAL;
+    if (!(m.drapeaux & MAP_ANONYMOUS) && (u64)m.decalage + m.longueur < m.longueur) return -EOVERFLOW;
     if (m.longueur > MMAP_HAUT - MMAP_BAS) return -ENOMEM;
     u64 n = HAUT(m.longueur);
     struct inode *ip = NULL; int max = PROT_READ | PROT_WRITE | PROT_EXEC;

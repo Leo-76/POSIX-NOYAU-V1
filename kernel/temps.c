@@ -79,11 +79,11 @@ long temps_appel(long n, u64 a, u64 b, u64 d)
         if (!delai_valide(&v.it_value) || !delai_valide(&v.it_interval)) return -EINVAL;
         lit_minuteur(m, &o);
         if (d && copyout(d, &o, sizeof o)) return -EFAULT;
-        m->fin = 0; m->perdus = 0; m->periode = en_tics(&v.it_interval);
+        m->fin = 0; m->perdus = 0; m->absolu = m->clock == 0 && ((a >> 32) & TIMER_ABSTIME); m->periode = en_tics(&v.it_interval);
         if (v.it_value.tv_sec || v.it_value.tv_nsec) {
             u64 dans = en_tics(&v.it_value);
             if ((a >> 32) & TIMER_ABSTIME) {
-                u64 ici = (m->clock == 0 ? (u64)heure_boot * HZ : 0) + tics;
+                u64 ici = (m->clock == 0 ? (u64)heure_boot * HZ + heure_frac : 0) + tics;
                 dans = dans > ici ? dans - ici : 0;
             }
             m->fin = tics + (dans ? dans : 1);
@@ -173,4 +173,15 @@ long temps_appel(long n, u64 a, u64 b, u64 d)
     }
     }
     return -ENOSYS;
+}
+
+/* l'heure a ete changee de d tics : les echeances absolues en temps reel suivent */
+void temps_horloge_change(long d)
+{
+    for (int i = 0; i < NPROC; i++) for (int k = 0; k < TIMER_MAX; k++) {
+        struct minuteur *m = &procs[i].minuteurs[k];
+        if (procs[i].etat == LIBRE || !m->pris || !m->absolu || !m->fin) continue;
+        long reste = (long)(m->fin - tics) - d;
+        m->fin = tics + (reste > 0 ? reste : 1);
+    }
 }

@@ -626,6 +626,7 @@ static int fait_date(int ac, char **av)
     return 0;
 }
 #include "outils2.h"
+#include "fichiers.h"
 static int fait_outil(const char *c, int ac, char **av)
 {
 #define EST_(x) (!strcmp(c, x))
@@ -691,6 +692,10 @@ static int fait_outil(const char *c, int ac, char **av)
     if (EST_("dd")) return fait_dd(ac, av);
     if (EST_("diff")) return fait_diff(ac, av);
     if (EST_("ps")) return fait_ps(ac, av);
+    if (EST_("ls")) return fait_ls(ac, av);
+    if (EST_("cp")) return fait_cp(ac, av);
+    if (EST_("rm")) return fait_rm(ac, av);
+    if (EST_("mv")) return fait_mv(ac, av);
     if (EST_("sync")) { sync(); return 0; }
     if (EST_("chown") && ac > 2) {
         char *g = strchr(av[1], ':'); if (g) *g++ = 0;

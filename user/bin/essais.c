@@ -430,6 +430,7 @@ static const struct essai essais[] = {
     E(s_fchmod, "fichiers : fchmod"),
     E(s_spawn, "processus : posix_spawn et actions sur les fichiers"),
     E(s_spawnattr, "processus : attributs de posix_spawn"),
+    E(s_conseils, "memoire : posix_memalign, fadvise, fallocate, madvise"),
     E(p_fork_wait, "processus : fork, _exit, waitpid, ECHILD"),
     E(p_memoire_separee, "processus : memoire du fils separee"),
     E(p_identifiants, "processus : getpid, getppid, groupe herite"),

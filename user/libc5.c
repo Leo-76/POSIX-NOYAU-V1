@@ -8,6 +8,7 @@
 
 #define MAGIE 0x53454d41u
 #define EN_ERREUR(e) do { errno = (e); return -1; } while (0)
+int __retire_objet(const char *);
 static int delai_bon(const struct timespec *t) { return t->tv_nsec >= 0 && t->tv_nsec < 1000000000; }
 
 /* ---------- semaphores ---------- */
@@ -106,7 +107,7 @@ int sem_unlink(const char *nom)
 {
     char c[PATH_MAX]; int e = __nom_objet("/dev/sem", nom, c);
     if (e) EN_ERREUR(e == EINVAL ? ENOENT : e);
-    return unlink(c);
+    return __retire_objet(c);
 }
 
 /* ---------- files de messages ---------- */
@@ -304,6 +305,7 @@ static u32 verrou_aio, arrivees, achevees;
 static u64 ordre_aio;
 static int travailleur;
 
+#define AIO_MAGIE 0x41494f21u
 static void previent(const struct sigevent *s)
 {
     if (s->sigev_notify == SIGEV_SIGNAL && s->sigev_signo > 0) {
@@ -356,6 +358,20 @@ static void *travaille(void *x)
     }
     return x;
 }
+extern void (*__avant_close)(int);
+static pid_t pid_travailleur;
+static void finit_demandes(int fd)
+{
+    if (getpid() != pid_travailleur) return;      /* apres fork : pas de fil de travail ici */
+    __verrou(&verrou_aio);
+    for (int i = 0; i < AIO_MAX; i++) while (demandes[i].etat && demandes[i].cb->aio_fildes == fd) {
+        u32 vu = achevees;
+        __deverrou(&verrou_aio);
+        __futex(&achevees, FUTEX_WAIT, vu, NULL);
+        __verrou(&verrou_aio);
+    }
+    __deverrou(&verrou_aio);
+}
 static int demande(struct aiocb *cb, int op, struct liste *l)
 {
     int fl = fcntl(cb->aio_fildes, F_GETFL, 0);
@@ -373,8 +389,10 @@ static int demande(struct aiocb *cb, int op, struct liste *l)
         if (e) { __deverrou(&verrou_aio); EN_ERREUR(EAGAIN); }
         pthread_detach(t);
         travailleur = 1;
+        pid_travailleur = getpid();
+        __avant_close = finit_demandes;
     }
-    cb->__erreur = EINPROGRESS; cb->__resultat = -1;
+    cb->__erreur = EINPROGRESS; cb->__resultat = -1; cb->__magie = AIO_MAGIE;
     demandes[i] = (struct demande){ cb, op, 1, ordre_aio++, l };
     if (l) l->reste++;
     arrivees++;
@@ -389,10 +407,12 @@ int aio_fsync(int op, struct aiocb *c)
     if (op != O_SYNC && op != O_DSYNC) EN_ERREUR(EINVAL);
     return demande(c, OP_SYNC, NULL);
 }
-int aio_error(const struct aiocb *c) { return c->__erreur; }
+int aio_error(const struct aiocb *c) { if (c->__magie != AIO_MAGIE) EN_ERREUR(EINVAL); return c->__erreur; }
 ssize_t aio_return(struct aiocb *c)
 {
-    if (c->__erreur == EINPROGRESS) EN_ERREUR(EINVAL);
+    if (c->__magie != AIO_MAGIE) EN_ERREUR(EINVAL);
+    if (c->__erreur == EINPROGRESS) return -1;       /* resultat indefini : errno intact */
+    c->__magie = 0;                                  /* le resultat ne se reprend qu'une fois */
     if (c->__erreur) errno = c->__erreur;
     return c->__resultat;
 }

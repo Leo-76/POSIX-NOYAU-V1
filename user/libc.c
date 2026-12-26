@@ -23,7 +23,8 @@ long syscall(long n, long a, long b, long c)
 ssize_t read(int f, void *b, size_t n) { BLOQUANT(ssize_t, S3(read, f, b, n)); }
 ssize_t write(int f, const void *b, size_t n) { BLOQUANT(ssize_t, S3(write, f, b, n)); }
 int open(const char *p, int fl, ...) { va_list a; va_start(a, fl); int m = (fl & O_CREAT) ? va_arg(a, int) : 0; va_end(a); __point_annulation(); return S3(open, p, fl, m); }
-int close(int f) { __point_annulation(); return S1(close, f); }
+void (*__avant_close)(int);      /* aio : finir les demandes en cours avant de fermer */
+int close(int f) { if (__avant_close) __avant_close(f); __point_annulation(); return S1(close, f); }
 off_t lseek(int f, off_t o, int w) { return S3(lseek, f, o, w); }
 int pipe(int *f) { return S1(pipe, f); }
 int dup(int f) { return S1(dup, f); }
@@ -218,6 +219,24 @@ static void rend(void *p)
         }
 }
 void free(void *p) { if (!p) return; __verrou(&verrou_tas); rend(p); __deverrou(&verrou_tas); }
+int posix_memalign(void **res, size_t al, size_t n)
+{
+    if (al < sizeof(void *) || (al & (al - 1))) return EINVAL;
+    if (al > 0x100000 || n > 0x4000000) return ENOMEM;
+    int avant = errno;
+    __verrou(&verrou_tas);
+    char *p = alloue(n + al + sizeof(struct bloc) + 32);
+    if (!p) { __deverrou(&verrou_tas); errno = avant; return ENOMEM; }
+    char *a = (char *)(((uintptr_t)p + sizeof(struct bloc) + 16 + al - 1) & ~(uintptr_t)(al - 1));
+    struct bloc *v = (struct bloc *)p - 1, *h = (struct bloc *)a - 1;      /* le debut redevient libre */
+    h->taille = (char *)(v + 1) + v->taille - a; h->libre = 0; h->suiv = v->suiv;
+    v->taille = (char *)h - (char *)(v + 1); v->suiv = h;
+    if (queue == v) queue = h;
+    rend(p);
+    __deverrou(&verrou_tas);
+    *res = a;
+    return 0;
+}
 void __verrous_apres_fork(void) { verrou_tas = 0; __flux_apres_fork(); }
 void *calloc(size_t a, size_t b) { if (b && a > (size_t)-1 / b) return NULL; void *p = malloc(a * b); if (p) memset(p, 0, a * b); return p; }
 void *realloc(void *p, size_t n)

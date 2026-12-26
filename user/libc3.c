@@ -2,7 +2,13 @@
 #include <libc.h>
 #define S2(n, a, b) syscall(SYS_##n, (long)(a), (long)(b), 0)
 
-int clock_gettime(clockid_t h, struct timespec *t) { return h >= 1000 ? S2(fil_temps, h - 1000, t) : S2(clock_gettime, h, t); }
+int clock_gettime(clockid_t h, struct timespec *t)
+{
+    if (h < 1000) return S2(clock_gettime, h, t);
+    int r = S2(fil_temps, h - 1000, t);
+    if (r && errno == ESRCH) errno = EINVAL;
+    return r;
+}
 int clock_settime(clockid_t h, const struct timespec *t) { return S2(clock_settime, h, t); }
 int clock_getres(clockid_t h, struct timespec *t) { return S2(clock_getres, h, t); }
 /* rend le numero d'erreur et ne touche pas errno */
@@ -11,6 +17,11 @@ int clock_nanosleep(clockid_t h, int f, const struct timespec *d, struct timespe
     int avant = errno, e = 0;
     struct timespec t = *d, ici;
     if ((h != CLOCK_REALTIME && h != CLOCK_MONOTONIC) || d->tv_nsec < 0 || d->tv_nsec >= 1000000000) return EINVAL;
+    if ((f & TIMER_ABSTIME) && h == CLOCK_REALTIME) {
+        if (syscall(SYS_nanosleep, (long)d, 0, 1)) e = errno;
+        errno = avant;
+        return e;
+    }
     if (f & TIMER_ABSTIME) {
         clock_gettime(h, &ici);
         t.tv_sec -= ici.tv_sec; t.tv_nsec -= ici.tv_nsec;

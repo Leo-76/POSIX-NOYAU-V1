@@ -55,3 +55,19 @@ static void s_spawnattr(void)
     signal(SIGUSR2, SIG_DFL);
     VRAI(!posix_spawnattr_destroy(&at));
 }
+static void s_conseils(void)
+{
+    void *p = 0, *q = 0;
+    VRAI(!posix_memalign(&p, 4096, 100) && !((uintptr_t)p % 4096)); memset(p, 1, 100);
+    VRAI(!posix_memalign(&q, 64, 5000) && !((uintptr_t)q % 64)); memset(q, 2, 5000);
+    VRAI(((char *)p)[99] == 1); free(p); free(q);
+    VRAI(posix_memalign(&p, 3, 8) == EINVAL);
+    int f = open("/tmp/conseil", O_CREAT | O_TRUNC | O_RDWR, 0600); struct stat s;
+    VRAI(!posix_fallocate(f, 10, 90)); VRAI(!fstat(f, &s) && s.st_size == 100);
+    VRAI(posix_fallocate(f, 0, 0) == EINVAL); VRAI(!posix_fadvise(f, 0, 0, POSIX_FADV_SEQUENTIAL));
+    VRAI(posix_fadvise(31, 0, 0, POSIX_FADV_NORMAL) == EBADF);
+    void *m = mmap(0, 4096, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    VRAI(!posix_madvise(m, 4096, POSIX_MADV_WILLNEED)); munmap(m, 4096);
+    VRAI(posix_madvise(m, 4096, POSIX_MADV_NORMAL) == ENOMEM);
+    close(f); unlink("/tmp/conseil");
+}

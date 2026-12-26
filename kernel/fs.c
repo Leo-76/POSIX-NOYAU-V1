@@ -6,7 +6,7 @@ static struct inode *point_montage, *racine_disque;
 struct inode *inode_numero(u32 n) { return &inodes[n - 1]; }
 struct entree { u32 ino; char nom[NAME_MAX + 1]; };     /* 64 octets ; ino 0 = case libre */
 
-time_t maintenant(void) { return heure_boot + tics / HZ; }
+time_t maintenant(void) { return heure_boot + (tics + heure_frac) / HZ; }
 u32 fs_nb_inodes(void) { u32 n = 0; for (int i = 0; i < NINODE; i++) n += inodes[i].utilise; return n; }
 
 struct inode *ialloc(u32 mode, int disque)

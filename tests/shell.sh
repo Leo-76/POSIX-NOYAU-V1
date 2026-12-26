@@ -97,11 +97,38 @@ v diff-egal "$(diff f1 f1)$?" 0
 v diff "$(diff f1 f2 | tr '\n' ';')" "1d0;< a;3a3;> d;"
 printf 'a\nB\nc\n' > f3; v diff-change "$(diff f1 f3 | tr '\n' ';')" "2c2;< b;---;> B;"
 diff f1 f2 >/dev/null; v diff-code $? 1
-chgrp utilisateurs f1; v chgrp "$(ls -l f1 | tr -s ' ' | cut -d' ' -f4)" 100
+chgrp utilisateurs f1; v chgrp "$(ls -l f1 | tr -s ' ' | cut -d' ' -f4)" utilisateurs
 chgrp inconnu f1 2>/dev/null; v chgrp-inconnu $? 1
 v tty-non "$(echo | tty)" "not a tty"
 v ps "$(ps | grep -c 'ps$')" 1
 v ps-ef "$(ps -ef | grep -c ' 1     0 .*init')" 1
 cd /tmp; rm c2/*; rmdir c2
+mkdir /tmp/f; cd /tmp/f
+mkdir a a/b; echo un > a/x; echo deux > a/b/y; : > a/.c
+cp -R a k; v cp-R "$(cat k/x k/b/y | tr '\n' ' ')" "un deux "
+cp -r a k; v cp-R-existant "$(cat k/a/b/y)" deux
+cp a z 2>/dev/null; v cp-dossier "$?" 1
+cp a/x a/b/y k/b; v cp-plusieurs "$(cat k/b/x k/b/y | tr '\n' ' ')" "un deux "
+echo n | cp -i a/b/y a/x 2>/dev/null; v cp-i-non "$(cat a/x)" un
+chmod 600 a/x; cp -p a/x p; v cp-p "$(ls -l p | cut -c1-10)" -rw-------
+cp a/x a/x 2>/dev/null; v cp-meme "$? $(cat a/x)" "1 un"
+v ls-a "$(ls -a a | tr '\n' ' ')" ". .. .c b x "
+v ls-A "$(ls -A a | tr '\n' ' ')" ".c b x "
+v ls-F "$(ls -F a | tr '\n' ' ')" "b/ x "
+v ls-r "$(ls -r a | tr '\n' ' ')" "x b "
+v ls-d "$(ls -d a)" a
+v ls-R "$(ls -R a | tr '\n' ' ')" "a: b x  a/b: y "
+printf 1234567 > a/g; v ls-S "$(ls -S a/g a/x | tr '\n' ' ')" "a/g a/x "
+v ls-l-total "$(ls -l a | head -1 | cut -c1-5)" total
+mv a/x a/g p k; v mv-plusieurs "$(ls k | tr '\n' ' ')" "a b g p x "
+echo n | mv -i k/g k/p 2>/dev/null; v mv-i-non "$(cat k/g)" 1234567
+mv -f k/g k/p; v mv-f "$(cat k/p)" 1234567
+mv k/p k/p 2>/dev/null; v mv-meme "$?" 1
+rm k 2>/dev/null; v rm-dossier "$?" 1
+rm -f absent; v rm-f "$?" 0
+echo n | rm -i k/x 2>/dev/null; v rm-i-non "$(cat k/x)" un
+rm -r . 2>/dev/null; v rm-point "$?" 1
+rm -rf a k z; v rm-rf "$(ls -A)" ""
+cd /tmp; rmdir f
 rm -r /tmp/u /tmp/te /tmp/nc /tmp/fd
 echo "shell : $((n-e))/$n"

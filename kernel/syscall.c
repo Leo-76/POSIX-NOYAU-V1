@@ -110,14 +110,26 @@ static long appel(struct cadre *c)
         struct timespec t;
         if (copyin(&t, a, sizeof t)) return -EFAULT;
         if (t.tv_sec < 0 || t.tv_nsec < 0 || t.tv_nsec >= 1000000000) return -EINVAL;
-        u64 fin = tics + t.tv_sec * HZ + (t.tv_nsec + 1000000000 / HZ - 1) / (1000000000 / HZ);
+        if (d == 1) {                                  /* echeance absolue en temps reel */
+            long but = t.tv_sec * HZ + (t.tv_nsec + 1000000000 / HZ - 1) / (1000000000 / HZ);
+            while ((long)(heure_boot * HZ + heure_frac + tics) < but) {
+                moi->reveil = tics + 1;                /* un tic a la fois : l'heure peut changer */
+                int i = dormir(&moi->reveil);
+                moi->reveil = 0;
+                if (i) return -ERESTART_NOHAND;
+            }
+            return 0;
+        }
+        u64 fin = moi->sommeil ? moi->sommeil : tics + t.tv_sec * HZ + (t.tv_nsec + 1000000000 / HZ - 1) / (1000000000 / HZ);
+        moi->sommeil = 0;
         while (tics < fin) {
             moi->reveil = fin;
             int i = dormir(&moi->reveil);
             moi->reveil = 0;
-            if (i) {                                   /* EINTR : indique le temps restant */
+            if (i) {                                   /* signal : indique le temps restant */
                 if (b) { u64 q = fin > tics ? fin - tics : 0; t.tv_sec = q / HZ; t.tv_nsec = (q % HZ) * (1000000000 / HZ); copyout(b, &t, sizeof t); }
-                return -EINTR;
+                moi->sommeil = fin;
+                return -ERESTART_NOHAND;
             }
         }
         return 0;
@@ -207,7 +219,7 @@ static long appel(struct cadre *c)
     }
     case SYS_umask: r = cur->umask; cur->umask = a & 0777; return r;
     case SYS_gettimeofday: {
-        struct timeval t = { maintenant(), (tics % HZ) * (1000000 / HZ) };
+        struct timeval t = { maintenant(), ((tics + heure_frac) % HZ) * (1000000 / HZ) };
         return copyout(a, &t, sizeof t);
     }
     case SYS_select: return sys_select(a);
@@ -228,7 +240,7 @@ static long appel(struct cadre *c)
         struct timespec t = { 0, 1000000000 / HZ };
         if (c->rax == SYS_clock_gettime) {
             t.tv_sec = a == 0 ? maintenant() : (time_t)(tics / HZ);
-            t.tv_nsec = (tics % HZ) * (1000000000 / HZ);
+            t.tv_nsec = ((a == 0 ? tics + heure_frac : tics) % HZ) * (1000000000 / HZ);
             if (a >= 2) {
                 u64 n = a == 2 ? cur->utime + cur->stime : moi->temps;
                 t.tv_sec = n / HZ; t.tv_nsec = (n % HZ) * (1000000000 / HZ);
@@ -242,7 +254,10 @@ static long appel(struct cadre *c)
         if (copyin(&t, b, sizeof t)) return -EFAULT;
         if (t.tv_sec < 0 || t.tv_nsec < 0 || t.tv_nsec >= 1000000000) return -EINVAL;
         if (cur->euid) return -EPERM;
-        heure_boot = t.tv_sec - (time_t)(tics / HZ);
+        long avant = heure_boot * HZ + heure_frac;
+        long apres = t.tv_sec * HZ + t.tv_nsec / (1000000000 / HZ) - (long)tics;
+        heure_boot = apres / HZ; heure_frac = apres % HZ;
+        temps_horloge_change(apres - avant);
         return 0;
     }
     case SYS_times: {

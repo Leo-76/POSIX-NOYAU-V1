@@ -1,7 +1,9 @@
 # apres compiler.py ; execute les tests lies dans le noyau sous QEMU
-import json, subprocess, os, re, time, shutil, glob
+import json, subprocess, os, re, time, shutil, glob, sys
 I=os.path.dirname(os.path.abspath(__file__)); R=os.path.dirname(os.path.dirname(I)); B=R+'/build'; P=B; W=B+'/pts-run'; os.makedirs(W,exist_ok=True)
 tests=[(n,d) for n,e,d in json.load(open(P+'/pts.json')) if e=='ok']
+choix=sys.argv[1:]          # noms de tests : essai partiel, avec leur sortie ; exec.json n'est pas touche
+if choix: tests=[(n,d) for n,d in tests if n in choix]
 CF='-std=gnu11 -Os -ffreestanding -fno-pic -fno-pie -fno-stack-protector -mgeneral-regs-only -mno-red-zone -fno-asynchronous-unwind-tables -fcf-protection=none -ffunction-sections -fno-tree-loop-distribute-patterns -mcmodel=small -w'.split()
 def sh(*a): subprocess.run(a,check=True,cwd=R)
 resultats={}; reste=list(range(len(tests))); tour=0
@@ -37,7 +39,9 @@ while reste and tour<25:
     print('tour',tour,'finis',len(fins),'perdus',[tests[lot[k]][0] for k in perdu],t[-300:] if perdu else '')
     if not vus: print(t[-800:]); break
     reste=[i for k,i in enumerate(lot) if k not in vus]+reste[len(lot):]
-json.dump(resultats,open(P+'/exec.json','w'))
+if choix:
+    for i in range(1,tour+1): print(open(W+'/serie%d.log'%i,errors='replace').read().split('@@DEBUT',1)[-1])
+else: json.dump(resultats,open(P+'/exec.json','w'))
 import collections
 noms={'code 0':'PASS','code 1':'FAIL','code 2':'UNRESOLVED','code 4':'UNSUPPORTED','code 5':'UNTESTED'}
 print(len(resultats),dict(collections.Counter(noms.get(r,r) for r in resultats.values())))

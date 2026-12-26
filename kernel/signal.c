@@ -137,7 +137,8 @@ static void arrete(int s)
 /* appel >= 0 : numero de l'appel systeme en cours, a relancer ou a faire echouer avec EINTR */
 void signaux_livre(struct cadre *c, int appel)
 {
-    int relance = appel >= 0 && (long)c->rax == -ERESTART;
+    int relance = appel >= 0 && ((long)c->rax == -ERESTART || (long)c->rax == -ERESTART_NOHAND);
+    int sans = relance && (long)c->rax == -ERESTART_NOHAND;
     while (signal_en_attente(moi)) {
         int s = __builtin_ctzl((moi->pending | cur->pending) & ~moi->bloques) + 1;
         siginfo_t info;
@@ -152,9 +153,10 @@ void signaux_livre(struct cadre *c, int appel)
             proc_exit(s);
         }
         if (relance) {
-            if (a.sa_flags & SA_RESTART) { c->rax = appel; c->rip -= 2; }
+            if (!sans && (a.sa_flags & SA_RESTART)) { c->rax = appel; c->rip -= 2; }
             else c->rax = -EINTR;
             relance = 0;
+            moi->sommeil = 0;
         }
         /* une adresse hors zone ferait fauter iretq dans le noyau */
         if ((u64)a.sa_handler >= USER_TOP) proc_exit(SIGSEGV);

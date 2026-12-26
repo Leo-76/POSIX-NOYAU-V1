@@ -61,6 +61,9 @@ with tempfile.TemporaryDirectory() as d:
     verifie("un gros fichier est relu en entier", "\ngros-2-ok\n" in s)
     ls = s.split("ls /disque /tmp", 1)[-1]
     verifie("supprime et /tmp ne reviennent pas", "efface" not in ls and "volatil" not in ls)
+    s = session(img, ["mkdir -p /tmp/m 2>/dev/null || mkdir /tmp/m; echo voyage > /tmp/m/v",
+                      "mv /tmp/m /disque/m; echo mv-$?; cat /disque/m/v; ls /tmp", "mv /disque/m /tmp/r; cat /tmp/r/v; ls -a /disque"])
+    verifie("mv entre la memoire et le disque", "\nmv-0\nvoyage\n" in s and s.count("\nvoyage\n") == 2 and "\nm\n" not in s.split("ls -a /disque", 1)[-1])
     with open(img, "r+b") as f:
         f.seek(0); f.write(b"ceci n'est pas a nous")
     avant = open(img, "rb").read()

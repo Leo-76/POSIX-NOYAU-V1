@@ -592,7 +592,7 @@ long sysconf(int n)
     case _SC_THREAD_THREADS_MAX: return PTHREAD_THREADS_MAX;
     case _SC_THREAD_KEYS_MAX: return PTHREAD_KEYS_MAX;
     case _SC_THREAD_DESTRUCTOR_ITERATIONS: return PTHREAD_DESTRUCTOR_ITERATIONS;
-    case _SC_SEM_NSEMS_MAX: return 256;
+    case _SC_SEM_NSEMS_MAX: return -1;      /* pas de limite */
     case _SC_SEM_VALUE_MAX: return 32767;
     case _SC_MQ_OPEN_MAX: return 32;
     case _SC_MQ_PRIO_MAX: return 32768;

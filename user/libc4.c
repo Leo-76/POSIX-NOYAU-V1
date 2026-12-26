@@ -19,11 +19,46 @@ int munlockall(void) { return 0; }
 /* un objet partage est un fichier de /dev/shm */
 int __nom_objet(const char *rep, const char *nom, char *chemin)
 {
+    if (strlen(nom) + strlen(rep) + 1 >= PATH_MAX) return ENAMETOOLONG;
     while (*nom == '/') nom++;
     if (!*nom || strchr(nom, '/') || !strcmp(nom, ".") || !strcmp(nom, "..")) return EINVAL;
     if (strlen(nom) > NAME_MAX) return ENAMETOOLONG;
     snprintf(chemin, PATH_MAX, "%s/%s", rep, nom);
     return 0;
+}
+/* seul le proprietaire (ou root) retire un objet nomme */
+int __retire_objet(const char *chemin)
+{
+    struct stat s;
+    if (!stat(chemin, &s) && geteuid() && s.st_uid != geteuid()) { errno = EACCES; return -1; }
+    return unlink(chemin);
+}
+int posix_fadvise(int fd, off_t debut, off_t n, int conseil)
+{
+    struct stat s;
+    if (fstat(fd, &s)) return EBADF;
+    if (S_ISFIFO(s.st_mode)) return ESPIPE;
+    return n < 0 || conseil < POSIX_FADV_NORMAL || conseil > POSIX_FADV_NOREUSE ? EINVAL : 0;
+}
+int posix_fallocate(int fd, off_t debut, off_t n)
+{
+    struct stat s; int avant = errno, e = 0, f = fcntl(fd, F_GETFL, 0);
+    if (debut < 0 || n <= 0) e = EINVAL;
+    else if (f < 0 || (f & O_ACCMODE) == O_RDONLY || fstat(fd, &s)) e = EBADF;
+    else if (S_ISFIFO(s.st_mode)) e = ESPIPE;
+    else if (!S_ISREG(s.st_mode)) e = ENODEV;
+    else if (debut > 0x7fffffffffffL - n) e = EFBIG;
+    else if (debut + n > s.st_size && ftruncate(fd, debut + n)) e = errno;
+    errno = avant;
+    return e;
+}
+int posix_madvise(void *a, size_t n, int conseil)
+{
+    int avant = errno, e = 0;
+    if (conseil < POSIX_MADV_NORMAL || conseil > POSIX_MADV_DONTNEED) return EINVAL;
+    if (n && msync(a, n, MS_ASYNC)) e = errno;
+    errno = avant;
+    return e;
 }
 int shm_open(const char *nom, int drapeaux, mode_t mode)
 {
@@ -36,7 +71,7 @@ int shm_unlink(const char *nom)
 {
     char c[PATH_MAX]; int e = __nom_objet("/dev/shm", nom, c);
     if (e) { errno = e == EINVAL ? ENOENT : e; return -1; }
-    return unlink(c);
+    return __retire_objet(c);
 }
 
 /* ---------- attente sur un mot (futex) ---------- */

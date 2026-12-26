@@ -35,16 +35,16 @@ Aucun émulateur ni code de shell repris : `user/bin/sh.c` s'exécute directemen
 - flèches, historique, recherche Ctrl-R, complétion par Tab, Ctrl-A E U K C D
 - utilitaires (options usuelles seulement) : `sort`, `uniq`, `cut`, `tr`, `head`, `tail`, `nl`, `grep`, `sed`, `expr`,
   `find`, `xargs`, `cmp`, `od`, `date`, `du`, `tee`, `seq`, `basename`, `dirname`, `which`, `sync`, `chown`,
-  `chgrp`, `comm`, `join`, `paste`, `split`, `tty`, `cksum`, `dd`, `diff` (format normal seulement), `ps`
+  `chgrp`, `comm`, `join`, `paste`, `split`, `tty`, `cksum`, `dd`, `diff` (format normal seulement), `ps` ; `ls`, `cp`, `rm` et `mv` avec les options de POSIX les plus courantes
 
 ## Essais
 
 | Essai | Contenu | Résultat au 25/12/2026 |
 |---|---|---|
 | `essais` (dans le noyau) | 72 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 72/72 |
-| `tests/shell.py` | 99 essais du shell et des utilitaires, 12 de l'édition de ligne | 111/111 (`-kernel`) |
-| `tests/essais.py` | les 72, plus 24 contrôles du terminal, des travaux et du shell | 96/96 (`-kernel` et ISO) |
-| `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 6/6 (`-kernel` et ISO) |
+| `tests/shell.py` | 123 essais du shell et des utilitaires, 12 de l'édition de ligne | 135/135 (`-kernel`) |
+| `tests/essais.py` | les 73, plus 24 contrôles du terminal, des travaux et du shell | 97/97 (`-kernel` et ISO) |
+| `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
 | `tests/clavier.py` | démarrage de l'ISO et saisie au clavier AZERTY | 3/3 |
 | `tests/sans_serie.py` | démarrage sans port série (cas de Parallels) | 1/1 |
 

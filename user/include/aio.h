@@ -7,9 +7,12 @@ struct aiocb {
     volatile void *aio_buf; size_t aio_nbytes; off_t aio_offset;
     struct sigevent aio_sigevent;
     /* etat interne */
-    volatile u32 __erreur; ssize_t __resultat;
+    volatile u32 __erreur; ssize_t __resultat; u32 __magie;   /* demande soumise, resultat pas encore repris */
 };
 enum { LIO_READ, LIO_WRITE, LIO_NOP };
+#define LIO_READ LIO_READ
+#define LIO_WRITE LIO_WRITE
+#define LIO_NOP LIO_NOP
 enum { LIO_WAIT, LIO_NOWAIT };
 enum { AIO_CANCELED, AIO_NOTCANCELED, AIO_ALLDONE };
 #define AIO_LISTIO_MAX 64

@@ -18,6 +18,7 @@
 #define USER_TOP  0x80000000UL
 #define USER_PILE_HAUT 0x7ffff000UL
 #define USER_PILE_PAGES 32
+#define ERESTART_NOHAND 513      /* relance seulement si aucun gestionnaire ne s'execute */
 #define ERESTART 512            /* interne : appel a relancer apres un signal */
 #define BIT(s) (1UL << ((s) - 1))
 
@@ -54,7 +55,7 @@ struct proc {
     u64 alarme;                 /* en tics ; 0 = aucune */
     siginfo_t info[NSIG];       /* signaux ordinaires en attente */
     siginfo_t file[SIGQUEUE_MAX]; int nfile;    /* signaux temps reel, dans l'ordre */
-    struct minuteur { u8 pris; int clock, notifie, signo, perdus; union sigval valeur; u64 fin, periode; } minuteurs[TIMER_MAX];
+    struct minuteur { u8 pris, absolu; int clock, notifie, signo, perdus; union sigval valeur; u64 fin, periode; } minuteurs[TIMER_MAX];
     int arret_signale, sig_arret, a_exec;
     u64 utime, stime, cutime, cstime;
     char nom[32];               /* dernier programme execute, pour ps */
@@ -67,6 +68,7 @@ struct fil {
     u64 ksp; u8 *kpile; struct cadre *tf;
     void *canal; int interrompu;
     u64 reveil;                 /* en tics ; 0 = aucun */
+    u64 sommeil;                /* echeance d'un nanosleep a reprendre */
     u64 pending, bloques, masque_sauve; int a_masque_sauve;
     u64 attendu;                /* signaux attendus par sigtimedwait */
     stack_t pile_sig;
@@ -77,7 +79,8 @@ struct fil {
 
 extern struct proc procs[NPROC], *cur;    /* processus courant */
 extern struct fil fils[NFIL], *moi;       /* fil courant */
-extern u64 tics; extern time_t heure_boot;
+extern u64 tics, heure_frac; extern time_t heure_boot;   /* temps reel = heure_boot*HZ + heure_frac + tics */
+void temps_horloge_change(long);
 
 /* lib.c */
 void *memcpy(void *, const void *, u64); void *memset(void *, int, u64); void *memmove(void *, const void *, u64);

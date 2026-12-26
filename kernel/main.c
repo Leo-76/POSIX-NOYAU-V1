@@ -1,6 +1,6 @@
 /* Initialisation : memoire, interruptions, horloge, systeme de fichiers, premier processus */
 #include "k.h"
-u64 tics; time_t heure_boot;
+u64 tics, heure_frac; time_t heure_boot;
 extern u64 vecteurs[]; extern char fin_noyau[];
 struct binaire { const char *nom; const u8 *debut, *fin; };
 extern const struct binaire binaires[];
