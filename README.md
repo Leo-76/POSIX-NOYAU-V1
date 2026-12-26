@@ -1,6 +1,6 @@
 # POSIX-NOYAU
 
-Petit noyau x86_64 pédagogique, écrit en C, qui offre à ses programmes les appels POSIX de base :
+Noyau x86_64 pédagogique, écrit en C, qui offre à ses programmes les appels POSIX de base :
 processus, fils d'exécution, mémoire partagée, fichiers, tubes, signaux, terminal. Il démarre sous QEMU jusqu'à un shell.
 
 
