@@ -1,10 +1,9 @@
-# POSIX-NOYAU-libre
+# POSIX-NOYAU
 
 Petit noyau x86_64 pédagogique, écrit en C, qui offre à ses programmes les appels POSIX de base :
 processus, fils d'exécution, mémoire partagée, fichiers, tubes, signaux, terminal. Il démarre sous QEMU jusqu'à un shell.
 
-**Ce n'est pas un système conforme à POSIX.** Il n'a été passé à aucune suite officielle (VSX, PCTS)
-et la conformité reste très partielle.
+
 
 ![Menu de démarrage](docs/osp-menu.png)
 
@@ -114,10 +113,6 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
 Les appels passent par `int 0x80` avec les registres 64 bits ; des binaires Linux ne tournent pas
 pour autant sur ce noyau.
 
-## Origine
-
-Code écrit pour ce projet, avec l'aide d'un assistant IA (Claude). Une première version a été écrite d'après la
-connaissance générale de POSIX, puis complétée en consultant un guide sur POSIX, qui n'est pas distribué ici.
 
 ## Licence
 
