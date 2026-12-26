@@ -79,6 +79,7 @@ struct fil {
     int politique, prio;
     u64 fsbase, temps;
     int passe, tranche;         /* pour nice : tours sautes, tics consommes */
+    u8 fpu[512] __attribute__((aligned(16)));   /* registres x87 et SSE (format FXSAVE) */
     struct file *tenu;          /* fichier en cours d'utilisation pendant un appel bloquant */
     u64 robuste;                /* adresse utilisateur de la tete de la liste des mutex robustes */
 };
@@ -138,6 +139,9 @@ long sys_kill(int pid, int sig);
 void fs_init(void); extern struct inode *racine;
 struct inode *iget(struct inode *); void iput(struct inode *);
 int namei(const char *, struct inode **); int lnamei(const char *, struct inode **);
+extern u8 fpu_neuf[512]; void fpu_init(void);
+static inline void fpu_garde(u8 *p) { __asm__ volatile("fxsave64 (%0)" :: "r"(p) : "memory"); }
+static inline void fpu_rend(const u8 *p) { __asm__ volatile("fxrstor64 (%0)" :: "r"(p) : "memory"); }
 int fs_symlink(const char *contenu, const char *chemin); void robuste_libere(struct fil *); int fs_suit_final(const char *, char *res); int nameiparent(const char *, struct inode **, char *nom);
 int dir_cherche(struct inode *, const char *, struct inode **);
 int dir_ajoute(struct inode *, const char *, struct inode *); int dir_retire(struct inode *, const char *);

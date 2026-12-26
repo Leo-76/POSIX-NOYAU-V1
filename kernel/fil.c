@@ -64,6 +64,7 @@ long fil_appel(long n, u64 a, u64 b, u64 d)
         if (!f) return -EAGAIN;
         f->tid = pid_nouveau();
         *f->tf = *moi->tf;
+        fpu_garde(f->fpu);
         f->tf->rip = (u64)args.entree; f->tf->rdi = (u64)args.arg; f->tf->rsp = (u64)args.pile; f->tf->rbp = 0;
         f->bloques = moi->bloques; f->politique = moi->politique; f->prio = moi->prio; f->fsbase = (u64)args.tls;
         *(i32 *)b = f->tid;

@@ -296,6 +296,7 @@ int unsetenv(const char *n)
     return 0;
 }
 
+size_t __formate_flottant(char *, size_t, size_t, long double, int, int, int, int, int, int, int, int, int);
 int vsnprintf(char *d, size_t cap, const char *f, va_list a)
 {
     size_t n = 0;
@@ -315,11 +316,16 @@ int vsnprintf(char *d, size_t cap, const char *f, va_list a)
             if (*++f == '*') { prec = va_arg(a, int); f++; }
             else while (isdigit(*f)) prec = prec * 10 + *f++ - '0';
         }
-        int courte = 0;
-        for (;; f++) { if (*f == 'l' || *f == 'z' || *f == 'j' || *f == 't') lng = 1; else if (*f == 'h') courte++; else break; }
+        int courte = 0, longue = 0;
+        for (;; f++) { if (*f == 'L') longue = 1; else if (*f == 'l' || *f == 'z' || *f == 'j' || *f == 't') lng = 1; else if (*f == 'h') courte++; else break; }
         char t[32], *s = t + sizeof t - 1, prefixe[3] = { 0 }; *s = 0;
         int l, zeros = 0;
         if (!*f) break;
+        if (strchr("aAeEfFgG", *f)) {
+            long double x = longue ? va_arg(a, long double) : va_arg(a, double);
+            n = __formate_flottant(d, cap, n, x, *f, larg, prec, gauche, zero && !gauche, plus, blanc, diese, longue);
+            continue;
+        }
         if (*f == 's') {
             s = va_arg(a, char *); if (!s) s = "(null)";
             for (l = 0; (prec < 0 || l < prec) && s[l]; l++) {}

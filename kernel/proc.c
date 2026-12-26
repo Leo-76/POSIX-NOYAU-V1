@@ -33,6 +33,7 @@ struct fil *fil_alloue(struct proc *p)
         struct fil *f = &fils[i]; u8 *pile = f->kpile;
         memset(f, 0, sizeof *f);
         f->kpile = pile; f->p = p; f->etat = F_DORT;
+        memcpy(f->fpu, fpu_neuf, sizeof f->fpu);
         /* pile noyau initiale : swtch "revient" dans retour_trap avec le cadre utilisateur */
         f->tf = (struct cadre *)(pile + KPILE) - 1;
         u64 *s = (u64 *)f->tf;
@@ -90,7 +91,9 @@ void ordonnanceur(void)
             vm_active(cur->pml4);
             msr_fs(moi->fsbase);
             tss_pile((u64)(moi->kpile + KPILE));
+            fpu_rend(moi->fpu);           /* le noyau n'emploie pas ces registres : ils restent au fil */
             swtch(&ctx_ordo, moi->ksp);
+            fpu_garde(moi->fpu);
             vm_noyau(); cur = NULL; moi = NULL;
             break;
         }
@@ -134,6 +137,20 @@ int reveiller_n(void *canal, int n)
 }
 void reveiller(void *canal) { reveiller_n(canal, NFIL); }
 
+/* active x87 et SSE, et releve l'etat de depart donne a tout programme */
+u8 fpu_neuf[512] __attribute__((aligned(16)));
+void fpu_init(void)
+{
+    u64 cr0, cr4; u32 mxcsr = 0x1F80;
+    __asm__ volatile("mov %%cr0, %0" : "=r"(cr0));
+    cr0 = (cr0 & ~((u64)(1 << 2) | (1 << 3))) | (1 << 1) | (1 << 5);      /* ni EM ni TS ; MP et NE */
+    __asm__ volatile("mov %0, %%cr0" :: "r"(cr0));
+    __asm__ volatile("mov %%cr4, %0" : "=r"(cr4));
+    cr4 |= (1 << 9) | (1 << 10);                                       /* OSFXSR, OSXMMEXCPT */
+    __asm__ volatile("mov %0, %%cr4" :: "r"(cr4));
+    __asm__ volatile("fninit; ldmxcsr %0" :: "m"(mxcsr));
+    fpu_garde(fpu_neuf);
+}
 int sys_fork(void)
 {
     struct proc *p = proc_alloue();
@@ -147,6 +164,7 @@ int sys_fork(void)
         p->etat = LIBRE; return r;
     }
     *f->tf = *moi->tf; f->tf->rax = 0;
+    fpu_garde(f->fpu);                  /* le fils herite l'etat flottant */
     f->tid = p->pid;
     p->ppid = cur->pid; p->pgid = cur->pgid; p->sid = cur->sid;
     for (int i = 0; i < OPEN_MAX; i++) if ((p->fd[i] = cur->fd[i])) p->fd[i]->refs++;

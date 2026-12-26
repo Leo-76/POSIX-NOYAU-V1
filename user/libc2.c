@@ -320,7 +320,7 @@ FILE *tmpfile(void)
     return f;
 }
 
-/* ---------- scanf (sans flottants) ---------- */
+/* ---------- scanf ---------- */
 struct source { FILE *f; const char *s; int lus; };
 static int pris(struct source *x) { int c = x->f ? octet(x->f) : *x->s ? (u8)*x->s++ : EOF; if (c != EOF) x->lus++; return c; }
 static void rendu(struct source *x, int c) { if (c == EOF) return; x->lus--; if (x->f) ungetc(c, x->f); else x->s--; }
@@ -338,6 +338,7 @@ static int balaye(struct source *x, const char *m, va_list a)
         if (*++m == '*') tait = 1, m++;
         while (isdigit(*m)) larg = larg * 10 + *m++ - '0';
         if (*m == 'h') taille = -1, m++; else if (*m == 'l') taille = 1, m++;
+        else if (*m == 'L') taille = 2, m++;
         if (*m == 'n') { if (!tait) *va_arg(a, int *) = x->lus; continue; }
         if (*m != 'c' && *m != '[') { while (isspace(c = pris(x))) { } rendu(x, c); }
         if (*m == 's' || *m == 'c' || *m == '[') {
@@ -361,6 +362,39 @@ static int balaye(struct source *x, const char *m, va_list a)
             }
             if (!n) return c == EOF && !faits ? EOF : faits;
             if (d && type != 'c') d[n] = 0;
+        } else if (strchr("aAeEfFgG", *m)) {
+            /* le plus long texte qui peut commencer un nombre, puis strtod doit le prendre en entier */
+            char t[512]; int n = 0, hexa = 0, exp = 0, point = 0;
+            if (!larg || larg > (int)sizeof t - 1) larg = sizeof t - 1;
+            c = pris(x);
+            #define PRENDS() (t[n++] = (char)c, c = pris(x))
+            if ((c == '+' || c == '-') && n < larg) PRENDS();
+            if ((c | 32) == 'i' || (c | 32) == 'n') {
+                const char *mot = (c | 32) == 'i' ? "infinity" : "nan";
+                while (*mot && n < larg && (c | 32) == *mot) mot++, PRENDS();
+            } else {
+                if (c == '0' && n < larg) { PRENDS(); if ((c | 32) == 'x' && n < larg) hexa = 1, PRENDS(); }
+                while (n < larg) {
+                    if (hexa ? isxdigit(c) : isdigit(c)) { }
+                    else if (c == '.' && !point && !exp) point = 1;
+                    else if ((c | 32) == (hexa ? 'p' : 'e') && !exp && n) {
+                        exp = 1; hexa = 0; PRENDS();
+                        if ((c == '+' || c == '-') && n < larg) PRENDS();
+                        continue;
+                    } else break;
+                    PRENDS();
+                }
+            }
+            #undef PRENDS
+            rendu(x, c);
+            if (!n) return c == EOF && !faits ? EOF : faits;
+            t[n] = 0;
+            char *fin;
+            int e = errno;
+            if (taille == 2) { long double v = strtold(t, &fin); if (*fin) return faits; if (!tait) *va_arg(a, long double *) = v; }
+            else if (taille == 1) { double v = strtod(t, &fin); if (*fin) return faits; if (!tait) *va_arg(a, double *) = v; }
+            else { float v = strtof(t, &fin); if (*fin) return faits; if (!tait) *va_arg(a, float *) = v; }
+            errno = e;
         } else {
             int base = *m == 'x' || *m == 'X' ? 16 : *m == 'o' ? 8 : *m == 'i' ? 0 : 10, neg = 0, n = 0;
             if (!larg) larg = 63;

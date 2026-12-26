@@ -40,7 +40,7 @@ Aucun émulateur ni code de shell repris : `user/bin/sh.c` s'exécute directemen
 | Essai | Contenu | Résultat au 26/12/2026 |
 |---|---|---|
 | `essais` (dans le noyau) | 74 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 74/74 |
-| `tests/shell.py` | 293 essais du shell (dont le programme `essai_if`, 65 contrôles) et des utilitaires, 12 de l'édition de ligne | 305/305 (`-kernel` et ISO) |
+| `tests/shell.py` | 294 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 60 contrôles sur les nombres à virgule) et des utilitaires, 12 de l'édition de ligne | 306/306 (`-kernel` et ISO) |
 | `tests/essais.py` | les 74, plus 24 contrôles du terminal, des travaux et du shell | 98/98 (`-kernel` et ISO) |
 | `tests/systeme.py` | `fc`, `crontab` et exécution par `cron` | 19/19 (`-kernel` et ISO) |
 | `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
@@ -60,6 +60,10 @@ Testé sous QEMU en émulation sur macOS uniquement. **Ni matériel réel, ni Pa
   barrières, données par fil, annulation, `pthread_kill`), écrit sur un appel de création de fil et un `futex`.
 - **IPC et asynchrone** : sémaphores anonymes et nommés, files de messages (`mq_notify` compris), `aio` et
   `lio_listio` (un fil de travail par processus).
+- **Nombres à virgule** : `float` et `double` (SSE2), `long double` (x87) ; chaque fil a ses registres et son mode
+  d'arrondi, repris par `fork`, remis à neuf par `exec` et dans un gestionnaire de signal. `math.h`, `fenv.h`,
+  `complex.h`, `tgmath.h`, `float.h`, `%a %e %f %g` et `strtod` (conversions exactes), `difftime`.
+  Les fonctions transcendantes sont approchées : l'erreur n'est bornée par aucune preuve.
 - **Signaux** : `sigaction` (`sa_mask`, `SA_RESTART`, `SA_NODEFER`, `SA_RESETHAND`, `SA_NOCLDSTOP`,
   `SA_NOCLDWAIT`), `sigprocmask`, `sigpending`, `sigsuspend`, `pause`, `kill` avec contrôle des droits,
   arrêt et reprise, `EINTR`, fautes du processeur traduites en signaux.

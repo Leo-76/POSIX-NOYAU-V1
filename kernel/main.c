@@ -82,7 +82,7 @@ void trap(struct cadre *c)
         }
     } else if (user) {
         /* faute du programme : transformee en signal */
-        int s = c->vec == 0 ? SIGFPE : c->vec == 6 ? SIGILL : c->vec == 3 || c->vec == 1 ? SIGTRAP : SIGSEGV;
+        int s = c->vec == 0 || c->vec == 16 || c->vec == 19 ? SIGFPE : c->vec == 6 ? SIGILL : c->vec == 3 || c->vec == 1 ? SIGTRAP : SIGSEGV;
         moi->tf = c;
         if (c->vec == 14) {             /* page absente d'un fichier projete : la charger, ou SIGBUS */
             u64 cr2; __asm__ volatile("mov %%cr2,%0" : "=r"(cr2));
@@ -161,6 +161,7 @@ static int menu_demande(u32 magie, const u32 *mbi)
 void kmain(u32 magie, const u32 *mbi)
 {
     tty_init();
+    fpu_init();
     if (menu_demande(magie, mbi))
         switch (menu_demarrage()) {
         case 1: clavier_qwerty(); break;

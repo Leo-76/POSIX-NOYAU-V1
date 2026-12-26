@@ -116,7 +116,8 @@ long sys_kill(int pid, int s)
 }
 
 /* cadre pose sur la pile du programme : adresse de retour, puis de quoi tout restaurer */
-struct cadre_signal { u64 retour; struct cadre cadre; u64 masque; siginfo_t info; };
+struct cadre_signal { u64 retour; struct cadre cadre; u64 masque; siginfo_t info; u8 fpu[512]; };
+static u8 fpu_tampon[512] __attribute__((aligned(16)));      /* le noyau n'est pas preemptible */
 
 /* SIGCHLD avec ce qui est arrive au fils */
 void signal_fils(struct proc *pere, struct proc *fils_, int code, int statut)
@@ -166,6 +167,7 @@ void signaux_livre(struct cadre *c, int appel)
         f.masque = moi->a_masque_sauve ? moi->masque_sauve : moi->bloques;
         moi->a_masque_sauve = 0;
         f.info = info;
+        fpu_garde(fpu_tampon); memcpy(f.fpu, fpu_tampon, 512);
         u64 haut = c->rsp - 128, base = (u64)moi->pile_sig.ss_sp;
         if ((a.sa_flags & SA_ONSTACK) && !(moi->pile_sig.ss_flags & SS_DISABLE) && moi->pile_sig.ss_size
             && !(c->rsp > base && c->rsp <= base + moi->pile_sig.ss_size)) haut = base + moi->pile_sig.ss_size;
@@ -173,6 +175,7 @@ void signaux_livre(struct cadre *c, int appel)
         if (copyout(sp, &f, sizeof f)) proc_exit(SIGSEGV);
         moi->bloques |= (a.sa_mask | ((a.sa_flags & SA_NODEFER) ? 0 : BIT(s))) & ~NON_MASQUABLES;
         if (a.sa_flags & SA_RESETHAND) cur->act[s].sa_handler = SIG_DFL;
+        fpu_rend(fpu_neuf);              /* le gestionnaire part d'un etat propre */
         c->rsp = sp; c->rip = (u64)a.sa_handler; c->rdi = s;
         c->rsi = sp + __builtin_offsetof(struct cadre_signal, info); c->rdx = sp + __builtin_offsetof(struct cadre_signal, masque);
         return;
@@ -186,6 +189,11 @@ void sys_sigreturn(struct cadre *c)
     /* le retour du gestionnaire a depile l'adresse de retour */
     if (copyin(&f, c->rsp - 8, sizeof f)) proc_exit(SIGSEGV);
     moi->bloques = f.masque & ~NON_MASQUABLES;
+    memcpy(fpu_tampon, f.fpu, 512);
+    /* un bit reserve de MXCSR ferait fauter fxrstor dans le noyau */
+    u32 permis = *(u32 *)(fpu_neuf + 28);
+    *(u32 *)(fpu_tampon + 24) &= permis ? permis : 0xFFBF;
+    fpu_rend(fpu_tampon);
     u64 cs = c->cs, ss = c->ss;
     *c = f.cadre;
     c->cs = cs; c->ss = ss; c->rflags = (c->rflags & 0xCD5) | 0x202;   /* aucune elevation de privilege */

@@ -120,6 +120,7 @@ static long execute(const char *chemin)
     if (ip->mode & S_ISGID) cur->egid = ip->gid;
     cur->suid = cur->euid; cur->sgid = cur->egid;
     cur->a_exec = 1;
+    fpu_rend(fpu_neuf);
     memcpy(cur->nom, nom, sizeof cur->nom);
     struct cadre *c = moi->tf;
     memset(c, 0, sizeof *c);

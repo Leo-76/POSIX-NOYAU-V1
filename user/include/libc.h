@@ -56,6 +56,7 @@ int memcmp(const void *, const void *, size_t);
 int isdigit(int), isalpha(int), isalnum(int), isspace(int);
 void *malloc(size_t); void free(void *); void *calloc(size_t, size_t); void *realloc(void *, size_t);
 long strtol(const char *, char **, int); int atoi(const char *);
+float strtof(const char *, char **); double strtod(const char *, char **); long double strtold(const char *, char **); double atof(const char *);
 char *getenv(const char *); int setenv(const char *, const char *, int); int unsetenv(const char *);
 int vsnprintf(char *, size_t, const char *, va_list); int snprintf(char *, size_t, const char *, ...);
 int printf(const char *, ...); int dprintf(int, const char *, ...); int puts(const char *); int putchar(int);
