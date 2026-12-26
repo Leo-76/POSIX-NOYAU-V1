@@ -90,6 +90,8 @@ static void conversions(void)
     V(sscanf("1.5 -2e2 0x1p-2", "%f %lf %Lf", &f, &d, &l) == 3 && f == 1.5f && d == -200 && l == 0.25L);
     V(sscanf("abc", "%lf", &d) == 0);
     V(difftime(100, 40) == 60.0);
+    clockid_t h; struct timespec r = { 7, 0 }, lu;
+    V(!clock_getcpuclockid(0, &h) && !clock_settime(h, &r) && !clock_gettime(h, &lu) && lu.tv_sec == 7);
 }
 static void fonctions(void)
 {

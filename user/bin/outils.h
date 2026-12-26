@@ -649,6 +649,7 @@ static int fait_date(int ac, char **av)
 #include "fichiers.h"
 #include "outils3.h"
 #include "printf.h"
+#include "terminal.h"
 #include "outils4.h"
 #include "ed.h"
 #include "pax.h"
@@ -677,6 +678,11 @@ static int fait_outil(const char *c, int ac, char **av)
     if (EST_("printf")) return fmt_printf(ac, av);
     if (EST_("pr")) return fait_pr(ac, av);
     if (EST_("ed")) return fait_ed(ac, av);
+    if (EST_("tput")) return fait_tput(ac, av);
+    if (EST_("tabs")) return fait_tabs(ac, av);
+    if (EST_("tic")) return fait_tic(ac, av);
+    if (EST_("infocmp")) return fait_infocmp(ac, av);
+    if (EST_("untic")) return fait_untic(ac, av);
     if (EST_("pax")) return fait_pax(ac, av);
     if (EST_("bc")) return fait_bc(ac, av);
     if (EST_("link")) return fait_link(ac, av);

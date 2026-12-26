@@ -41,6 +41,7 @@ int sigaction(int, const struct sigaction *, struct sigaction *); sighandler_t s
 int sigprocmask(int, const sigset_t *, sigset_t *); int sigpending(sigset_t *); int sigsuspend(const sigset_t *);
 int sigemptyset(sigset_t *), sigfillset(sigset_t *), sigaddset(sigset_t *, int), sigdelset(sigset_t *, int), sigismember(const sigset_t *, int);
 int tcgetattr(int, struct termios *); int tcsetattr(int, int, const struct termios *);
+int tcgetwinsize(int, struct winsize *); int tcsetwinsize(int, const struct winsize *);
 pid_t tcgetpgrp(int); int tcsetpgrp(int, pid_t); int isatty(int);
 int uname(struct utsname *); time_t time(time_t *); clock_t times(struct tms *);
 void *sbrk(long);

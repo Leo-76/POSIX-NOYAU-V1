@@ -427,6 +427,7 @@ static int balaye(struct source *x, const char *m, va_list a)
 }
 int scanf(const char *m, ...) { va_list a; va_start(a, m); struct source x = { stdin, 0, 0 }; int r = balaye(&x, m, a); va_end(a); return r; }
 int fscanf(FILE *f, const char *m, ...) { va_list a; va_start(a, m); struct source x = { f, 0, 0 }; int r = balaye(&x, m, a); va_end(a); return r; }
+int vsscanf(const char *s, const char *m, va_list a) { struct source x = { 0, s, 0 }; va_list c; __builtin_va_copy(c, a); int r = balaye(&x, m, c); __builtin_va_end(c); return r; }
 int sscanf(const char *s, const char *m, ...) { va_list a; va_start(a, m); struct source x = { 0, s, 0 }; int r = balaye(&x, m, a); va_end(a); return r; }
 
 /* ---------- chaines et utilitaires ---------- */

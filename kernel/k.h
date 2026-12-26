@@ -60,6 +60,7 @@ struct proc {
     struct minuteur { u8 pris, absolu; int clock, notifie, signo, perdus; union sigval valeur; u64 fin, periode; } minuteurs[TIMER_MAX];
     int arret_signale, sig_arret, a_exec;
     u64 utime, stime, cutime, cstime;
+    long decal_cpu;                             /* pose par clock_settime */
     char nom[32];               /* dernier programme execute, pour ps */
     int nice;                   /* -20 (favorise) a 19 */
     u64 lim_fichier, lim_fichier_max;   /* RLIMIT_FSIZE, en octets */
@@ -78,6 +79,7 @@ struct fil {
     stack_t pile_sig;
     int politique, prio;
     u64 fsbase, temps;
+    long decal_temps;
     int passe, tranche;         /* pour nice : tours sautes, tics consommes */
     u8 fpu[512] __attribute__((aligned(16)));   /* registres x87 et SSE (format FXSAVE) */
     struct file *tenu;          /* fichier en cours d'utilisation pendant un appel bloquant */

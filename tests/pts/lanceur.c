@@ -18,7 +18,8 @@ int main(void)
         if (r == 0) { kill(-f, SIGKILL); kill(f, SIGKILL); waitpid(f, &st, 0); printf("\n@@FIN %d delai\n", i); }
         else if (WIFEXITED(st)) printf("\n@@FIN %d code %d\n", i, WEXITSTATUS(st));
         else printf("\n@@FIN %d signal %d\n", i, WTERMSIG(st));
-        while (waitpid(-1, &st, WNOHANG) > 0) { }
+        kill(-1, SIGKILL);                                  /* les processus laisses par l'essai */
+        while (waitpid(-1, &st, 0) > 0) { }
     }
     printf("\n@@TOUT\n");
     for (;;) sleep(100);

@@ -341,6 +341,15 @@ v gettext-s "$(LANG=fr gettext -d essai -s hello hello)" "salut salut"
 v gettext-LANGUAGE "$(LANG=de LANGUAGE=es:fr gettext essai hello)" salut
 printf 'msgid "a\\n"\nmsgstr "b"\n' >mauvais.po; msgfmt -c -o m.mo mauvais.po 2>/dev/null; v msgfmt-controle $? 1
 unset TEXTDOMAINDIR; cd /tmp; rm -r l
+ln -s absent /tmp/pend
+v realpath-lien-pendant "$(realpath -E /tmp/pend)" /tmp/absent
+v readlink-pas-un-lien "$(readlink /etc/passwd 2>&1 >/dev/null | grep -c passwd)" 1
+timeout -s kill 1 sleep 5; v timeout-casse $? 137
+printf 'gettext("un"); gettext("deux"); autre("trois");\n' >/tmp/x.c; printf 'msgid "un"\nmsgstr ""\n' >/tmp/x.po
+xgettext -a -p /tmp -d tout -x /tmp/x.po /tmp/x.c; v xgettext-x "$(grep -c '^msgid' /tmp/tout.po)" 2
+xgettext -K '' -K autre -p /tmp -d k /tmp/x.c; v xgettext-K-vide "$(grep '^msgid' /tmp/k.po)" 'msgid "trois"'
+rm /tmp/pend /tmp/x.c /tmp/x.po /tmp/tout.po /tmp/k.po
 essai_if >/tmp/if.log 2>&1; v interfaces $? 0; cat /tmp/if.log; rm /tmp/if.log
 essai_fp >/tmp/fp.log 2>&1; v virgule $? 0; cat /tmp/fp.log; rm /tmp/fp.log
+essai_vi >/tmp/vi.log 2>&1; v editeur $? 0; cat /tmp/vi.log; rm /tmp/vi.log
 echo "shell : $((n-e))/$n"

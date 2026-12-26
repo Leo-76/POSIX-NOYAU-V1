@@ -26,6 +26,7 @@ char *fgets(char *, int, FILE *), *gets_(char *);
 int fseek(FILE *, long, int), fgetpos(FILE *, fpos_t *), fsetpos(FILE *, const fpos_t *); long ftell(FILE *); void rewind(FILE *);
 int fprintf(FILE *, const char *, ...), vfprintf(FILE *, const char *, va_list), vprintf(const char *, va_list);
 int sprintf(char *, const char *, ...), vsprintf(char *, const char *, va_list);
+int vsscanf(const char *, const char *, va_list);
 int scanf(const char *, ...), fscanf(FILE *, const char *, ...), sscanf(const char *, const char *, ...);
 int remove(const char *); char *tmpnam(char *);
 

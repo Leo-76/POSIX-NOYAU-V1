@@ -101,7 +101,7 @@ static int fait_readlink(int ac, char **av)
     if (ac - i != 1) return usage("readlink [-n] lien");
     char t[PATH_MAX];
     ssize_t n = readlink(av[i], t, sizeof t - 1);
-    if (n < 0) return 1;                        /* pas un lien : silencieux */
+    if (n < 0) { echec(av[i]); return 1; }
     t[n] = 0;
     printf(nu ? "%s" : "%s\n", t);
     return 0;
@@ -117,16 +117,30 @@ static int fait_realpath(int ac, char **av)
     if (ac - i != 1) return usage(u);
     char t[PATH_MAX], c[PATH_MAX];
     if (realpath(av[i], t)) { puts(t); return 0; }
-    /* -E : seul le dernier composant peut manquer */
-    struct stat s;
-    if (!strict && errno == ENOENT && *av[i] && strlen(av[i]) < sizeof c && lstat(av[i], &s)) {
+    /* -E : seul le dernier composant peut manquer, apres avoir suivi les liens */
+    if (!strict && errno == ENOENT && *av[i] && strlen(av[i]) < sizeof c) {
         strcpy(c, av[i]);
-        size_t n = strlen(c);
-        while (n > 1 && c[n - 1] == '/') c[--n] = 0;
-        char *b = strrchr(c, '/');
-        const char *nom = b ? b + 1 : c, *parent = !b ? "." : b == c ? "/" : c;
-        if (b) *b = 0;
-        if (realpath(parent, t)) { printf("%s%s%s\n", t, strcmp(t, "/") ? "/" : "", nom); return 0; }
+        for (int liens = 0; liens < 8; liens++) {
+            size_t n = strlen(c);
+            while (n > 1 && c[n - 1] == '/') c[--n] = 0;
+            char cible[PATH_MAX], suite[PATH_MAX * 2];
+            ssize_t l = readlink(c, cible, sizeof cible - 1);
+            char *b = strrchr(c, '/');
+            if (l >= 0) {                                /* recommencer depuis la cible du lien */
+                cible[l] = 0;
+                if (*cible == '/' || !b) snprintf(suite, sizeof suite, "%s", cible);
+                else snprintf(suite, sizeof suite, "%.*s/%s", (int)(b - c), c, cible);
+                if (strlen(suite) >= sizeof c) break;
+                strcpy(c, suite);
+                continue;
+            }
+            if (errno != ENOENT) break;
+            const char *nom = b ? b + 1 : c, *parent = !b ? "." : b == c ? "/" : c;
+            if (b) *b = 0;
+            if (realpath(parent, t)) { printf("%s%s%s\n", t, strcmp(t, "/") ? "/" : "", nom); return 0; }
+            break;
+        }
+        errno = ENOENT;
     }
     echec(av[i]);
     return 1;
@@ -158,7 +172,12 @@ static int fait_timeout(int ac, char **av)
                 char l = *o, *v = valeur(o, &i, ac, av);
                 if (!v) return usage(u), 125;
                 if (l == 'k') { if ((apres = duree(v)) < 0) return usage(u), 125; }
-                else if ((sig = numero_signal(strncmp(v, "SIG", 3) ? v : v + 3)) <= 0) { dprintf(2, "timeout: signal inconnu : %s\n", v); return 125; }
+                else {
+                    char m[16]; int k = 0;
+                    while (v[k] && k < 15) m[k] = toupper((unsigned char)v[k]), k++;
+                    m[k] = 0;
+                    if (v[k] || (sig = numero_signal(strncmp(m, "SIG", 3) ? m : m + 3)) <= 0) { dprintf(2, "timeout: signal inconnu : %s\n", v); return 125; }
+                }
                 break;
             } else return usage(u), 125;
         }
@@ -570,16 +589,17 @@ static int deja_present(const struct po *p, const char *brut)
 }
 static int fait_xgettext(int ac, char **av)
 {
-    static const char *u = "xgettext [-ajn] [-d domaine] [-K mot[:i[,j]]] [-p repertoire] fichier.c...";
-    int i = 1, tout = 0, joint_ = 0, numeros = 0; const char *dom = "messages", *dossier = NULL;
+    static const char *u = "xgettext [-ajn] [-d domaine] [-K mot[:i[,j]]] [-p repertoire] [-x exclus] fichier.c...";
+    int i = 1, tout = 0, joint_ = 0, numeros = 0; const char *dom = "messages", *dossier = NULL, *exclus_ = NULL;
     for (; i < ac && av[i][0] == '-' && av[i][1]; i++) {
         if (!strcmp(av[i], "--")) { i++; break; }
         for (char *o = av[i] + 1; *o; o++) {
             if (*o == 'a') tout = 1; else if (*o == 'j') joint_ = 1; else if (*o == 'n') numeros = 1;
-            else if (*o == 'd' || *o == 'p' || *o == 'K' || *o == 'k') {
+            else if (*o == 'd' || *o == 'p' || *o == 'K' || *o == 'k' || *o == 'x') {
                 char l = *o, *v = valeur(o, &i, ac, av);
                 if (!v) return usage(u);
-                if (l == 'd') dom = v; else if (l == 'p') dossier = v;
+                if (l == 'd') dom = v; else if (l == 'p') dossier = v; else if (l == 'x') exclus_ = v;
+                else if (!*v) nb_cles = 0;
                 else if (nb_cles < 32) {
                     char *m = strdup(v), *x = strchr(m, ':');
                     int a = 1, b = 0;
@@ -598,11 +618,13 @@ static int fait_xgettext(int ac, char **av)
     static struct po avant; struct stat st;
     int complete = joint_ && !stat(chemin, &st);
     if (complete) { po_lit(&avant, chemin); if (avant.fautes) return 1; }
+    static struct po exclus;
+    if (exclus_) { po_lit(&exclus, exclus_); if (exclus.fautes) return 1; }
     FILE *f = fopen(chemin, complete ? "a" : "w");
     if (!f) { echec(chemin); return 1; }
     for (int k = 0, premier = !complete; k < releves.n; k++) {
         struct releve *r = &releves.v[k];
-        if (!*r->id || (complete && deja_present(&avant, r->id))) continue;
+        if (!*r->id || (complete && deja_present(&avant, r->id)) || (exclus_ && deja_present(&exclus, r->id))) continue;
         if (!premier) fputc('\n', f);
         premier = 0;
         if (numeros) fputs(r->ou, f);

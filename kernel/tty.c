@@ -9,27 +9,140 @@ static u16 pret[TAILLE]; static u32 lu, ecrit;
 static char ligne[256]; static u32 nl;
 static int fg, session, suspendu;
 static u64 dernier_octet;
+static struct winsize taille_ecran = { 25, 80, 0, 0 };
 #define EST(c, i) ((c) && (c) == tio.c_cc[i])       /* 0 = _POSIX_VDISABLE */
 
+/* Ecran VGA : assez des suites de commande VT100/ANSI pour un editeur plein ecran */
+#define LIGNES 25
+#define COLS 80
 static volatile u16 *const vga = (volatile u16 *)0xB8000;
-static int cx, cy, esc;
+static int cx, cy, etat, np, prive, haut, bas = LIGNES - 1, sx, sy, gras, inverse, souligne, encre = 7, fond;
+static int par[8];
+static u8 taquets[COLS];
+static int graphique;
+static u8 trait(u8 c)
+{
+    static const char de[] = "`afgjklmnoqstuvwx~+,-.0h";
+    static const u8 vers[] = { 4, 0xB1, 0xF8, 0xF1, 0xD9, 0xBF, 0xDA, 0xC0, 0xC5, 0xC4, 0xC4, 0x5F, 0xC3, 0xB4, 0xC1, 0xC2, 0xB3, 0xFA, 26, 27, 24, 25, 0xDB, 0xB0 };
+    for (int i = 0; de[i]; i++) if (de[i] == c) return vers[i];
+    return c;
+}
+static u16 blanc(void) { return (fond << 12) | (encre << 8) | ' '; }
+static void vide(int de, int a) { for (int i = de; i < a; i++) vga[i] = blanc(); }
+/* decale les lignes de..bas de n vers le haut (n > 0) ou vers le bas */
+static void defile(int de, int n)
+{
+    int h = bas - de + 1;
+    if (n > h) n = h;
+    if (n < -h) n = -h;
+    if (n > 0) {
+        for (int i = de * COLS; i < (bas + 1 - n) * COLS; i++) vga[i] = vga[i + n * COLS];
+        vide((bas + 1 - n) * COLS, (bas + 1) * COLS);
+    } else if (n < 0) {
+        for (int i = (bas + 1) * COLS - 1; i >= (de - n) * COLS; i--) vga[i] = vga[i + n * COLS];
+        vide(de * COLS, (de - n) * COLS);
+    }
+}
+static void curseur(void)
+{
+    u16 p = cy * COLS + (cx < COLS ? cx : COLS - 1);
+    outb(0x3D4, 14); outb(0x3D5, p >> 8); outb(0x3D4, 15); outb(0x3D5, p & 255);
+}
+static void descend(void) { if (cy == bas) defile(haut, 1); else if (cy < LIGNES - 1) cy++; }
+static int borne(int v, int max) { return v < 0 ? 0 : v > max ? max : v; }
+static void vga_raz(void)
+{
+    haut = 0; bas = LIGNES - 1; gras = inverse = souligne = fond = graphique = 0; encre = 7; cx = cy = etat = 0;
+    for (int i = 0; i < COLS; i++) taquets[i] = i && !(i % 8);
+    vide(0, COLS * LIGNES);
+}
+static void attributs(void)
+{
+    static const u8 couleur[8] = { 0, 4, 2, 6, 1, 5, 3, 7 };     /* ordre ANSI -> ordre VGA */
+    for (int i = 0; i < (np ? np : 1); i++) {
+        int v = par[i];
+        if (!v) gras = inverse = souligne = fond = 0, encre = 7;
+        else if (v == 1) gras = 1;
+        else if (v == 4) souligne = 1;
+        else if (v == 7) inverse = 1;
+        else if (v == 22) gras = 0;
+        else if (v == 24) souligne = 0;
+        else if (v == 27) inverse = 0;
+        else if (v >= 30 && v <= 37) encre = couleur[v - 30];
+        else if (v == 39) encre = 7;
+        else if (v >= 40 && v <= 47) fond = couleur[v - 40];
+        else if (v == 49) fond = 0;
+    }
+}
+static void commande(u8 c)
+{
+    int n = par[0] ? par[0] : 1, pos = cy * COLS + (cx < COLS ? cx : COLS - 1), fin = (cy + 1) * COLS;
+    if (n > 2000) n = 2000;
+    if (prive) return;                                   /* ?25h, ?1049h... sans effet */
+    switch (c) {
+    case 'A': cy = borne(cy - n, LIGNES - 1); break;
+    case 'B': cy = borne(cy + n, LIGNES - 1); break;
+    case 'C': cx = borne(cx + n, COLS - 1); break;
+    case 'D': cx = borne(cx - n, COLS - 1); break;
+    case 'G': cx = borne(n - 1, COLS - 1); break;
+    case 'd': cy = borne(n - 1, LIGNES - 1); break;
+    case 'H': case 'f': cy = borne(n - 1, LIGNES - 1); cx = borne((par[1] ? par[1] : 1) - 1, COLS - 1); break;
+    case 'J': if (par[0] == 0) vide(pos, COLS * LIGNES); else if (par[0] == 1) vide(0, pos + 1); else vide(0, COLS * LIGNES); break;
+    case 'K': if (par[0] == 0) vide(pos, fin); else if (par[0] == 1) vide(cy * COLS, pos + 1); else vide(cy * COLS, fin); break;
+    case 'L': if (cy >= haut && cy <= bas) defile(cy, -n); break;
+    case 'M': if (cy >= haut && cy <= bas) defile(cy, n); break;
+    case 'P': if (n > fin - pos) n = fin - pos; for (int i = pos; i < fin - n; i++) vga[i] = vga[i + n]; vide(fin - n, fin); break;
+    case '@': if (n > fin - pos) n = fin - pos; for (int i = fin - 1; i >= pos + n; i--) vga[i] = vga[i - n]; vide(pos, pos + n); break;
+    case 'S': defile(haut, n); break;
+    case 'T': defile(haut, -n); break;
+    case 'g': if (par[0] == 3) memset(taquets, 0, sizeof taquets); else if (cx < COLS) taquets[cx] = 0; break;
+    case 'm': attributs(); break;
+    case 'r': {
+        int h = (par[0] ? par[0] : 1) - 1, b = (par[1] ? par[1] : LIGNES) - 1;
+        if (h >= 0 && b < LIGNES && h < b) haut = h, bas = b, cx = cy = 0;
+        break;
+    }
+    case 's': sx = cx; sy = cy; break;
+    case 'u': cx = sx; cy = sy; break;
+    }
+}
 static void vga_putc(u8 c)
 {
-    if (esc) { if (c >= '@' && c <= '~' && c != '[') esc = 0; return; }
-    if (c == 27) { esc = 1; return; }
-    if (c == '\n') cy++;
-    else if (c == '\r') cx = 0;
-    else if (c == '\b') { if (cx) cx--; else if (cy) cy--, cx = 79; }
-    else if (c == '\t') cx = (cx + 8) & ~7;
-    else if (c >= 32) vga[cy * 80 + cx++] = 0x0700 | c;
-    if (cx >= 80) cx = 0, cy++;
-    if (cy >= 25) {
-        for (int i = 0; i < 80 * 24; i++) vga[i] = vga[i + 80];
-        for (int i = 80 * 24; i < 80 * 25; i++) vga[i] = 0x0720;
-        cy = 24;
+    if (etat == 1) {                                     /* apres ESC */
+        etat = 0;
+        if (c == '[') { etat = 2; np = prive = 0; memset(par, 0, sizeof par); return; }
+        if (c == '(' || c == ')') { etat = c == '(' ? 3 : 4; return; }
+        if (c == 'D') descend();
+        else if (c == 'E') cx = 0, descend();
+        else if (c == 'M') { if (cy == haut) defile(haut, -1); else if (cy) cy--; }
+        else if (c == 'H') { if (cx < COLS) taquets[cx] = 1; }
+        else if (c == '7') sx = cx, sy = cy;
+        else if (c == '8') cx = sx, cy = sy;
+        else if (c == 'c') vga_raz();
+        curseur();
+        return;
     }
-    u16 p = cy * 80 + cx;
-    outb(0x3D4, 14); outb(0x3D5, p >> 8); outb(0x3D4, 15); outb(0x3D5, p & 255);
+    if (etat == 2) {
+        if (c >= '0' && c <= '9') { if (!np) np = 1; if (np <= 8 && par[np - 1] < 10000) par[np - 1] = par[np - 1] * 10 + c - '0'; }
+        else if (c == ';') { if (!np) np = 1; if (np < 8) np++; }
+        else if (c == '?' || c == '>' || c == '=') prive = 1;
+        else if (c >= '@' && c <= '~') { commande(c); etat = 0; curseur(); }
+        else if (c == 27) etat = 1;
+        return;
+    }
+    if (etat == 3 || etat == 4) { if (etat == 3) graphique = c == '0'; etat = 0; return; }
+    if (c == 27) { etat = 1; return; }
+    if (c == '\n') descend();
+    else if (c == '\r') cx = 0;
+    else if (c == '\b') { if (cx >= COLS) cx = COLS - 2; else if (cx) cx--; else if (cy) cy--, cx = COLS - 1; }
+    else if (c == '\t') { do cx++; while (cx < COLS - 1 && !taquets[cx]); if (cx >= COLS) cx = COLS - 1; }
+    else if (c >= 32 && c != 127) {
+        if (cx >= COLS) cx = 0, descend();               /* le passage a la ligne attend le caractere suivant */
+        int e = encre | (gras ? 8 : 0) | (souligne ? 9 : 0), f = fond;
+        if (inverse) { int t = e & 7; e = f; f = t; }
+        vga[cy * COLS + cx++] = (f << 12) | (e << 8) | (graphique ? trait(c) : c);
+    }
+    curseur();
 }
 /* Port serie absent (pas de COM1 : Parallels, VirtualBox, PC) : toute lecture rend 0xFF, "octet recu" compris */
 static int serie;
@@ -49,7 +162,7 @@ void tty_init(void)
     outb(COM + 1, 0); outb(COM + 3, 0x80); outb(COM, 1); outb(COM + 1, 0);
     outb(COM + 3, 3); outb(COM + 2, 0xC7); outb(COM + 4, 0x0B); outb(COM + 1, 1);
     serie = inb(COM + 5) != 0xFF;
-    for (int i = 0; i < 80 * 25; i++) vga[i] = 0x0720;
+    vga_raz();
     tio.c_iflag = ICRNL; tio.c_oflag = OPOST; tio.c_lflag = ISIG | ICANON | ECHO | ECHOE;
     tio.c_cc[VINTR] = 3; tio.c_cc[VQUIT] = 28; tio.c_cc[VERASE] = 127; tio.c_cc[VKILL] = 21;
     tio.c_cc[VEOF] = 4; tio.c_cc[VSUSP] = 26; tio.c_cc[VMIN] = 1; tio.c_cc[VSTART] = 17; tio.c_cc[VSTOP] = 19;
@@ -108,8 +221,9 @@ static void touche(u8 sc)
     if (sc == 0x38) { altgr = !rel; return; }
     if (sc == 0x1D) { ctrl = !rel; return; }
     if (etendu) {                               /* fleches : memes suites qu'un terminal VT100 */
-        int f = sc == 0x48 ? 'A' : sc == 0x50 ? 'B' : sc == 0x4D ? 'C' : sc == 0x4B ? 'D' : 0;
-        if (f && !rel) { tty_recoit(27); tty_recoit('['); tty_recoit(f); }
+        int f = sc == 0x48 ? 'A' : sc == 0x50 ? 'B' : sc == 0x4D ? 'C' : sc == 0x4B ? 'D' : sc == 0x47 ? 'H' : sc == 0x4F ? 'F' : 0;
+        int g = sc == 0x52 ? '2' : sc == 0x53 ? '3' : sc == 0x49 ? '5' : sc == 0x51 ? '6' : 0;     /* inser, suppr, page */
+        if ((f || g) && !rel) { tty_recoit(27); tty_recoit('['); tty_recoit(f ? f : g); if (g) tty_recoit('~'); }
         return;
     }
     if (sc == 0x2A || sc == 0x36) { maj = !rel; return; }
@@ -117,6 +231,12 @@ static void touche(u8 sc)
     if (sc == 0x3A) { caps = !caps; return; }
     if (sc == 0x57) { azerty = 1; kprintf("\n[clavier AZERTY]\n"); return; }
     if (sc == 0x58) { azerty = 0; kprintf("\n[clavier QWERTY]\n"); return; }
+    if (sc >= 0x3B && sc <= 0x44) {          /* F1 a F10, comme un xterm (F11 et F12 : disposition) */
+        static const char *const f[] = { "OP", "OQ", "OR", "OS", "[15~", "[17~", "[18~", "[19~", "[20~", "[21~" };
+        tty_recoit(27);
+        for (const char *p = f[sc - 0x3B]; *p; p++) tty_recoit(*p);
+        return;
+    }
     if (sc > 0x56) return;
     u8 c;
     if (altgr && azerty) c = kb_az_a[sc];
@@ -222,6 +342,15 @@ long tty_ioctl(int req, u64 arg)
         else if (arg == TCIOFF) serie_putc(tio.c_cc[VSTOP]);
         else if (arg == TCION) serie_putc(tio.c_cc[VSTART]);
         else return -EINVAL;
+        return 0;
+    }
+    case TIOCGWINSZ: return copyout(arg, &taille_ecran, sizeof taille_ecran);
+    case TIOCSWINSZ: {
+        struct winsize w;
+        if (copyin(&w, arg, sizeof w)) return -EFAULT;
+        int change = w.ws_row != taille_ecran.ws_row || w.ws_col != taille_ecran.ws_col;
+        taille_ecran = w;
+        if (change && fg) signal_groupe(fg, SIGWINCH);
         return 0;
     }
     case TIOCGPGRP: g = fg; return copyout(arg, &g, 4);

@@ -125,13 +125,14 @@ static void installe(void)
         "sort uniq cut tr tail nl sed expr find xargs cmp od date du tee seq basename dirname yes which sync chown "
         "chgrp comm join paste split tty cksum dd diff ps "
         "fold cal logname nohup more stty "
-        "file pathchk getconf time uuencode uudecode strings tsort expand unexpand asa logger locale mesg printf pr ed pax bc link unlink what csplit compress uncompress zcat df nice renice fuser readlink realpath timeout gettext ngettext msgfmt xgettext ";
+        "file pathchk getconf time uuencode uudecode strings tsort expand unexpand asa logger locale mesg printf pr ed pax bc link unlink what csplit compress uncompress zcat df nice renice fuser readlink realpath timeout gettext ngettext msgfmt xgettext tput tabs tic infocmp untic ";
     for (const char *p = utiles; *p; p++) {
         char chemin[PATH_MAX] = "/bin/"; int n = 5;
         while (*p != ' ') chemin[n++] = *p++;
         chemin[n] = 0;
         if (fs_link("/bin/boite", chemin)) panique("liens de /bin");
     }
+    if (!namei("/bin/vi", &ip) && (fs_link("/bin/vi", "/bin/ex") || fs_link("/bin/vi", "/bin/view"))) panique("liens de vi");
     /* newgrp, at, batch et crontab changent d'identite : programmes a part, set-uid root */
     if (!namei("/bin/newgrp", &ip)) ip->mode |= S_ISUID;
     if (!namei("/bin/planif", &ip)) {

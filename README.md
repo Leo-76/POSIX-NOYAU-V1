@@ -32,6 +32,7 @@ Aucun émulateur ni code de shell repris : `user/bin/sh.c` s'exécute directemen
   `file`, `pathchk`, `getconf`, `time`, `uuencode`, `uudecode`, `strings`, `tsort`, `expand`, `unexpand`, `asa`, `logger`, `locale`, `mesg`, `kill`, `printf`, `pr`,
   `ed`, `bc`, `pax` (archives ustar), `link`, `unlink`, `what`, `csplit`, `compress`, `uncompress`, `zcat`,
   `id`, `df`, `nice`, `renice`, `fuser`, `newgrp`, `at`, `batch`, `crontab`
+- `vi`, `view` et `ex` (écrits pour ce système) ; `tput`, `tabs`, `tic`, `infocmp`, `untic`
 - nouveautés de POSIX.1-2024 : `readlink`, `realpath`, `timeout`, `gettext`, `ngettext`, `msgfmt`, `xgettext` ;
   `ln -s`, `mkdir -p -m`.
 
@@ -40,7 +41,7 @@ Aucun émulateur ni code de shell repris : `user/bin/sh.c` s'exécute directemen
 | Essai | Contenu | Résultat au 26/12/2026 |
 |---|---|---|
 | `essais` (dans le noyau) | 74 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 74/74 |
-| `tests/shell.py` | 294 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 60 contrôles sur les nombres à virgule) et des utilitaires, 12 de l'édition de ligne | 306/306 (`-kernel` et ISO) |
+| `tests/shell.py` | 300 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 61 contrôles sur les nombres à virgule et l'horloge du processeur, et `essai_vi`, 146 contrôles sur `vi`, `ex`, terminfo et curses) et des utilitaires, 12 de l'édition de ligne | 312/312 (`-kernel` et ISO) |
 | `tests/essais.py` | les 74, plus 24 contrôles du terminal, des travaux et du shell | 98/98 (`-kernel` et ISO) |
 | `tests/systeme.py` | `fc`, `crontab` et exécution par `cron` | 19/19 (`-kernel` et ISO) |
 | `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
@@ -64,6 +65,8 @@ Testé sous QEMU en émulation sur macOS uniquement. **Ni matériel réel, ni Pa
   d'arrondi, repris par `fork`, remis à neuf par `exec` et dans un gestionnaire de signal. `math.h`, `fenv.h`,
   `complex.h`, `tgmath.h`, `float.h`, `%a %e %f %g` et `strtod` (conversions exactes), `difftime`.
   Les fonctions transcendantes sont approchées : l'erreur n'est bornée par aucune preuve.
+- **Écran** : la console comprend les principales séquences VT100/ANSI ; taille du terminal (`tcgetwinsize`,
+  `SIGWINCH`), `term.h` (terminfo, dans un format compilé propre à ce système) et `curses.h` pour les caractères simples (fenêtres, tampons, couleurs, étiquettes de touches).
 - **Signaux** : `sigaction` (`sa_mask`, `SA_RESTART`, `SA_NODEFER`, `SA_RESETHAND`, `SA_NOCLDSTOP`,
   `SA_NOCLDWAIT`), `sigprocmask`, `sigpending`, `sigsuspend`, `pause`, `kill` avec contrôle des droits,
   arrêt et reprise, `EINTR`, fautes du processeur traduites en signaux.

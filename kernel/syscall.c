@@ -429,7 +429,7 @@ static long appel(struct cadre *c)
             t.tv_sec = a == 0 ? maintenant() : (time_t)(tics / HZ);
             t.tv_nsec = ((a == 0 ? tics + heure_frac : tics) % HZ) * (1000000000 / HZ);
             if (a >= 2) {
-                u64 n = a == 2 ? cur->utime + cur->stime : moi->temps;
+                u64 n = a == 2 ? cur->utime + cur->stime + cur->decal_cpu : moi->temps + moi->decal_temps;
                 t.tv_sec = n / HZ; t.tv_nsec = (n % HZ) * (1000000000 / HZ);
             }
         } else if (!b) return 0;
@@ -437,9 +437,15 @@ static long appel(struct cadre *c)
     }
     case SYS_clock_settime: {
         struct timespec t;
-        if (a != 0) return -EINVAL;
+        if (a != 0 && a != 2 && a != 3) return -EINVAL;
         if (copyin(&t, b, sizeof t)) return -EFAULT;
         if (t.tv_sec < 0 || t.tv_nsec < 0 || t.tv_nsec >= 1000000000) return -EINVAL;
+        if (a) {                       /* horloge processeur du processus ou du fil : chacun regle la sienne */
+            long n = t.tv_sec * HZ + t.tv_nsec / (1000000000 / HZ);
+            if (a == 2) cur->decal_cpu = n - (long)(cur->utime + cur->stime);
+            else moi->decal_temps = n - (long)moi->temps;
+            return 0;
+        }
         if (cur->euid) return -EPERM;
         long avant = heure_boot * HZ + heure_frac;
         long apres = t.tv_sec * HZ + t.tv_nsec / (1000000000 / HZ) - (long)tics;

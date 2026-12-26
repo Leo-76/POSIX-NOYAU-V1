@@ -138,6 +138,8 @@ int sigfillset(sigset_t *s) { *s = ~0UL; return 0; }
 int sigaddset(sigset_t *s, int n) { if (!bon(n)) return -1; *s |= 1UL << (n - 1); return 0; }
 int sigdelset(sigset_t *s, int n) { if (!bon(n)) return -1; *s &= ~(1UL << (n - 1)); return 0; }
 int sigismember(const sigset_t *s, int n) { return bon(n) ? (*s >> (n - 1)) & 1 : -1; }
+int tcgetwinsize(int f, struct winsize *w) { return S3(ioctl, f, TIOCGWINSZ, w); }
+int tcsetwinsize(int f, const struct winsize *w) { return S3(ioctl, f, TIOCSWINSZ, w); }
 int tcgetattr(int f, struct termios *t) { return S3(ioctl, f, TCGETS, t); }
 int tcsetattr(int f, int q, const struct termios *t) { (void)q; return S3(ioctl, f, TCSETS, t); }
 pid_t tcgetpgrp(int f) { int g; return S3(ioctl, f, TIOCGPGRP, &g) < 0 ? -1 : g; }

@@ -237,6 +237,9 @@ struct fil_args { void (*entree)(void *); void *arg; void *pile; void *tls; };
 #define TCSETS 0x5402
 #define TIOCGPGRP 0x540F
 #define TIOCSPGRP 0x5410
+#define TIOCGWINSZ 0x5413
+#define TIOCSWINSZ 0x5414
+struct winsize { u16 ws_row, ws_col, ws_xpixel, ws_ypixel; };
 #define TCSETSW 0x5403
 #define TCSETSF 0x5404
 #define TCSBRK 0x5409

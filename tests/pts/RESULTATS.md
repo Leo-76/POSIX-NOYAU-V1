@@ -15,3 +15,4 @@
 | 11 liens symboliques, nouveautés 2024 | 1648 | 1458 | 20 | 51 | 3 |
 | 12 appels at, flux mémoire, mutex robustes | 1648 | 1459 | 20 | 51 | 2 |
 | 13 nombres à virgule | 1657 | 1455 | 25 | 59 | 2 |
+| 14 vi, curses | 1657 | 1466 | 21 | 52 | 2 |
