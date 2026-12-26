@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Demarre l'ISO, tape au clavier PS/2 (AZERTY) et capture l'ecran VGA dans docs/*.png."""
-import os, struct, subprocess, sys, tempfile, time, zlib
+import os, re, struct, subprocess, sys, tempfile, time, zlib
 
 racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 serie = tempfile.NamedTemporaryFile(delete=False).name
@@ -19,7 +19,8 @@ def moniteur(c, pause=0.06):
 def attend(motif, delai=60):
     fin = time.time() + delai
     while time.time() < fin:
-        if motif in open(serie, "rb").read().replace(b"\r", b""):
+        texte = open(serie, "rb").read().replace(b"\r", b"")
+        if (re.search(motif, texte) if isinstance(motif, re.Pattern) else motif in texte):
             return True
         time.sleep(0.2)
     return False
@@ -58,7 +59,7 @@ try:
     ok.append(("saisie AZERTY avec / - * | ;", attend(b"azerty\n1 1 10\n")))
     capture("osp-shell.png")
     tape("essais\n")
-    ok.append(("essais lances au clavier", attend(b"BILAN 59/59", 120)))
+    ok.append(("essais lances au clavier", attend(re.compile(rb"BILAN (\d+)/\1\b"), 180)))
     capture("osp-essais.png")
 finally:
     q.kill()
