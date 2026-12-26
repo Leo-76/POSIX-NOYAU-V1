@@ -179,4 +179,27 @@ sleep 5 & kill -s KILL $!; wait $!; v kill-s $? 137
 v pr "$(printf '1\n2\n3\n4\n' | pr -t -2 -s: | tr '\n' ' ')" "1:3 2:4 "
 v pr-entete "$(echo x | pr -h titre | wc -l | tr -d ' ')" 66
 cd /tmp; rm -r c
+mkdir /tmp/d; cd /tmp/d
+b() { echo "$1" | bc | tr '\n' ' '; }
+v bc-base "$(b '2+3*4; (7-10)/2; 10%3; 2^10')" "14 -1 1 1024 "
+v bc-echelle "$(b 'scale=5; 1/3; sqrt(2); 1.50+2; -.5*3')" ".33333 1.41421 3.50 -1.5 "
+v bc-grand "$(b '2^100')" "1267650600228229401496703205376 "
+v bc-bases "$(b 'obase=16; 255; obase=2; 5; obase=10; ibase=16; FF')" "FF 101 255 "
+v bc-boucle "$(printf 'define f(n) {\n if (n<=1) return (1)\n return (n*f(n-1))\n}\nf(20)\nfor(i=0;i<3;i++) i\ns=0; while(s<5) s+=2\ns\n' | bc | tr '\n' ' ')" "2432902008176640000 0 1 2 6 "
+v bc-tableau "$(printf 'a[3]=7; a[3]*a[3]; length(123.45); scale(1.250)\nx=3; x; (x=4)\n' | bc | tr '\n' ' ')" "49 5 3 3 4 "
+printf 'un\ndeux\ntrois\n' > f
+printf '2s/deux/DEUX/\n$a\nquatre\n.\n1m$\nw\nq\n' | ed -s f; v ed-edite "$(tr '\n' ' ' < f)" "DEUX trois quatre un "
+v ed-affiche "$(printf '/tro/n\n,p\nq\n' | ed -s f | tr '\n\t' '  ')" "2 trois DEUX trois quatre un "
+printf 'g/u/s//U/g\n1d\nu\nw\nq\n' | ed -s f; v ed-global "$(tr '\n' ' ' < f)" "DEUX trois qUatre Un "
+v ed-taille "$(printf 'q\n' | ed f)" 21
+printf 'x\n' | ed -s f >/dev/null; v ed-erreur $? 1
+mkdir src src/s; echo salut > src/a; seq 300 > src/s/b; ln src/a src/c; chmod 700 src/a
+pax -w -f ar src; v pax-liste "$(pax -f ar | sort | tr '\n' ' ')" "src src/a src/c src/s src/s/b "
+v pax-motif "$(pax -f ar 'src/s' | tr '\n' ' ')" "src/s src/s/b "
+mkdir x; cd x; pax -r -f ../ar; v pax-extrait "$(cksum < src/s/b)$(cat src/c)" "$(cksum < ../src/s/b)salut"
+v pax-droits "$(ls -l src/a | cut -c1-10)" -rwx------
+cd ..; mkdir y; pax -rw src y; v pax-copie "$(cat y/src/a; wc -l < y/src/s/b | tr -d ' ')" "salut
+300"
+v pax-tube "$(pax -w src | pax | wc -l | tr -d ' ')" 5
+cd /tmp; rm -r d
 echo "shell : $((n-e))/$n"

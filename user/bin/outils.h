@@ -630,6 +630,9 @@ static int fait_date(int ac, char **av)
 #include "outils3.h"
 #include "printf.h"
 #include "outils4.h"
+#include "ed.h"
+#include "pax.h"
+#include "bc.h"
 static int fait_outil(const char *c, int ac, char **av)
 {
 #define EST_(x) (!strcmp(c, x))
@@ -650,6 +653,9 @@ static int fait_outil(const char *c, int ac, char **av)
     if (EST_("kill")) return fait_kill(ac, av);
     if (EST_("printf")) return fmt_printf(ac, av);
     if (EST_("pr")) return fait_pr(ac, av);
+    if (EST_("ed")) return fait_ed(ac, av);
+    if (EST_("pax")) return fait_pax(ac, av);
+    if (EST_("bc")) return fait_bc(ac, av);
     if (EST_("sort")) return fait_sort(ac, av);
     if (EST_("uniq")) return fait_uniq(ac, av);
     if (EST_("cut")) return fait_cut(ac, av);
