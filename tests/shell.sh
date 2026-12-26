@@ -202,4 +202,21 @@ cd ..; mkdir y; pax -rw src y; v pax-copie "$(cat y/src/a; wc -l < y/src/s/b | t
 300"
 v pax-tube "$(pax -w src | pax | wc -l | tr -d ' ')" 5
 cd /tmp; rm -r d
+mkdir /tmp/e; cd /tmp/e
+echo abc > a; link a b; v link "$(cat b)" abc; unlink b; v unlink "$(ls)" a
+printf 'x@(#)un 1.0\nrien\n@@(#)deux>z\n' > w; v what "$(what w | tr '\n\t' '  ')" "w:  un 1.0  deux "
+what a >/dev/null; v what-rien $? 1
+seq 10 > n; v csplit-lignes "$(csplit n 3 8 | tr '\n' ' ')" "4 10 7 "
+v csplit-contenu "$(tr '\n' ' ' < xx01)" "3 4 5 6 7 "
+rm xx*; csplit -s -f p n '/^4/' '/^9/'; v csplit-motif "$(head -n 1 p01)$(head -n 1 p02)" 49
+rm p*; csplit -s n '%^5%' '{0}'; v csplit-saute "$(head -n 1 xx00) $(ls xx* | wc -l | tr -d ' ')" "5 1"
+rm xx*; csplit -s n 2 '{3}'; v csplit-repete "$(ls xx* | wc -l | tr -d ' ') $(head -n 1 xx04)" "5 8"
+rm xx*; csplit -s n 5 '/zz/' 2>/dev/null; v csplit-erreur "$? $(ls xx* 2>/dev/null | wc -l | tr -d ' ')" "1 0"
+seq 4000 > g; s=$(cksum < g); compress g; v compress "$(ls g*)" g.Z
+v zcat "$(zcat g | cksum)" "$s"; uncompress g.Z; v uncompress "$(cksum < g) $(ls g*)" "$s g"
+v compress-tube "$(compress < g | uncompress | cksum)" "$s"
+v compress-12 "$(compress -b 12 < g | uncompress | cksum)" "$s"
+printf ab > h; compress h; v compress-inutile "$? $(ls h*)" "2 h"
+echo faux > i.Z; uncompress i 2>/dev/null; v uncompress-faux "$? $(ls i*)" "1 i.Z"
+cd /tmp; rm -r e
 echo "shell : $((n-e))/$n"

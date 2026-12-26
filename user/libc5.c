@@ -39,7 +39,7 @@ static int attend(sem_t *s, const struct timespec *echeance)
         }
         __atomic_add_fetch(&s->attentes, 1, __ATOMIC_SEQ_CST);
         __entre_point();
-        int e = __futex(&s->valeur, FUTEX_WAIT, 0, d);
+        int e = __futex(&s->valeur, FUTEX_WAIT | (d ? 0 : FUTEX_RELANCE), 0, d);
         __sort_point();
         __atomic_sub_fetch(&s->attentes, 1, __ATOMIC_SEQ_CST);
         if (e == -EINTR) EN_ERREUR(EINTR);
@@ -201,7 +201,7 @@ static int patiente(struct file_msg *f, const struct timespec *echeance)
     u32 vu = f->evolution;
     __deverrou(&f->verrou);
     __entre_point();
-    int e = __futex(&f->evolution, FUTEX_WAIT, vu, d);
+    int e = __futex(&f->evolution, FUTEX_WAIT | (d ? 0 : FUTEX_RELANCE), vu, d);
     __sort_point();
     __verrou(&f->verrou);
     return e == -EINTR ? EINTR : 0;

@@ -17,15 +17,16 @@ $(B)/k/%.o: kernel/%.c kernel/k.h include/abi.h kernel/claviers.h | $(B)/k
 	$(CC) $(KFLAGS) -c $< -o $@
 $(B)/k/%.o: kernel/%.S | $(B)/k
 	$(CC) -c $< -o $@
-$(B)/u/%.o: user/%.c $(ENTETES) | $(B)/u
-	$(CC) $(UFLAGS) -c $< -o $@
+# la regle de user/bin en premier : le make 3.81 de macOS prend la premiere qui convient
 $(B)/u/bin/%.o: user/bin/%.c $(ENTETES) $(wildcard user/bin/*.h) | $(B)/u
+	$(CC) $(UFLAGS) -c $< -o $@
+$(B)/u/%.o: user/%.c $(ENTETES) | $(B)/u
 	$(CC) $(UFLAGS) -c $< -o $@
 $(B)/u/crt0.o: user/crt0.S | $(B)/u
 	$(CC) -c $< -o $@
 $(B)/u/setjmp.o: user/setjmp.S | $(B)/u
 	$(CC) -c $< -o $@
-$(B)/bin/%: $(B)/u/crt0.o $(B)/u/bin/%.o $(B)/u/libc.o $(B)/u/libc2.o $(B)/u/libc3.o $(B)/u/libc4.o $(B)/u/libc5.o $(B)/u/libc6.o $(B)/u/libc7.o $(B)/u/libc8.o $(B)/u/setjmp.o user/user.ld | $(B)/bin
+$(B)/bin/%: $(B)/u/crt0.o $(B)/u/bin/%.o $(B)/u/libc.o $(B)/u/libc2.o $(B)/u/libc3.o $(B)/u/libc4.o $(B)/u/libc5.o $(B)/u/libc6.o $(B)/u/libc7.o $(B)/u/libc8.o $(B)/u/libc9.o $(B)/u/setjmp.o user/user.ld | $(B)/bin
 	$(LD) -static -s --gc-sections -z max-page-size=0x1000 -T user/user.ld -o $@ $(filter %.o,$^)
 
 # les programmes sont incorpores au noyau, qui les installe dans /bin au demarrage

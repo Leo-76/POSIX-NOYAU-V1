@@ -19,7 +19,8 @@ static long futex(u64 adr, u64 op, u64 val, u64 udelai)
     if (adr % 4 || !user_ok(adr, 4, 0)) return -EFAULT;
     void *canal = (void *)vm_phys(cur->pml4, adr, 0);
     if (op == FUTEX_WAKE) return reveiller_n(canal, val > NFIL ? NFIL : (int)val);
-    if (op != FUTEX_WAIT) return -EINVAL;
+    int relance = (op & FUTEX_RELANCE) && !udelai;
+    if ((op & ~FUTEX_RELANCE) != FUTEX_WAIT) return -EINVAL;
     u64 fin = 0;
     if (udelai) {
         struct timespec t;
@@ -32,7 +33,7 @@ static long futex(u64 adr, u64 op, u64 val, u64 udelai)
     moi->reveil = fin;
     int coupe = dormir(canal);
     moi->reveil = 0;
-    if (coupe) return -EINTR;
+    if (coupe) return relance ? -ERESTART : -EINTR;
     return udelai && tics >= fin ? -ETIMEDOUT : 0;
 }
 long fil_appel(long n, u64 a, u64 b, u64 d)

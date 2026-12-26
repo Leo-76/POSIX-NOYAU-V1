@@ -32,7 +32,7 @@ enum {
     EPERM=1, ENOENT, ESRCH, EINTR, EIO, ENXIO, E2BIG, ENOEXEC, EBADF, ECHILD, EAGAIN, ENOMEM, EACCES, EFAULT,
     EBUSY=16, EEXIST, EXDEV, ENODEV, ENOTDIR, EISDIR, EINVAL, ENFILE, EMFILE, ENOTTY, EFBIG=27, ENOSPC, ESPIPE,
     EROFS, EMLINK, EPIPE, EDOM, ERANGE, EDEADLK=35, ENAMETOOLONG=36, ENOLCK=37, ENOSYS=38, ENOTEMPTY=39,
-    ENOMSG=42, EBADMSG=74, EOVERFLOW=75, EMSGSIZE=90, ENOTSUP=95, ETIMEDOUT=110, EINPROGRESS=115, ECANCELED=125
+    ENOMSG=42, EBADMSG=74, EOVERFLOW=75, EILSEQ=84, EMSGSIZE=90, ENOTSUP=95, ETIMEDOUT=110, EINPROGRESS=115, ECANCELED=125
 };
 
 #define NAME_MAX 59
@@ -210,6 +210,8 @@ typedef unsigned long nfds_t;
 /* futex : attendre tant que *mot == valeur, ou reveiller au plus valeur attentes */
 #define FUTEX_WAIT 0
 #define FUTEX_WAKE 1
+/* ajoute a FUTEX_WAIT sans delai : l'attente reprend apres un gestionnaire installe avec SA_RESTART */
+#define FUTEX_RELANCE 128
 struct fil_args { void (*entree)(void *); void *arg; void *pile; void *tls; };
 
 /* terminal */

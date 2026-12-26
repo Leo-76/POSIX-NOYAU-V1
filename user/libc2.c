@@ -444,13 +444,16 @@ time_t mktime(struct tm *r)
     eclate(t, r);
     return t - decalage;
 }
+static int jours_dans(int an) { return an % 4 == 0 && (an % 100 || an % 400 == 0) ? 366 : 365; }
 size_t strftime(char *d, size_t cap, const char *f, const struct tm *t)
 {
     size_t n = 0;
     for (; *f; f++) {
         char b[64]; const char *s = b;
         if (*f != '%') b[0] = *f, b[1] = 0;
-        else switch (*++f) {
+        else {
+            if (f[1] == 'E' || f[1] == 'O') f++;                /* locale C : les modificateurs sont sans effet */
+            switch (*++f) {
             case 'a': snprintf(b, 4, "%s", jours[t->tm_wday]); break;
             case 'A': s = jours[t->tm_wday]; break;
             case 'b': snprintf(b, 4, "%s", mois[t->tm_mon]); break;
@@ -476,7 +479,25 @@ size_t strftime(char *d, size_t cap, const char *f, const struct tm *t)
             case 'Y': snprintf(b, sizeof b, "%d", t->tm_year + 1900); break;
             case 'Z': tzset(); s = tzname[0]; break;
             case '%': s = "%"; break;
+            case 'C': snprintf(b, sizeof b, "%02d", (t->tm_year + 1900) / 100); break;
+            case 'h': snprintf(b, 4, "%s", mois[t->tm_mon]); break;
+            case 'n': s = "\n"; break;
+            case 't': s = "\t"; break;
+            case 'u': snprintf(b, sizeof b, "%d", t->tm_wday ? t->tm_wday : 7); break;
+            case 'D': strftime(b, sizeof b, "%m/%d/%y", t); break;
+            case 'F': strftime(b, sizeof b, "%Y-%m-%d", t); break;
+            case 'r': strftime(b, sizeof b, "%I:%M:%S %p", t); break;
+            case 'R': strftime(b, sizeof b, "%H:%M", t); break;
+            case 'T': strftime(b, sizeof b, "%H:%M:%S", t); break;
+            case 'g': case 'G': case 'V': {      /* semaine ISO 8601 : elle appartient a l'annee de son jeudi */
+                int an = t->tm_year + 1900, jeudi = t->tm_yday - (t->tm_wday + 6) % 7 + 3;
+                if (jeudi < 0) an--, jeudi += jours_dans(an);
+                else if (jeudi >= jours_dans(an)) jeudi -= jours_dans(an), an++;
+                snprintf(b, sizeof b, *f == 'G' ? "%d" : "%02d", *f == 'V' ? jeudi / 7 + 1 : *f == 'g' ? an % 100 : an); break; }
+            case 'z': { tzset(); long e = decalage, m = (e < 0 ? -e : e) / 60;
+                        snprintf(b, sizeof b, "%c%02ld%02ld", e < 0 ? '-' : '+', m / 60, m % 60); break; }
             default: return 0;
+            }
         }
         while (*s) { if (n + 1 >= cap) return 0; d[n++] = *s++; }
     }

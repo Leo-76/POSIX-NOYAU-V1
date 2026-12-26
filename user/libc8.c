@@ -394,7 +394,7 @@ void syslog(int priorite, const char *format, ...)
     f[k] = 0;
     time_t t = time(0);
     int n = strftime(l, 64, "%b %e %H:%M:%S ", localtime(&t));
-    n += snprintf(l + n, sizeof l - n, "%s", nom_journal ? nom_journal : "journal");
+    n += snprintf(l + n, sizeof l - n, "%.64s", nom_journal ? nom_journal : "journal");   /* nom borne : l reste assez grand */
     if (options_journal & LOG_PID) n += snprintf(l + n, sizeof l - n, "[%d]", (int)getpid());
     n += snprintf(l + n, sizeof l - n, ": ");
     va_list a; va_start(a, format); n += vsnprintf(l + n, sizeof l - n - 1, f, a); va_end(a);

@@ -500,6 +500,7 @@ static const struct essai essais[] = {
     E(i_semaphores, "semaphores : nommes, entre processus, delai"),
     E(i_messages, "files de messages : priorites, mq_notify"),
     E(i_aio, "aio : ecriture, lio_listio, annulation"),
+    E(i_larges, "caracteres larges, catalogues, fmtmsg, ulimit"),
 };
 
 int main(void)
