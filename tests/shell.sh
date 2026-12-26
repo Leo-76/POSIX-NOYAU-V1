@@ -341,4 +341,5 @@ v gettext-s "$(LANG=fr gettext -d essai -s hello hello)" "salut salut"
 v gettext-LANGUAGE "$(LANG=de LANGUAGE=es:fr gettext essai hello)" salut
 printf 'msgid "a\\n"\nmsgstr "b"\n' >mauvais.po; msgfmt -c -o m.mo mauvais.po 2>/dev/null; v msgfmt-controle $? 1
 unset TEXTDOMAINDIR; cd /tmp; rm -r l
+essai_if >/tmp/if.log 2>&1; v interfaces $? 0; cat /tmp/if.log; rm /tmp/if.log
 echo "shell : $((n-e))/$n"

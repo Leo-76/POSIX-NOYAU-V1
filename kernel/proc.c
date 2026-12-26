@@ -51,7 +51,7 @@ void fil_libere(struct fil *f)
 /* exit et execve : tous les fils sauf le courant disparaissent */
 void autres_fils_tues(void)
 {
-    for (int i = 0; i < NFIL; i++) if (fils[i].etat != F_LIBRE && fils[i].p == cur && &fils[i] != moi) fil_libere(&fils[i]);
+    for (int i = 0; i < NFIL; i++) if (fils[i].etat != F_LIBRE && fils[i].p == cur && &fils[i] != moi) robuste_libere(&fils[i]), fil_libere(&fils[i]);
 }
 struct proc *proc_alloue(void)
 {
@@ -192,6 +192,7 @@ void proc_exit(int statut)
 {
     if (cur->pid == 1) { kprintf("[noyau] init s'est termine (statut %d)\n", statut); panique("init mort"); }
     autres_fils_tues();
+    robuste_libere(moi);
     if (moi->tenu) { struct file *t = moi->tenu; moi->tenu = NULL; file_ferme(t); }
     for (int i = 0; i < OPEN_MAX; i++) if (cur->fd[i]) { file_ferme(cur->fd[i]); cur->fd[i] = NULL; }
     regions_libere(cur);

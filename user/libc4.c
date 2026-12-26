@@ -133,6 +133,7 @@ struct __fil {
     void *valeurs[NCLES];
     void *projection; size_t taille;            /* pile a rendre */
     int explicite, politique, prio;
+    unsigned long robustes;                     /* mutex robustes tenus, lus par le noyau */
     sigset_t masque;
 };
 static struct __fil principal = { .soi = &principal };
@@ -471,23 +472,54 @@ MATTR(type, type, v >= 0 && v <= 2)
 MATTR(pshared, pshared, v == 0 || v == 1)
 MATTR(protocol, protocole, v >= 0 && v <= 2)
 MATTR(prioceiling, plafond, v >= 1 && v <= 99)
+MATTR(robust, robuste, v == PTHREAD_MUTEX_STALLED || v == PTHREAD_MUTEX_ROBUST)
 int pthread_mutex_init(pthread_mutex_t *m, const pthread_mutexattr_t *a)
 {
     if (a && !a->initialise) return EINVAL;
     *m = (pthread_mutex_t){ 0, a ? a->type : 0, a ? a->pshared : 0, a ? a->protocole : 0, a ? a->plafond : 0, 0, 0 };
+    m->robuste = a ? a->robuste : 0;
     return 0;
 }
 int pthread_mutex_destroy(pthread_mutex_t *m) { if (m->mot) return EBUSY; m->type = -1; return 0; }
+/* mutex robustes : chaque fil tient la liste de ceux qu'il a pris ; le noyau la parcourt s'il disparait */
+static void liste_robuste(void)
+{
+    struct __fil *f = MOI;
+    /* apres fork, la liste heritee designe des mutex tenus par le pere */
+    if (f->robustes && ((pthread_mutex_t *)(f->robustes - __builtin_offsetof(pthread_mutex_t, maillon)))->proprio != f->tid) f->robustes = 0;
+    __brut(SYS_set_robust_list, (long)&f->robustes, 0, 0);
+}
+static int robuste_pris(pthread_mutex_t *m, int tid)
+{
+    if (m->incoherent == 2) { __deverrou(&m->mot); return ENOTRECOVERABLE; }
+    m->proprio = tid; m->compte = 1;
+    m->maillon.ecart = (int)((char *)&m->maillon - (char *)&m->mot);
+    m->maillon.suiv = MOI->robustes; MOI->robustes = (unsigned long)&m->maillon;
+    if (m->maillon.mort) { m->maillon.mort = 0; m->incoherent = 1; }
+    return m->incoherent ? EOWNERDEAD : 0;
+}
+int pthread_mutex_consistent(pthread_mutex_t *m)
+{
+    if (!m->robuste || m->incoherent != 1 || m->proprio != MOI->tid) return EINVAL;
+    m->incoherent = 0;
+    return 0;
+}
 static int prend_mutex(pthread_mutex_t *m, const struct timespec *echeance)
 {
     if (m->type < 0) return EINVAL;
     int tid = MOI->tid;
-    if (m->type != PTHREAD_MUTEX_NORMAL && m->mot && m->proprio == tid) {
+    if ((m->type != PTHREAD_MUTEX_NORMAL || m->robuste) && m->mot && m->proprio == tid) {
+        if (m->type == PTHREAD_MUTEX_NORMAL) return EDEADLK;
         if (m->type == PTHREAD_MUTEX_ERRORCHECK) return EDEADLK;
         m->compte++;
         return 0;
     }
+    if (m->robuste) {
+        if (m->incoherent == 2) return ENOTRECOVERABLE;
+        liste_robuste();
+    }
     int e = prend_mot(&m->mot, echeance);
+    if (!e && m->robuste) return robuste_pris(m, tid);
     if (!e) m->proprio = tid, m->compte = 1;
     return e;
 }
@@ -497,16 +529,31 @@ int pthread_mutex_trylock(pthread_mutex_t *m)
 {
     if (m->type < 0) return EINVAL;
     int tid = MOI->tid;
-    if (!echange_si(&m->mot, 0, 1)) { m->proprio = tid; m->compte = 1; return 0; }
+    if (m->robuste) {
+        if (m->incoherent == 2) return ENOTRECOVERABLE;
+        liste_robuste();
+    }
+    if (!echange_si(&m->mot, 0, 1)) { if (m->robuste) return robuste_pris(m, tid); m->proprio = tid; m->compte = 1; return 0; }
     if (m->type == PTHREAD_MUTEX_RECURSIVE && m->proprio == tid) { m->compte++; return 0; }
     return EBUSY;
 }
 int pthread_mutex_unlock(pthread_mutex_t *m)
 {
     if (m->type < 0) return EINVAL;
-    if (m->type != PTHREAD_MUTEX_NORMAL) {
+    if (m->type != PTHREAD_MUTEX_NORMAL || m->robuste) {
         if (!m->mot || m->proprio != MOI->tid) return EPERM;
         if (--m->compte) return 0;
+    }
+    if (m->robuste) {
+        unsigned long *p = &MOI->robustes;
+        while (*p && *p != (unsigned long)&m->maillon) p = &((struct maillon_robuste *)*p)->suiv;
+        if (*p) *p = m->maillon.suiv;
+        if (m->incoherent) {                /* rendu sans pthread_mutex_consistent : inutilisable */
+            m->incoherent = 2; m->proprio = 0;
+            __atomic_store_n(&m->mot, 0, __ATOMIC_SEQ_CST);
+            reveille(&m->mot, 1000);
+            return 0;
+        }
     }
     m->proprio = 0;
     __deverrou(&m->mot);

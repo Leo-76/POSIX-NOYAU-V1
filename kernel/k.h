@@ -49,7 +49,8 @@ struct proc {
     u64 *pml4;
     struct file *fd[OPEN_MAX]; u32 cloexec;
     u32 groupes[NGROUPS_MAX]; int ngroupes;
-    struct inode *cwd; u32 umask, uid, euid, suid, gid, egid, sgid;
+    struct inode *cwd; struct inode *at_base[2]; const char *at_chemin[2]; int at_n;   /* appels *at */
+    u32 umask, uid, euid, suid, gid, egid, sgid;
     u64 brk_debut, brk;
     struct region regions[NREGION];
     struct sigaction act[NSIG]; u64 pending;
@@ -79,6 +80,7 @@ struct fil {
     u64 fsbase, temps;
     int passe, tranche;         /* pour nice : tours sautes, tics consommes */
     struct file *tenu;          /* fichier en cours d'utilisation pendant un appel bloquant */
+    u64 robuste;                /* adresse utilisateur de la tete de la liste des mutex robustes */
 };
 
 extern struct proc procs[NPROC], *cur;    /* processus courant */
@@ -136,7 +138,7 @@ long sys_kill(int pid, int sig);
 void fs_init(void); extern struct inode *racine;
 struct inode *iget(struct inode *); void iput(struct inode *);
 int namei(const char *, struct inode **); int lnamei(const char *, struct inode **);
-int fs_symlink(const char *contenu, const char *chemin); int fs_suit_final(const char *, char *res); int nameiparent(const char *, struct inode **, char *nom);
+int fs_symlink(const char *contenu, const char *chemin); void robuste_libere(struct fil *); int fs_suit_final(const char *, char *res); int nameiparent(const char *, struct inode **, char *nom);
 int dir_cherche(struct inode *, const char *, struct inode **);
 int dir_ajoute(struct inode *, const char *, struct inode *); int dir_retire(struct inode *, const char *);
 int dir_vide(struct inode *); int permission(struct inode *, int masque); int membre(u32 gid);

@@ -8,6 +8,23 @@ void msr_fs(u64 v)
     actuel = v;
     __asm__ volatile("wrmsr" :: "c"(0xC0000100), "a"((u32)v), "d"((u32)(v >> 32)));
 }
+/* un fil disparait en tenant des mutex robustes : les liberer et le signaler au suivant */
+void robuste_libere(struct fil *f)
+{
+    u64 tete = f->robuste, adr;
+    f->robuste = 0;
+    if (!tete || copyin(&adr, tete, 8)) return;
+    for (int i = 0; adr && i < 256; i++) {
+        struct maillon_robuste m;
+        if (adr % 8 || copyin(&m, adr, sizeof m) || !user_ok(adr, sizeof m, 1)) break;
+        u64 mot = adr - (u32)m.ecart;
+        if (mot % 4 || !user_ok(mot, 4, 1)) break;
+        ((struct maillon_robuste *)adr)->mort = 1;
+        *(u32 *)mot = 0;
+        reveiller_n((void *)vm_phys(cur->pml4, mot, 0), 1);
+        adr = m.suiv;
+    }
+}
 static struct fil *cherche(u64 tid)
 {
     for (int i = 0; i < NFIL; i++) if (fils[i].etat != F_LIBRE && fils[i].p == cur && fils[i].tid == (int)tid) return &fils[i];
@@ -57,6 +74,7 @@ long fil_appel(long n, u64 a, u64 b, u64 d)
         int reste = 0;
         for (int i = 0; i < NFIL; i++) reste += fils[i].etat != F_LIBRE && fils[i].p == cur && &fils[i] != moi;
         if (!reste) proc_exit(0);
+        robuste_libere(moi);
         if (a && !(a % 4) && user_ok(a, 4, 1)) { *(u32 *)a = 0; reveiller((void *)vm_phys(cur->pml4, a, 0)); }
         moi->etat = F_LIBRE;
         sched();
@@ -68,6 +86,10 @@ long fil_appel(long n, u64 a, u64 b, u64 d)
         moi->fsbase = a; msr_fs(a);
         return 0;
     case SYS_gettid: return moi->tid;
+    case SYS_set_robust_list:
+        if (a >= USER_TOP) return -EINVAL;
+        moi->robuste = a;
+        return 0;
     case SYS_tkill: {
         struct fil *f = cherche(a);
         if (!f) return -ESRCH;

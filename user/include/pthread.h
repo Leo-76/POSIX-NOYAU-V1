@@ -4,8 +4,11 @@
 #include "libc.h"
 
 typedef struct { int detache, herite, politique; struct sched_param param; size_t pile_taille, garde; void *pile; int initialise; } pthread_attr_t;
-typedef struct { u32 mot; int type, pshared, protocole, plafond; int proprio; u32 compte; } pthread_mutex_t;
-typedef struct { int type, pshared, protocole, plafond, initialise; } pthread_mutexattr_t;
+typedef struct { u32 mot; int type, pshared, protocole, plafond; int proprio; u32 compte;
+    int robuste, incoherent; struct maillon_robuste maillon; } pthread_mutex_t;
+typedef struct { int type, pshared, protocole, plafond, initialise, robuste; } pthread_mutexattr_t;
+#define PTHREAD_MUTEX_STALLED 0
+#define PTHREAD_MUTEX_ROBUST 1
 typedef struct { u32 seq, attentes; int horloge, pshared; } pthread_cond_t;
 typedef struct { int horloge, pshared, initialise; } pthread_condattr_t;
 typedef struct { u32 mot, seq; int lecteurs, ecrivain, attente_e, pshared; } pthread_rwlock_t;
@@ -72,6 +75,8 @@ int pthread_mutexattr_setprotocol(pthread_mutexattr_t *, int), pthread_mutexattr
 int pthread_mutexattr_setprioceiling(pthread_mutexattr_t *, int), pthread_mutexattr_getprioceiling(const pthread_mutexattr_t *, int *);
 
 int pthread_cond_init(pthread_cond_t *, const pthread_condattr_t *), pthread_cond_destroy(pthread_cond_t *);
+int pthread_mutex_consistent(pthread_mutex_t *);
+int pthread_mutexattr_setrobust(pthread_mutexattr_t *, int), pthread_mutexattr_getrobust(const pthread_mutexattr_t *, int *);
 int pthread_cond_wait(pthread_cond_t *, pthread_mutex_t *), pthread_cond_timedwait(pthread_cond_t *, pthread_mutex_t *, const struct timespec *);
 int pthread_cond_signal(pthread_cond_t *), pthread_cond_broadcast(pthread_cond_t *);
 int pthread_condattr_init(pthread_condattr_t *), pthread_condattr_destroy(pthread_condattr_t *);

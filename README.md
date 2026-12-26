@@ -40,7 +40,7 @@ Aucun émulateur ni code de shell repris : `user/bin/sh.c` s'exécute directemen
 | Essai | Contenu | Résultat au 26/12/2026 |
 |---|---|---|
 | `essais` (dans le noyau) | 74 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 74/74 |
-| `tests/shell.py` | 292 essais du shell et des utilitaires, 12 de l'édition de ligne | 304/304 (`-kernel` et ISO) |
+| `tests/shell.py` | 293 essais du shell (dont le programme `essai_if`, 65 contrôles) et des utilitaires, 12 de l'édition de ligne | 305/305 (`-kernel` et ISO) |
 | `tests/essais.py` | les 74, plus 24 contrôles du terminal, des travaux et du shell | 98/98 (`-kernel` et ISO) |
 | `tests/systeme.py` | `fc`, `crontab` et exécution par `cron` | 19/19 (`-kernel` et ISO) |
 | `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
@@ -67,6 +67,10 @@ Testé sous QEMU en émulation sur macOS uniquement. **Ni matériel réel, ni Pa
   `access`, `link`, `symlink`, `readlink`, `lstat`, `lchown`, `unlink`, `rename`, `mkdir`, `rmdir`, lecture de répertoire, `chdir`, `getcwd`,
   droits, `chmod`, `fchmod`, propriétaires, `umask`, bit collant, `utime`, `dup`, `dup2`, `fcntl`.
 - **Liens symboliques** : au plus 8 par résolution (`ELOOP`), en mémoire comme sur `/disque`.
+- **Appels relatifs à un répertoire** : `openat`, `fstatat`, `mkdirat`, `mkfifoat`, `unlinkat`, `renameat`, `linkat`,
+  `symlinkat`, `readlinkat`, `fchmodat`, `fchownat`, `faccessat`, `utimensat`, `futimens`, `fchdir`, `fdopendir`.
+- **Bibliothèque** : `getline`, `fmemopen`, `open_memstream`, `scandir`, `psiginfo`, `locale_t` et fonctions `_l`.
+- **Mutex robustes** : `EOWNERDEAD` quand le propriétaire disparaît, entre fils comme entre processus.
 - **Messages traduits** : `libintl.h` et fichiers `.mo`, choisis d'après `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` et `LANG`.
 - **Disque** : pilote IDE (mode programmé, disque maître du premier canal) et système de fichiers maison
   monté sur `/disque`, écrit immédiatement. Un disque vierge (premier bloc nul) est formaté ; tout autre

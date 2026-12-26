@@ -106,6 +106,7 @@ static long execute(const char *chemin)
     }
     /* les mots NULL sont deja nuls : pages neuves */
     autres_fils_tues();
+    robuste_libere(moi);
     regions_libere(cur);
     moi->tid = cur->pid; moi->fsbase = 0; msr_fs(0);
     u64 *ancien = cur->pml4;

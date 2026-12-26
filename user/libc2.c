@@ -3,7 +3,10 @@
 #include <pthread.h>
 
 /* ---------- flux ---------- */
-struct FILE { int fd, mode, tampon, erreur, fin, retour, ouvert, ecriture; char *b; size_t taille, n, pos; char interne[BUFSIZ]; };
+struct FILE { int fd, mode, tampon, erreur, fin, retour, ouvert, ecriture; char *b; size_t taille, n, pos; char interne[BUFSIZ];
+    struct memoire *m; };
+/* flux en memoire (fd = -1) : fmemopen travaille dans un tampon fixe, open_memstream dans un tampon qui grandit */
+struct memoire { char *d; size_t cap, len, pos; char **rend; size_t *rend_taille; int grandit, ajout, a_liberer; };
 #define LIT 1
 #define ECRIT 2
 static struct FILE flux[FOPEN_MAX] = {
@@ -30,6 +33,61 @@ int ftrylockfile(FILE *f)
     return 0;
 }
 void __flux_apres_fork(void) { verrou_flux = 0; proprio = 0; profondeur = 0; }
+static ssize_t es_lit(FILE *f, void *d, size_t n)
+{
+    struct memoire *m = f->m;
+    if (!m) return read(f->fd, d, n);
+    size_t k = m->pos < m->len ? m->len - m->pos : 0;
+    if (k > n) k = n;
+    memcpy(d, m->d + m->pos, k); m->pos += k;
+    return (ssize_t)k;
+}
+static void mem_rend(struct memoire *m)
+{
+    if (m->rend) *m->rend = m->d, *m->rend_taille = m->pos < m->len ? m->pos : m->len;
+}
+static ssize_t es_ecrit(FILE *f, const void *s, size_t n)
+{
+    struct memoire *m = f->m;
+    if (!m) return write(f->fd, s, n);
+    if (m->ajout) m->pos = m->len;
+    if (m->grandit) {
+        if (m->pos + n + 1 > m->cap) {
+            size_t cap = (m->pos + n + 1) * 2;
+            char *d = realloc(m->d, cap);
+            if (!d) { errno = ENOMEM; return -1; }
+            memset(d + m->cap, 0, cap - m->cap);
+            m->d = d; m->cap = cap;
+        }
+    } else {
+        if (n > m->cap - m->pos) n = m->cap - m->pos;
+        if (!n) { errno = ENOSPC; return -1; }
+    }
+    memcpy(m->d + m->pos, s, n); m->pos += n;
+    if (m->pos > m->len) { m->len = m->pos; if (m->len < m->cap) m->d[m->len] = 0; }
+    mem_rend(m);
+    return (ssize_t)n;
+}
+static off_t es_deplace(FILE *f, off_t o, int w)
+{
+    struct memoire *m = f->m;
+    if (!m) return lseek(f->fd, o, w);
+    if (w != SEEK_SET && w != SEEK_CUR && w != SEEK_END) { errno = EINVAL; return -1; }
+    off_t p = o + (off_t)(w == SEEK_CUR ? m->pos : w == SEEK_END ? m->len : 0);
+    if (p < 0 || (!m->grandit && (size_t)p > m->cap)) { errno = EINVAL; return -1; }
+    m->pos = p;
+    mem_rend(m);
+    return p;
+}
+static int es_ferme(FILE *f)
+{
+    struct memoire *m = f->m;
+    if (!m) return close(f->fd);
+    mem_rend(m);
+    if (m->a_liberer) free(m->d);       /* le tampon d'open_memstream appartient a l'appelant */
+    free(m); f->m = NULL;
+    return 0;
+}
 static void prepare(FILE *f)
 {
     if (!f->b) f->b = f->interne, f->taille = BUFSIZ;
@@ -39,7 +97,7 @@ static int vide(FILE *f)
 {
     size_t fait = 0;
     while (f->ecriture && fait < f->n) {
-        ssize_t r = write(f->fd, f->b + fait, f->n - fait);
+        ssize_t r = es_ecrit(f, f->b + fait, f->n - fait);
         if (r <= 0) { f->erreur = 1; f->n = 0; return EOF; }
         fait += r;
     }
@@ -49,7 +107,7 @@ static int vide(FILE *f)
 /* rend au noyau ce qui a ete lu d'avance */
 static void abandonne_lecture(FILE *f)
 {
-    if (!f->ecriture && f->n > f->pos) { int e = errno; lseek(f->fd, -(long)(f->n - f->pos), SEEK_CUR); errno = e; }
+    if (!f->ecriture && f->n > f->pos) { int e = errno; es_deplace(f, -(long)(f->n - f->pos), SEEK_CUR); errno = e; }
     if (!f->ecriture) f->n = f->pos = 0;
     f->retour = EOF;
 }
@@ -88,7 +146,7 @@ static int octet(FILE *f)
     if (f->ecriture) { vide(f); f->ecriture = 0; f->n = f->pos = 0; }
     if (f->pos == f->n) {
         if (f == stdin && stdout->tampon == _IOLBF) vide(stdout);
-        ssize_t r = read(f->fd, f->b, f->tampon == _IONBF ? 1 : f->taille);
+        ssize_t r = es_lit(f, f->b, f->tampon == _IONBF ? 1 : f->taille);
         if (r <= 0) { if (r) f->erreur = 1; else f->fin = 1; return EOF; }
         f->n = r; f->pos = 0;
     }
@@ -152,7 +210,7 @@ FILE *fopen(const char *p, const char *m)
 int fclose(FILE *f)
 {
     int r = vide(f);
-    if (close(f->fd)) r = EOF;
+    if (es_ferme(f)) r = EOF;
     f->ouvert = 0;
     return r;
 }
@@ -167,7 +225,37 @@ FILE *freopen(const char *p, const char *m, FILE *f)
     f->fd = fd; f->mode = mode; f->tampon = -1; f->retour = EOF; f->ouvert = 1;
     return f;
 }
-int fileno(FILE *f) { return f->fd; }
+static FILE *flux_memoire(struct memoire *m, int mode)
+{
+    FILE *f = installe(-1, mode);
+    if (!f) { if (m->a_liberer) free(m->d); free(m); return NULL; }
+    f->m = m; f->tampon = _IOFBF;
+    return f;
+}
+FILE *fmemopen(void *restrict tampon, size_t n, const char *restrict mode)
+{
+    int d, md = lit_mode(mode, &d);
+    if (!md) return NULL;
+    struct memoire *m = calloc(1, sizeof *m);
+    if (!m) return NULL;
+    m->cap = n; m->d = tampon;
+    if (!tampon) { if (!(m->d = calloc(1, n + 1))) { free(m); errno = ENOMEM; return NULL; } m->a_liberer = 1; }
+    if (*mode == 'r') m->len = n;
+    else if (*mode == 'w') { if (n) m->d[0] = 0; }
+    else { m->ajout = 1; m->len = m->pos = strnlen(m->d, n); }
+    return flux_memoire(m, md);
+}
+FILE *open_memstream(char **rend, size_t *taille)
+{
+    if (!rend || !taille) { errno = EINVAL; return NULL; }
+    struct memoire *m = calloc(1, sizeof *m);
+    if (!m || !(m->d = calloc(1, 64))) { free(m); errno = ENOMEM; return NULL; }
+    m->cap = 64; m->grandit = 1; m->rend = rend; m->rend_taille = taille;
+    FILE *f = flux_memoire(m, ECRIT);
+    if (f) mem_rend(m); else free(m->d);
+    return f;
+}
+int fileno(FILE *f) { if (f->m) errno = EBADF; return f->fd; }
 int feof(FILE *f) { return f->fin; }
 int ferror(FILE *f) { return f->erreur; }
 void clearerr(FILE *f) { f->fin = f->erreur = 0; }
@@ -185,11 +273,11 @@ int fseek(FILE *f, long o, int w)
     if (!f->ecriture && w == SEEK_CUR && f->retour != EOF) o--;
     abandonne_lecture(f);
     f->ecriture = 0; f->n = f->pos = 0; f->fin = 0;
-    return lseek(f->fd, o, w) < 0 ? -1 : 0;
+    return es_deplace(f, o, w) < 0 ? -1 : 0;
 }
 long ftell(FILE *f)
 {
-    long p = lseek(f->fd, 0, SEEK_CUR);
+    long p = es_deplace(f, 0, SEEK_CUR);
     if (p < 0) return -1;
     return f->ecriture ? p + (long)f->n : p - (long)(f->n - f->pos) - (f->retour != EOF);
 }

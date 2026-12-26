@@ -9,7 +9,7 @@ def un(f):
     c=subprocess.run(['x86_64-elf-gcc',*CF,*inc,'-c',f,'-o',base+'.o'],capture_output=True,text=True,errors='replace',env={**os.environ,'LC_ALL':'C'})
     if c.returncode:
         m=re.search(r'(?:fatal )?error: (.*)',c.stderr); return nom,'compilation',m.group(1) if m else c.stderr[:100]
-    l=subprocess.run(['x86_64-elf-ld','-static','-s','--gc-sections','-z','max-page-size=0x1000','-T',R+'/user/user.ld','-o',base,R+'/build/u/crt0.o',base+'.o',R+'/build/u/libc.o',R+'/build/u/libc2.o',R+'/build/u/libc3.o',R+'/build/u/libc4.o',R+'/build/u/libc5.o',R+'/build/u/libc6.o',R+'/build/u/libc7.o',R+'/build/u/libc8.o',R+'/build/u/libc9.o',R+'/build/u/libc10.o',R+'/build/u/setjmp.o'],capture_output=True,text=True,env={**os.environ,'LC_ALL':'C'})
+    l=subprocess.run(['x86_64-elf-ld','-static','-s','--gc-sections','-z','max-page-size=0x1000','-T',R+'/user/user.ld','-o',base,R+'/build/u/crt0.o',base+'.o',R+'/build/u/libc.o',R+'/build/u/libc2.o',R+'/build/u/libc3.o',R+'/build/u/libc4.o',R+'/build/u/libc5.o',R+'/build/u/libc6.o',R+'/build/u/libc7.o',R+'/build/u/libc8.o',R+'/build/u/libc9.o',R+'/build/u/libc10.o',R+'/build/u/libc11.o',R+'/build/u/setjmp.o'],capture_output=True,text=True,env={**os.environ,'LC_ALL':'C'})
     os.remove(base+'.o')
     if l.returncode:
         s=re.findall(r"undefined reference to `(\w+)'",l.stderr); return nom,'liaison',' '.join(sorted(set(s))) or l.stderr[:100]

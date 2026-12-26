@@ -4,6 +4,7 @@
 static int chemin(u64 u, char *k)
 {
     int r = copyinstr(k, u, PATH_MAX);
+    if (cur->at_n < 2) cur->at_chemin[cur->at_n++] = k;     /* pour les appels *at : voir resout */
     return r < 0 ? r : 0;
 }
 #define CHEMIN(k, u) char k[PATH_MAX]; if ((r = chemin(u, k))) return r
@@ -73,11 +74,133 @@ static long liste_fichiers(u64 u, u64 max)
     return (long)n;
 }
 
+static long appel(struct cadre *c);
+/* point de depart d'un chemin relatif : le repertoire ouvert en dfd (NULL : repertoire courant) */
+static long depart_de(u64 dfd, u64 uchemin, struct inode **base)
+{
+    char premier;
+    *base = NULL;
+    if ((int)dfd == AT_FDCWD) return 0;
+    if (copyin(&premier, uchemin, 1)) return -EFAULT;
+    if (premier == '/' || !premier) return 0;
+    struct file *f = fd_get((int)dfd);
+    if (!f) return -EBADF;
+    if (!f->ip || !S_ISDIR(f->ip->mode)) return -ENOTDIR;
+    *base = f->ip;
+    return 0;
+}
+static long changes_de_temps(struct cadre *c)
+{
+    struct inode *ip; long r;
+    struct timespec t[2] = { { 0, UTIME_NOW }, { 0, UTIME_NOW } };
+    if (c->rdx && copyin(t, c->rdx, sizeof t)) return -EFAULT;
+    for (int k = 0; k < 2; k++)
+        if (t[k].tv_nsec != UTIME_NOW && t[k].tv_nsec != UTIME_OMIT && (t[k].tv_nsec < 0 || t[k].tv_nsec >= 1000000000)) return -EINVAL;
+    if (!c->rsi) {                          /* futimens : le fichier ouvert */
+        struct file *f = fd_get((int)c->rdi);
+        if (!f) return -EBADF;
+        if (!(ip = f->ip)) return -EINVAL;
+    } else {
+        CHEMIN(p, c->rsi);
+        if ((r = c->r10 & AT_SYMLINK_NOFOLLOW ? lnamei(p, &ip) : namei(p, &ip))) return r;
+    }
+    if (t[0].tv_nsec == UTIME_OMIT && t[1].tv_nsec == UTIME_OMIT) return 0;
+    if (t[0].tv_nsec == UTIME_NOW && t[1].tv_nsec == UTIME_NOW) { if (proprietaire(ip) && (r = permission(ip, W_OK))) return r; }
+    else if ((r = proprietaire(ip))) return r;
+    /* les dates des fichiers sont en secondes entieres */
+    if (t[0].tv_nsec != UTIME_OMIT) ip->atime = t[0].tv_nsec == UTIME_NOW ? maintenant() : t[0].tv_sec;
+    if (t[1].tv_nsec != UTIME_OMIT) ip->mtime = t[1].tv_nsec == UTIME_NOW ? maintenant() : t[1].tv_sec;
+    ip->ctime = maintenant();
+    disque_inode(ip);
+    return 0;
+}
+static long appel_at_corps(struct cadre *c)
+{
+    struct cadre d = *c; long r; struct inode *ip;
+    u64 a = c->rdi, b = c->rsi, e = c->rdx, f = c->r10, g = c->r8;
+    /* le chemin relatif au repertoire courant : l'appel ordinaire fait le reste */
+#define ORDINAIRE(numero, x, y, z) (d.rax = (numero), d.rdi = (x), d.rsi = (y), d.rdx = (z), appel(&d))
+#define DEPART(k, dfd, chem) do { if ((r = depart_de(dfd, chem, &cur->at_base[k]))) return r; } while (0)
+    switch (c->rax) {
+    case SYS_openat: DEPART(0, a, b); return ORDINAIRE(SYS_open, b, e, f);
+    case SYS_mkdirat: DEPART(0, a, b); return ORDINAIRE(SYS_mkdir, b, e, 0);
+    case SYS_mknodat: DEPART(0, a, b); return ORDINAIRE(SYS_mknod, b, e, f);
+    case SYS_fstatat:
+        if (f & ~(u64)AT_SYMLINK_NOFOLLOW) return -EINVAL;
+        DEPART(0, a, b); return ORDINAIRE(f ? SYS_lstat : SYS_stat, b, e, 0);
+    case SYS_unlinkat:
+        if (e & ~(u64)AT_REMOVEDIR) return -EINVAL;
+        DEPART(0, a, b); return ORDINAIRE(e ? SYS_rmdir : SYS_unlink, b, 0, 0);
+    case SYS_readlinkat: DEPART(0, a, b); return ORDINAIRE(SYS_readlink, b, e, f);
+    case SYS_symlinkat: {
+        DEPART(0, b, e);
+        CHEMIN(cible_, a);                  /* le contenu du lien n'est pas resolu : */
+        cur->at_n = 0;                      /* la premiere base vaut pour le chemin qui suit */
+        CHEMIN(p, e);
+        return fs_symlink(cible_, p);
+    }
+    case SYS_renameat: DEPART(0, a, b); DEPART(1, e, f); return ORDINAIRE(SYS_rename, b, f, 0);
+    case SYS_linkat: {
+        if (g & ~(u64)AT_SYMLINK_FOLLOW) return -EINVAL;
+        DEPART(0, a, b); DEPART(1, e, f);
+        CHEMIN(p, b); CHEMIN(q, f);
+        char suivi[PATH_MAX];
+        if (g && (r = fs_suit_final(p, suivi))) return r;
+        return fs_link(g ? suivi : p, q);
+    }
+    case SYS_fchownat:
+        if (g & ~(u64)AT_SYMLINK_NOFOLLOW) return -EINVAL;
+        DEPART(0, a, b); return ORDINAIRE(g ? SYS_lchown : SYS_chown, b, e, f);
+    case SYS_fchmodat: {
+        if (f & ~(u64)AT_SYMLINK_NOFOLLOW) return -EINVAL;
+        DEPART(0, a, b);
+        if (f) {
+            CHEMIN(p, b);
+            if ((r = lnamei(p, &ip))) return r;
+            if (S_ISLNK(ip->mode)) return -ENOTSUP;
+            cur->at_n = 0;
+        }
+        return ORDINAIRE(SYS_chmod, b, e, 0);
+    }
+    case SYS_faccessat:
+        if (f & ~(u64)AT_EACCESS) return -EINVAL;
+        DEPART(0, a, b);
+        if (!f) return ORDINAIRE(SYS_access, b, e, 0);
+        {
+            CHEMIN(p, b);
+            if (e & ~7ull) return -EINVAL;
+            if ((r = namei(p, &ip))) return r;
+            return e ? permission(ip, (int)e) : 0;
+        }
+    case SYS_utimensat: if (b) DEPART(0, a, b); return changes_de_temps(c);
+    }
+    return -ENOSYS;
+#undef ORDINAIRE
+#undef DEPART
+}
+static long appel_at(struct cadre *c)
+{
+    cur->at_base[0] = cur->at_base[1] = NULL; cur->at_chemin[0] = cur->at_chemin[1] = NULL; cur->at_n = 0;
+    long r = appel_at_corps(c);
+    cur->at_base[0] = cur->at_base[1] = NULL; cur->at_chemin[0] = cur->at_chemin[1] = NULL;
+    return r;
+}
+
 static long appel(struct cadre *c)
 {
     u64 a = c->rdi, b = c->rsi, d = c->rdx;
     struct inode *ip; struct file *f; long r;
     switch (c->rax) {
+    case SYS_openat: case SYS_mkdirat: case SYS_mknodat: case SYS_fchownat: case SYS_fstatat: case SYS_unlinkat: case SYS_renameat:
+    case SYS_linkat: case SYS_symlinkat: case SYS_readlinkat: case SYS_fchmodat: case SYS_faccessat: case SYS_utimensat:
+        return appel_at(c);
+    case SYS_fchdir: {
+        if (!(f = fd_get((int)a))) return -EBADF;
+        if (!(ip = f->ip) || !S_ISDIR(ip->mode)) return -ENOTDIR;
+        if ((r = permission(ip, X_OK))) return r;
+        iget(ip); iput(cur->cwd); cur->cwd = ip;
+        return 0;
+    }
     case SYS_read: return sys_read((int)a, b, d);
     case SYS_write: return sys_write((int)a, b, d);
     case SYS_open: { CHEMIN(p, a); return sys_open(p, (int)b, (u32)d); }
@@ -292,7 +415,7 @@ static long appel(struct cadre *c)
     case SYS_mprotect: return sys_mprotect(a, b, d);
     case SYS_msync: return sys_msync(a, b, d);
     case SYS_mlock: return sys_mlock(a, b);
-    case SYS_fil_cree: case SYS_fil_fin: case SYS_futex: case SYS_fil_tls: case SYS_tkill: case SYS_gettid: case SYS_fil_sched: case SYS_fil_temps:
+    case SYS_set_robust_list: case SYS_fil_cree: case SYS_fil_fin: case SYS_futex: case SYS_fil_tls: case SYS_tkill: case SYS_gettid: case SYS_fil_sched: case SYS_fil_temps:
         return fil_appel(c->rax, a, b, d);
     case SYS_sched_yield: case SYS_sigtimedwait: case SYS_sigqueue: case SYS_sigaltstack:
     case SYS_sched_setparam: case SYS_sched_getparam: case SYS_sched_setscheduler: case SYS_sched_getscheduler:

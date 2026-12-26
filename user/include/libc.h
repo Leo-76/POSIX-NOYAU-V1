@@ -99,4 +99,18 @@ enum { POSIX_FADV_NORMAL, POSIX_FADV_SEQUENTIAL, POSIX_FADV_RANDOM, POSIX_FADV_W
 enum { POSIX_MADV_NORMAL, POSIX_MADV_SEQUENTIAL, POSIX_MADV_RANDOM, POSIX_MADV_WILLNEED, POSIX_MADV_DONTNEED };
 int posix_fadvise(int, off_t, off_t, int), posix_fallocate(int, off_t, off_t);
 int posix_madvise(void *, size_t, int), posix_memalign(void **, size_t, size_t);
+
+/* appels relatifs a un repertoire ouvert */
+int openat(int, const char *, int, ...), mkdirat(int, const char *, mode_t), mknodat(int, const char *, mode_t, unsigned), mkfifoat(int, const char *, mode_t);
+int fstatat(int, const char *, struct stat *, int), unlinkat(int, const char *, int), renameat(int, const char *, int, const char *);
+int linkat(int, const char *, int, const char *, int), symlinkat(const char *, int, const char *);
+ssize_t readlinkat(int, const char *, char *, size_t);
+int fchownat(int, const char *, uid_t, gid_t, int), fchmodat(int, const char *, mode_t, int), faccessat(int, const char *, int, int);
+int utimensat(int, const char *, const struct timespec[2], int), futimens(int, const struct timespec[2]), fchdir(int);
+int dirfd(DIR *); DIR *fdopendir(int);
+int scandir(const char *, struct dirent ***, int (*)(const struct dirent *), int (*)(const struct dirent **, const struct dirent **));
+int alphasort(const struct dirent **, const struct dirent **);
+size_t strnlen(const char *, size_t); char *stpcpy(char *, const char *), *stpncpy(char *, const char *, size_t);
+void *memccpy(void *, const void *, int, size_t); int getsubopt(char **, char *const *, char **); char *mkdtemp(char *);
+char *strsignal(int); void psignal(int, const char *), psiginfo(const siginfo_t *, const char *);
 #endif

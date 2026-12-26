@@ -173,6 +173,7 @@ static int resout(const char *p, int mode, struct inode **res, char *nom)
     int lequel = 0, liens = 0;
     if (!*p) return -ENOENT;
     struct inode *ip = *p == '/' ? racine : cur ? cur->cwd : racine;
+    if (cur && *p != '/') for (int k = 0; k < 2; k++) if (cur->at_chemin[k] == p && cur->at_base[k]) ip = cur->at_base[k];
     int trop = 0, barre = p[strlen(p) - 1] == '/'; const char *suite;
     while ((suite = composant(p, nom, &trop))) {
         if (trop) return -ENAMETOOLONG;
@@ -245,6 +246,7 @@ int fs_suit_final(const char *p, char *res)
     u64 n = strlen(p);
     if (n >= PATH_MAX) return -ENAMETOOLONG;
     memcpy(res, p, n + 1);
+    if (cur) for (int k = 0; k < 2; k++) if (cur->at_chemin[k] == p) cur->at_chemin[k] = res;   /* meme point de depart */
     for (int k = 0; k <= SYMLOOP_MAX; k++) {
         struct inode *ip;
         if (lnamei(res, &ip) || !S_ISLNK(ip->mode)) return 0;
