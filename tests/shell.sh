@@ -119,6 +119,8 @@ v ls-r "$(ls -r a | tr '\n' ' ')" "x b "
 v ls-d "$(ls -d a)" a
 v ls-R "$(ls -R a | tr '\n' ' ')" "a: b x  a/b: y "
 printf 1234567 > a/g; v ls-S "$(ls -S a/g a/x | tr '\n' ' ')" "a/g a/x "
+v date-e "$(date +%e | tr -d ' ')" "$(date +%d | sed 's/^0//')"
+v ls-l-date "$(ls -l a/x | grep -c ' [A-Z][a-z][a-z] [ 123][0-9] [0-2][0-9]:[0-5][0-9] a/x$')" 1
 v ls-l-total "$(ls -l a | head -1 | cut -c1-5)" total
 mv a/x a/g p k; v mv-plusieurs "$(ls k | tr '\n' ' ')" "a b g p x "
 echo n | mv -i k/g k/p 2>/dev/null; v mv-i-non "$(cat k/g)" 1234567

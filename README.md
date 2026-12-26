@@ -42,7 +42,7 @@ Aucun émulateur ni code de shell repris : `user/bin/sh.c` s'exécute directemen
 | Essai | Contenu | Résultat au 25/12/2026 |
 |---|---|---|
 | `essais` (dans le noyau) | 72 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 72/72 |
-| `tests/shell.py` | 137 essais du shell et des utilitaires, 12 de l'édition de ligne | 149/149 (`-kernel`) |
+| `tests/shell.py` | 139 essais du shell et des utilitaires, 12 de l'édition de ligne | 151/151 (`-kernel`) |
 | `tests/essais.py` | les 73, plus 24 contrôles du terminal, des travaux et du shell | 97/97 (`-kernel` et ISO) |
 | `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
 | `tests/clavier.py` | démarrage de l'ISO et saisie au clavier AZERTY | 3/3 |

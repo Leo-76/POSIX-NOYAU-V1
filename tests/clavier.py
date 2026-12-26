@@ -55,7 +55,9 @@ def capture(nom):
 ok = []
 try:
     ok.append(("demarrage de l'ISO", attend(b"/# ")))
-    tape("uname\nls -l /\necho azerty ; ls /etc/m* | wc\n")
+    for commande in ("uname\n", "ls -l /\n", "echo azerty ; ls /etc/m* | wc\n"):
+        tape(commande)
+        time.sleep(2)          # ne pas taper pendant que la commande ecrit
     ok.append(("saisie AZERTY avec / - * | ;", attend(b"azerty\n1 1 10\n")))
     capture("osp-shell.png")
     tape("essais\n")

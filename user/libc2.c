@@ -451,6 +451,7 @@ size_t strftime(char *d, size_t cap, const char *f, const struct tm *t)
                         int k = t->tm_mday;
                         snprintf(b, sizeof b, k < 10 ? "%s %s  %d %02d:%02d:%02d %d" : "%s %s %d %02d:%02d:%02d %d", j, m, k, t->tm_hour, t->tm_min, t->tm_sec, t->tm_year + 1900); break; }
             case 'd': snprintf(b, sizeof b, "%02d", t->tm_mday); break;
+            case 'e': snprintf(b, sizeof b, "%2d", t->tm_mday); break;
             case 'H': snprintf(b, sizeof b, "%02d", t->tm_hour); break;
             case 'I': snprintf(b, sizeof b, "%02d", (t->tm_hour + 11) % 12 + 1); break;
             case 'j': snprintf(b, sizeof b, "%03d", t->tm_yday + 1); break;
