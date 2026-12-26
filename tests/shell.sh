@@ -130,5 +130,21 @@ echo n | rm -i k/x 2>/dev/null; v rm-i-non "$(cat k/x)" un
 rm -r . 2>/dev/null; v rm-point "$?" 1
 rm -rf a k z; v rm-rf "$(ls -A)" ""
 cd /tmp; rmdir f
+mkdir /tmp/g; cd /tmp/g
+v fold "$(echo abcdefgh | fold -w 3 | tr '\n' ' ')" "abc def gh "
+v fold-s "$(echo 'un deux trois' | fold -s -w 8 | tr '\n' '/')" "un deux /trois/"
+v fold-court "$(echo ab | fold)" ab
+v cal-titre "$(cal 12 2026 | head -1 | tr -d ' ')" December2026
+v cal-1er "$(cal 12 2026 | head -3 | tail -1 | tr -s ' ')" " 1 2 3 4 5"
+v cal-bissextile "$(cal 2 2028 | grep -c 29)" 1
+v cal-1752 "$(cal 9 1752 | head -3 | tail -1 | tr -s ' ')" " 1 2 14 15 16"
+v cal-an "$(cal 2026 | grep -c 'Su Mo')" 4
+cal 13 2026 2>/dev/null; v cal-erreur $? 2
+v logname "$(logname)" root
+v nohup "$(nohup echo bien)" bien
+nohup absent 2>/dev/null; v nohup-absent $? 127
+seq 30 > n; v more-tube "$(more n | wc -l | tr -d ' ')" 30
+stty -a </dev/null >s 2>/dev/null; v stty-pas-terminal $? 1
+cd /tmp; rm -r g
 rm -r /tmp/u /tmp/te /tmp/nc /tmp/fd
 echo "shell : $((n-e))/$n"
