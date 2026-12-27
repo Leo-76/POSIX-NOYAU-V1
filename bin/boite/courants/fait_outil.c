@@ -1,15 +1,15 @@
-#include "../outils2.h"
+#include "../textes.h"
 #include "../fichiers.h"
-#include "../outils3.h"
+#include "../terminal_divers.h"
 #include "../../printf.h"
 #include "../terminal.h"
-#include "../outils4.h"
+#include "../inspection.h"
 #include "../ed.h"
 #include "../pax.h"
 #include "../bc.h"
-#include "../outils5.h"
+#include "../archives.h"
 #include "../systeme.h"
-#include "../issue8.h"
+#include "../posix2024.h"
 static int fait_outil(const char *c, int ac, char **av)
 {
 #define EST_(x) (!strcmp(c, x))

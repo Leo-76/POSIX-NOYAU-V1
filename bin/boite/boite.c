@@ -11,7 +11,7 @@ static void droits(mode_t m, char *d)
     if (m & S_ISVTX) d[9] = 't';
     d[10] = 0;
 }
-#include "outils.h"
+#include "courants.h"
 int main(int ac, char **av)
 {
     const char *c = strrchr(av[0], '/'); c = c ? c + 1 : av[0];

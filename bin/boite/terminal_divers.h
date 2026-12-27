@@ -1,0 +1,6 @@
+#include "terminal_divers/fold.c"
+#include "terminal_divers/cal.c"
+#include "terminal_divers/logname.c"
+#include "terminal_divers/nohup.c"
+#include "terminal_divers/more.c"
+#include "terminal_divers/stty.c"

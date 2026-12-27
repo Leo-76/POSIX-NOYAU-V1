@@ -1,0 +1,17 @@
+/* Utilitaires POSIX courants (versions reduites aux options usuelles), inclus par boite.c */
+#include <regex.h>
+#include "courants/sort.c"
+#include "courants/uniq.c"
+#include "courants/cut.c"
+#include "courants/tr.c"
+#include "courants/tail.c"
+#include "courants/nl.c"
+#include "courants/grep.c"
+#include "courants/sed.c"
+#include "courants/expr.c"
+#include "courants/find.c"
+#include "courants/xargs.c"
+#include "courants/cmp.c"
+#include "courants/od.c"
+#include "courants/date.c"
+#include "courants/fait_outil.c"

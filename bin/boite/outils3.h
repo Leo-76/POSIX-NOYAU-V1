@@ -1,6 +1,0 @@
-#include "outils3/fold.c"
-#include "outils3/cal.c"
-#include "outils3/logname.c"
-#include "outils3/nohup.c"
-#include "outils3/more.c"
-#include "outils3/stty.c"

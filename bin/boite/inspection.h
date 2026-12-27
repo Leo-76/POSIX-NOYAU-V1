@@ -1,0 +1,20 @@
+/* file, pathchk, getconf, time, uuencode, uudecode, strings, tsort, expand, unexpand, asa, logger, locale, mesg, kill, pr */
+#include <syslog.h>
+#include <langinfo.h>
+#include <sys/resource.h>
+#include "inspection/file.c"
+#include "inspection/pathchk.c"
+#include "inspection/getconf.c"
+#include "inspection/time.c"
+#include "inspection/uuencode.c"
+#include "inspection/uudecode.c"
+#include "inspection/strings.c"
+#include "inspection/tsort.c"
+#include "inspection/expand.c"
+#include "inspection/asa.c"
+#include "inspection/logger.c"
+#include "inspection/locale.c"
+#include "inspection/mesg.c"
+#include "inspection/kill.c"
+#include "inspection/pr_pages.c"
+#include "inspection/pr.c"
