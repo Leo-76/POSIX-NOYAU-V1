@@ -1,0 +1,69 @@
+static Type *enumeration(void)
+{
+    char *nom = NULL;
+    if (mot->genre == T_IDENT) { nom = mot->t; avance(); }
+    if (!accepte("{")) { if (!nom) ERR_MOT(mot, "nom d'enumeration attendu"); return &t_int; }
+    long v = 0;
+    while (!accepte("}")) {
+        if (mot->genre != T_IDENT) ERR_MOT(mot, "nom d'enumerateur attendu");
+        char *n = mot->t;
+        avance();
+        if (accepte("=")) v = constante_entiere();
+        Var *e = declare(n, &t_int);
+        e->enum_ = 1; e->valeur = v++;
+        if (!est(mot, "}")) exige(",");
+    }
+    return &t_int;
+}
+enum { S_TYPEDEF = 1, S_STATIC = 2, S_EXTERN = 4 };
+static Type *specificateurs(int *stockage)
+{
+    Type *t = NULL;
+    int longs = 0, courts = 0, signe = 0, non_signe = 0, base = 0;   /* base : 1 void, 2 char, 3 int, 4 float, 5 double, 6 bool */
+    for (;;) {
+        if (accepte_attributs(NULL)) continue;
+        if (mot->genre != T_IDENT) break;
+        if (accepte("typedef")) { *stockage |= S_TYPEDEF; continue; }
+        if (accepte("static")) { *stockage |= S_STATIC; continue; }
+        if (accepte("extern")) { *stockage |= S_EXTERN; continue; }
+        if (accepte("const") || accepte("volatile") || accepte("restrict") || accepte("inline") || accepte("_Noreturn") || accepte("register") || accepte("auto")) continue;
+        if (accepte("_Alignas")) { exige("("); if (est_type(mot)) { int s = 0; char *n = NULL; declarateur(specificateurs(&s), &n); } else constante_entiere(); exige(")"); continue; }
+        if (est(mot, "_Thread_local") || est(mot, "_Atomic") || est(mot, "_Complex")) ERR_MOT(mot, "%s n'est pas compile par c17", mot->t);
+        if (accepte("void")) { base = 1; continue; }
+        if (accepte("char")) { base = 2; continue; }
+        if (accepte("int")) { base = 3; continue; }
+        if (accepte("float")) { base = 4; continue; }
+        if (accepte("double")) { base = 5; continue; }
+        if (accepte("_Bool")) { base = 6; continue; }
+        if (accepte("short")) { courts++; continue; }
+        if (accepte("long")) { longs++; continue; }
+        if (accepte("signed")) { signe = 1; continue; }
+        if (accepte("unsigned")) { non_signe = 1; continue; }
+        if (!base && !courts && !longs && !signe && !non_signe && !t) {
+            if (accepte("struct")) { t = structure(0); continue; }
+            if (accepte("union")) { t = structure(1); continue; }
+            if (accepte("enum")) { t = enumeration(); continue; }
+            if (accepte("__builtin_va_list")) {
+                static Type *va;
+                if (!va) {
+                    Type *s = zalloc(sizeof *s);
+                    s->k = K_STRUCT; s->taille = 24; s->align = 8; s->complet = 1;
+                    va = tableau(s, 1);
+                }
+                t = va; continue;
+            }
+            Var *v = cherche_var(mot->t);
+            if (v && v->typedef_) { t = v->type; avance(); continue; }
+        }
+        break;
+    }
+    if (t) return t;
+    if (base == 1) return &t_void;
+    if (base == 6) return &t_bool;
+    if (base == 4) return &t_float;
+    if (base == 5) return longs ? &t_ldouble : &t_double;
+    if (base == 2) return non_signe ? &t_uchar : &t_char;
+    if (courts) return non_signe ? &t_ushort : &t_short;
+    if (longs) return non_signe ? &t_ulong : &t_long;
+    return non_signe ? &t_uint : &t_int;        /* "int" implicite : signed, unsigned */
+}

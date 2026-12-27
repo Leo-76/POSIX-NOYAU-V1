@@ -1,0 +1,262 @@
+/* c17 : types, declarations, expressions et instructions */
+
+/* ---------- types ---------- */
+enum { K_VOID, K_BOOL, K_CHAR, K_SHORT, K_INT, K_LONG, K_FLOTTANT, K_PTR, K_TABLEAU, K_STRUCT, K_FONCTION };
+typedef struct membre Membre;
+typedef struct type {
+    int k, uns, taille, align;
+    struct type *base;              /* pointe, element ou resultat */
+    long n;                         /* nombre d'elements, -1 si inconnu */
+    Membre *membres;
+    int est_union, complet;
+    struct type **params; int nparams, variadique, ancien;
+    char **noms;                    /* noms des parametres */
+} Type;
+struct membre { char *nom; Type *type; int offset; Membre *s; };
+
+static Type t_void = { K_VOID, 0, 1, 1 }, t_bool = { K_BOOL, 1, 1, 1 }, t_char = { K_CHAR, 0, 1, 1 }, t_uchar = { K_CHAR, 1, 1, 1 },
+    t_short = { K_SHORT, 0, 2, 2 }, t_ushort = { K_SHORT, 1, 2, 2 }, t_int = { K_INT, 0, 4, 4 }, t_uint = { K_INT, 1, 4, 4 },
+    t_long = { K_LONG, 0, 8, 8 }, t_ulong = { K_LONG, 1, 8, 8 }, t_float = { K_FLOTTANT, 0, 4, 4 }, t_double = { K_FLOTTANT, 0, 8, 8 }, t_ldouble = { K_FLOTTANT, 0, 16, 16 };
+
+static Type *pointeur(Type *b) { Type *t = zalloc(sizeof *t); t->k = K_PTR; t->uns = 1; t->taille = t->align = 8; t->base = b; return t; }
+static Type *tableau(Type *b, long n)
+{
+    Type *t = zalloc(sizeof *t);
+    t->k = K_TABLEAU; t->base = b; t->n = n; t->align = b->align; t->taille = n < 0 ? 0 : (int)(b->taille * n);
+    return t;
+}
+static int entier(Type *t) { return t->k >= K_BOOL && t->k <= K_LONG; }
+static int scalaire(Type *t) { return entier(t) || t->k == K_PTR; }
+static int agregat(Type *t) { return t->k == K_STRUCT || t->k == K_TABLEAU; }
+
+/* ---------- symboles et portees ---------- */
+typedef struct var {
+    char *nom;
+    Type *type;
+    int local, offset;              /* place par rapport a rbp */
+    int sym;                        /* indice du symbole objet */
+    int enum_, typedef_;
+    long valeur;
+    struct var *s;
+} Var;
+typedef struct etiquette { char *nom; Type *type; struct etiquette *s; } Etiquette;
+typedef struct portee { Var *vars; Etiquette *tags; struct portee *s; } Portee;
+static Portee *portee;
+static void entre(void) { Portee *p = zalloc(sizeof *p); p->s = portee; portee = p; }
+static void sort(void) { portee = portee->s; }
+static Var *cherche_var(const char *n)
+{
+    for (Portee *p = portee; p; p = p->s) for (Var *v = p->vars; v; v = v->s) if (!strcmp(v->nom, n)) return v;
+    return NULL;
+}
+static Var *declare(const char *n, Type *t)
+{
+    Var *v = zalloc(sizeof *v);
+    v->nom = copie(n, strlen(n)); v->type = t; v->sym = -1;
+    v->s = portee->vars; portee->vars = v;
+    return v;
+}
+
+/* ---------- arbre ---------- */
+enum { N_NUM, N_VAR, N_AFFECTE, N_COMPOSE, N_POSTINC, N_ADRESSE, N_DEREF, N_MEMBRE, N_NON, N_COMPL, N_NEG,
+       N_ADD, N_SUB, N_MUL, N_DIV, N_MOD, N_ET, N_OU, N_XOR, N_DECG, N_DECD, N_EQ, N_NE, N_LT, N_LE,
+       N_ETLOG, N_OULOG, N_COND, N_VIRGULE, N_CONVERSION, N_APPEL, N_VA_DEBUT, N_VA_ARG, N_VA_COPIE, N_INIT, N_LITTERAL,
+       /* instructions */
+       I_RIEN, I_EXPR, I_SI, I_POUR, I_FAIRE, I_SELON, I_CAS, I_SORTIR, I_CONTINUER, I_ALLER, I_MARQUE, I_BLOC, I_RETOUR };
+typedef struct noeud {
+    int genre, op;
+    Type *type;
+    struct noeud *g, *d, *c, *init, *pas, *suite, *args;
+    Var *var;
+    long val;
+    char *nom;
+    Membre *membre;
+    struct noeud *cas, *cas_suivant, *defaut;   /* switch */
+    int lbl_fin, lbl_cont, lbl;
+    Mot *mot;
+} Noeud;
+
+static Mot *mot;                    /* le mot courant */
+static void avance(void) { mot = mot->s ? mot->s : mot; }
+static int accepte(const char *s) { if (!est(mot, s)) return 0; avance(); return 1; }
+static void exige(const char *s) { if (!accepte(s)) ERR_MOT(mot, "« %s » attendu avant « %s »", s, mot->t); }
+static Noeud *noeud(int g) { Noeud *n = zalloc(sizeof *n); n->genre = g; n->mot = mot; return n; }
+static Noeud *binaire(int g, Noeud *a, Noeud *b, Type *t) { Noeud *n = noeud(g); n->g = a; n->d = b; n->type = t; return n; }
+static Noeud *constante(long v, Type *t) { Noeud *n = noeud(N_NUM); n->val = v; n->type = t; return n; }
+
+static Noeud *expression(void), *affectation(void), *conditionnelle(void), *conversion_exp(void), *unaire(void);
+static long constante_entiere(void);
+static Type *specificateurs(int *stockage);
+static Type *declarateur(Type *base, char **nom);
+static int est_type(Mot *m);
+static Var *chaine_anonyme(const char *octets, int n);
+static Noeud *litteral_compose(Type *t);
+
+/* ---------- conversions de types ---------- */
+static Type *promu(Type *t) { return entier(t) && t->taille < 4 ? &t_int : t; }
+static Type *commun(Type *a, Type *b, Mot *m)
+{
+    if (a->k == K_FLOTTANT || b->k == K_FLOTTANT) ERR_MOT(m, "les nombres a virgule ne sont pas compiles par c17");
+    a = promu(a); b = promu(b);
+    if (a->taille != b->taille) return a->taille > b->taille ? a : b;
+    return a->uns ? a : b;
+}
+static Noeud *converti(Noeud *n, Type *t) { Noeud *c = noeud(N_CONVERSION); c->mot = n->mot; c->g = n; c->type = t; return c; }
+/* un tableau ou une fonction employes comme valeur deviennent des pointeurs */
+static Noeud *valeur(Noeud *n)
+{
+    if (n->type->k == K_TABLEAU) { Noeud *a = noeud(N_ADRESSE); a->g = n; a->type = pointeur(n->type->base); return a; }
+    if (n->type->k == K_FONCTION) { Noeud *a = noeud(N_ADRESSE); a->g = n; a->type = pointeur(n->type); return a; }
+    return n;
+}
+static void exige_scalaire(Noeud *n)
+{
+    if (n->type->k == K_FLOTTANT) ERR_MOT(n->mot, "les nombres a virgule ne sont pas compiles par c17");
+    if (!scalaire(n->type)) ERR_MOT(n->mot, "valeur scalaire attendue");
+}
+static void modifiable(Noeud *n)
+{
+    if (!(n->genre == N_VAR || n->genre == N_LITTERAL || n->genre == N_DEREF || n->genre == N_MEMBRE) || n->type->k == K_TABLEAU || n->type->k == K_FONCTION)
+        ERR_MOT(n->mot, "on ne peut pas affecter cette expression");
+}
+static Noeud *addition(Noeud *a, Noeud *b, int moins, Mot *m)
+{
+    a = valeur(a); b = valeur(b);
+    exige_scalaire(a); exige_scalaire(b);
+    if (a->type->k == K_PTR && b->type->k == K_PTR) {
+        if (!moins) ERR_MOT(m, "addition de deux pointeurs");
+        Noeud *d = binaire(N_SUB, a, b, &t_long);
+        return binaire(N_DIV, d, constante(a->type->base->taille, &t_long), &t_long);
+    }
+    if (b->type->k == K_PTR) { if (moins) ERR_MOT(m, "soustraction d'un pointeur a un entier"); Noeud *x = a; a = b; b = x; }
+    if (a->type->k == K_PTR) {
+        Noeud *k = binaire(N_MUL, converti(b, &t_long), constante(a->type->base->taille, &t_long), &t_long);
+        return binaire(moins ? N_SUB : N_ADD, a, k, a->type);
+    }
+    Type *t = commun(a->type, b->type, m);
+    return binaire(moins ? N_SUB : N_ADD, converti(a, t), converti(b, t), t);
+}
+static Noeud *arithmetique(int g, Noeud *a, Noeud *b, Mot *m)
+{
+    a = valeur(a); b = valeur(b);
+    exige_scalaire(a); exige_scalaire(b);
+    if (g == N_DECG || g == N_DECD) { Type *t = promu(a->type); return binaire(g, converti(a, t), b, t); }
+    Type *t = commun(a->type, b->type, m);
+    return binaire(g, converti(a, t), converti(b, t), t);
+}
+static Noeud *comparaison(int g, Noeud *a, Noeud *b, Mot *m)
+{
+    a = valeur(a); b = valeur(b);
+    exige_scalaire(a); exige_scalaire(b);
+    Type *t = a->type->k == K_PTR ? a->type : b->type->k == K_PTR ? b->type : commun(a->type, b->type, m);
+    Noeud *n = binaire(g, converti(a, t), converti(b, t), &t_int);
+    n->op = t->uns;
+    return n;
+}
+static Noeud *affecte(Noeud *a, Noeud *b, Mot *m)
+{
+    modifiable(a);
+    b = valeur(b);
+    if (a->type->k == K_STRUCT) {
+        if (b->type != a->type) ERR_MOT(m, "structures de types differents");
+    } else {
+        exige_scalaire(a); exige_scalaire(b);
+        b = converti(b, a->type);
+    }
+    return binaire(N_AFFECTE, a, b, a->type);
+}
+
+/* ---------- declarations ---------- */
+static const char *message_constante = "expression non constante";
+static int accepte_attributs(int *alignement)
+{
+    int vu = 0;
+    while (est(mot, "__attribute__") || est(mot, "__asm__") || est(mot, "__extension__") || est(mot, "__restrict") || est(mot, "__inline__")) {
+        int attribut = est(mot, "__attribute__") || est(mot, "__asm__");
+        avance(); vu = 1;
+        if (attribut && est(mot, "(")) {
+            int p = 0;
+            do {
+                if (est(mot, "(")) p++;
+                else if (est(mot, ")")) p--;
+                else if (alignement && est(mot, "aligned") && est(mot->s, "(") && mot->s->s->genre == T_NOMBRE) *alignement = atoi(mot->s->s->t);
+                avance();
+            } while (p && mot->genre != T_FIN);
+        }
+    }
+    return vu;
+}
+static int est_type(Mot *m)
+{
+    static const char *mots[] = { "void", "char", "short", "int", "long", "signed", "unsigned", "float", "double", "_Bool", "struct", "union", "enum",
+        "const", "volatile", "restrict", "static", "extern", "typedef", "auto", "register", "inline", "_Noreturn", "_Alignas", "_Static_assert",
+        "__builtin_va_list", "__attribute__", "__extension__", "__inline__", "_Complex", "_Atomic", "_Thread_local" };
+    if (m->genre != T_IDENT) return 0;
+    for (unsigned i = 0; i < sizeof mots / sizeof *mots; i++) if (!strcmp(m->t, mots[i])) return 1;
+    Var *v = cherche_var(m->t);
+    return v && v->typedef_;
+}
+static Type *cherche_tag(const char *n, int ici)
+{
+    for (Portee *p = portee; p; p = ici ? NULL : p->s) for (Etiquette *e = p->tags; e; e = e->s) if (!strcmp(e->nom, n)) return e->type;
+    return NULL;
+}
+static void pose_tag(const char *n, Type *t) { Etiquette *e = zalloc(sizeof *e); e->nom = copie(n, strlen(n)); e->type = t; e->s = portee->tags; portee->tags = e; }
+
+static Type *structure(int est_union)
+{
+    accepte_attributs(NULL);
+    char *nom = NULL;
+    if (mot->genre == T_IDENT) { nom = mot->t; avance(); }
+    if (!est(mot, "{")) {
+        if (!nom) ERR_MOT(mot, "nom de structure attendu");
+        Type *t = cherche_tag(nom, est(mot, ";"));
+        if (!t) { t = zalloc(sizeof *t); t->k = K_STRUCT; t->est_union = est_union; t->align = 1; pose_tag(nom, t); }
+        return t;
+    }
+    avance();
+    Type *t = nom ? cherche_tag(nom, 1) : NULL;
+    if (!t || t->complet) {
+        t = zalloc(sizeof *t); t->k = K_STRUCT; t->est_union = est_union; t->align = 1;
+        if (nom) pose_tag(nom, t);
+    }
+    Membre tete = { 0 }, *f = &tete;
+    int pos = 0, max = 0, al = 1;
+    while (!accepte("}")) {
+        if (accepte("_Static_assert")) { exige("("); if (!constante_entiere()) ERR_MOT(mot, "assertion fausse"); if (accepte(",")) avance(); exige(")"); exige(";"); continue; }
+        int stockage = 0;
+        Type *base = specificateurs(&stockage);
+        int premier = 1;
+        while (!accepte(";")) {
+            if (!premier) exige(",");
+            premier = 0;
+            char *n = NULL;
+            Type *mt = est(mot, ":") ? base : declarateur(base, &n);
+            if (est(mot, ":")) ERR_MOT(mot, "les champs de bits ne sont pas compiles par c17");
+            int force = 0;
+            accepte_attributs(&force);
+            if (mt->k == K_STRUCT && !mt->complet) ERR_MOT(mot, "membre de type incomplet");
+            Membre *m = zalloc(sizeof *m);
+            m->nom = n; m->type = mt;
+            int a = force > mt->align ? force : mt->align;
+            if (a > al) al = a;
+            if (!est_union) { pos = (pos + a - 1) / a * a; m->offset = pos; pos += mt->taille; if (pos > max) max = pos; }
+            else if (mt->taille > max) max = mt->taille;
+            f = f->s = m;
+        }
+        if (premier) {                                  /* struct ou union sans nom, comme membre */
+            if (base->k != K_STRUCT) continue;
+            Membre *m = zalloc(sizeof *m);
+            m->type = base;
+            if (base->align > al) al = base->align;
+            if (!est_union) { pos = (pos + base->align - 1) / base->align * base->align; m->offset = pos; pos += base->taille; if (pos > max) max = pos; }
+            else if (base->taille > max) max = base->taille;
+            f = f->s = m;
+        }
+    }
+    int force = 0;
+    accepte_attributs(&force);
+    if (force > al) al = force;
+    t->membres = tete.s; t->align = al; t->taille = (max + al - 1) / al * al; t->complet = 1;
+    return t;
+}
