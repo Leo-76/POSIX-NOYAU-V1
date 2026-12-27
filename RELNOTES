@@ -1,0 +1,9 @@
+Ce qui a change (decembre 2026)
+
+- Sources rangees par dossiers, un Makefile par commande et par bibliotheque, regles dans share/mk.
+- Bibliotheque, noyau, boite, sh, vi et c17 decoupes en petits fichiers.
+- IPC System V, pseudo-terminaux, identites, waitid, ppoll, fexecve, getentropy.
+- crypto/ (pedagogique, non audite), chiffre, sha256sum, sha512sum.
+- Comptes locaux : /etc/shadow, passwd, su, login. paquet et trace.
+- Alea de repli sans RDRAND, plus faible qu'un generateur materiel.
+- wc affiche les noms de fichiers et le total.

@@ -1,0 +1,8 @@
+A savoir en mettant a jour une copie existante
+
+- Apres le rangement des sources : faire `make clean` puis `make`.
+- `su` n'est plus une commande de boite mais un programme (usr.bin/su). `su 1000` marche toujours.
+- Les comptes root et invite sont livres verrouilles : `passwd` pose un mot de passe.
+- `passwd` et `chiffre -c` peuvent refuser juste apres le demarrage sur un processeur sans RDRAND :
+  taper quelques lignes puis recommencer.
+- `wc fichier` ecrit maintenant le nom apres les nombres.

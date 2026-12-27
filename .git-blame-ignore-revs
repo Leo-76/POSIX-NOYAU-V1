@@ -1,0 +1,7 @@
+# commits de deplacement et de decoupage : git config blame.ignoreRevsFile .git-blame-ignore-revs
+# rangement des sources
+c30648351d24d2ad5f2611459bd02ca2ddf4dae0
+# decoupage de la bibliotheque, du noyau et de boite
+e6c9a41e7bb9a3c13d8053076a3a85ea312cf31e
+# decoupage de sh, vi, c17 et boite
+b8f8f132d10017809bed5d18f5b5854f131470bf
