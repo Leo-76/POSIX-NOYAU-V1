@@ -13,7 +13,7 @@ int main(int ac, char **av)
     char nom[64]; snprintf(nom, sizeof nom, "%s", p->pw_name);
     if (moi && p->pw_uid != moi) return echec("seul root change le mot de passe d'un autre");
     unsigned char essai[1];
-    if (getentropy(essai, 1)) return echec("aucune source d'alea sure sur ce processeur, rien n'est change");
+    if (getentropy(essai, 1)) return echec("pas encore assez d'alea (tapez quelques lignes), rien n'est change");
     char ancien[256], un[256], deux[256], e[AUTH_EMPREINTE];
     if (moi) {
         if (lit_secret("Ancien mot de passe : ", ancien, sizeof ancien) || shadow_lit(nom, e) || verifie_mdp(ancien, e)) {
@@ -25,7 +25,7 @@ int main(int ac, char **av)
     if (lit_secret("Nouveau mot de passe : ", un, sizeof un) || lit_secret("Encore : ", deux, sizeof deux)) return echec("rien lu");
     if (strcmp(un, deux)) return echec("les deux saisies different");
     if (strlen(un) < 6) return echec("au moins 6 caracteres");
-    if (nouvelle_empreinte(un, e)) return echec("aucune source d'alea sure");
+    if (nouvelle_empreinte(un, e)) return echec("pas assez d'alea");
     efface_secret(un, sizeof un); efface_secret(deux, sizeof deux);
     return shadow_ecrit(nom, e) ? echec("ecriture de /etc/shadow impossible") : 0;
 }

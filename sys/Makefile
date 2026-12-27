@@ -12,7 +12,7 @@ SOURCES_DEVT = $(wildcard $(TOP)/tests/devt/*)
 ARCHIVES = $(B)/libl.a $(B)/liby.a
 ETC = $(addprefix $(TOP)/etc/,passwd group hosts networks protocols services motd aide shadow)
 # l'ordre des objets est celui de l'edition des liens
-KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o ipc.o trace.o fil.o sock.o ata.o disque.o etc.o binaires.o)
+KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o ipc.o trace.o entropie.o sha256.o fil.o sock.o ata.o disque.o etc.o binaires.o)
 
 vpath %.c kern vm fs net dev
 vpath %.S amd64
@@ -22,6 +22,9 @@ all: $(B)/noyau.elf
 
 $(B)/k/%.o: %.c sys/k.h $(TOP)/include/abi.h dev/claviers.h $(wildcard */*/*.c) | $(B)/k
 	$(CC) $(KFLAGS) -c $< -o $@
+# SHA-256 de crypto/, compile comme le noyau
+$(B)/k/sha256.o: $(TOP)/crypto/libcrypto/sha256.c $(TOP)/include/crypto.h | $(B)/k
+	$(CC) $(KFLAGS) -I$(TOP)/include -c $< -o $@
 $(B)/k/%.o: %.S | $(B)/k
 	$(CC) -c $< -o $@
 $(B)/k/etc.o: $(ETC) $(TOP)/tools/incorpore_etc.sh | $(B)/k

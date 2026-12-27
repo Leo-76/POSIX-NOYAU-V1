@@ -201,6 +201,13 @@ long tty_ioctl(u32 rdev, int, u64); void console_putc(char); void clavier_irq(vo
 int pty_ouvre_maitre(struct file *); int tty_ouvre(struct file *, int drapeaux); void tty_ferme(struct file *);
 void tty_fin_session(int sid); void tty_minuteur(void);
 
+/* entropie.c : alea de repli, sans RDRAND */
+#define ENTROPIE_SERIE 1
+#define ENTROPIE_CLAVIER 2
+#define ENTROPIE_DISQUE 3
+void entropie_evenement(int source, u8 donnee);
+long entropie_lit(void *, u64);
+
 /* exec.c */
 long sys_execve(const char *, u64 argv, u64 envp);
 long exec_noyau(const char *, char *const argv[], char *const envp[]);

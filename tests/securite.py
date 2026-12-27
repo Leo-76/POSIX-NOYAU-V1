@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Ce qui demande une source d'alea (-cpu max) : passwd, su, login et chiffre, dans le noyau sous QEMU."""
+"""passwd, su, login et chiffre dans le noyau sous QEMU : sur le processeur par defaut, sans RDRAND (alea de
+repli), ou avec --max (-cpu max, RDRAND)."""
 import os, select, subprocess, sys, time
 racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+maxi = "--max" in sys.argv
+if maxi:
+    sys.argv.remove("--max")
 cible = ["-cdrom", sys.argv[2], "-boot", "d"] if sys.argv[1:2] == ["--iso"] else ["-kernel", os.path.join(racine, "build/noyau.elf")]
-q = subprocess.Popen(["qemu-system-x86_64", "-cpu", "max", *cible, "-nographic", "-no-reboot", "-m", "128"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+q = subprocess.Popen(["qemu-system-x86_64", *(["-cpu", "max"] if maxi else []), *cible, "-nographic", "-no-reboot", "-m", "128"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 j = b""
 
 
@@ -32,7 +36,12 @@ def essai(nom, envoi, motif, delai=30):
 
 
 lit(30, b"OSP:/# ")
-res = [
+res = [] if maxi else [
+    essai("au demarrage, pas assez d'alea : passwd refuse", b"passwd\n", b"pas encore assez d'alea"),
+    essai("... rien n'est change", b"grep -c '^root:\\*' /etc/shadow\n", b"\n1"),
+    essai("quelques lignes tapees", b"echo une ligne pour faire du bruit ; echo et une autre encore ; echo fin-$((1+1))\n", b"\nfin-2"),
+]
+res += [
     essai("passwd root", b"passwd\n", b"Nouveau mot de passe : "),
     essai("... saisie", b"racine-1\n", b"Encore : "),
     essai("... enregistre", b"racine-1\n", b"OSP:/# "),

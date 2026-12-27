@@ -69,8 +69,8 @@ static void identites(void)
 
     unsigned char x[64] = { 0 }, y[64] = { 0 };
     V(getentropy(x, 257) == -1 && errno == EINVAL);
-    if (getentropy(x, sizeof x)) { V(errno == ENOSYS); printf("getentropy : pas de source d'alea sur ce processeur\n"); }
-    else { V(!getentropy(y, sizeof y) && memcmp(x, y, sizeof x)); printf("getentropy : RDRAND\n"); }
+    if (getentropy(x, sizeof x)) { V(errno == EAGAIN); printf("getentropy : pas encore assez d'evenements\n"); }
+    else { V(!getentropy(y, sizeof y) && memcmp(x, y, sizeof x)); printf("getentropy : disponible\n"); }
 }
 
 static void attente(void)

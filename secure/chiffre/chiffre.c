@@ -72,7 +72,7 @@ int main(int ac, char **av)
     if (mode == 'c') {
         memcpy(h, "CHF1", 4);
         for (int k = 0; k < 4; k++) h[4 + k] = tours >> (8 * k);
-        if (getentropy(h + 8, 28)) return echec("alea", "aucune source sure sur ce processeur, rien n'est chiffre");
+        if (getentropy(h + 8, 28)) return echec("alea", "pas encore assez d'evenements (tapez quelques lignes), rien n'est chiffre");
     } else {
         if (n < ENTETE + 16 || memcmp(d, "CHF1", 4)) return echec(av[i], "ce n'est pas un fichier chiffre");
         memcpy(h, d, ENTETE);

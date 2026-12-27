@@ -36,7 +36,7 @@ static long change_proprietaire(struct inode *ip, u32 uid, u32 gid)
     disque_inode(ip);
     return 0;
 }
-/* seule source d'alea : l'instruction RDRAND du processeur, quand il l'a */
+/* alea : l'instruction RDRAND du processeur ; sinon le repli, plus faible (sys/kern/entropie.c) */
 static long alea(u64 u, u64 n)
 {
     static int present = -1;
@@ -46,7 +46,13 @@ static long alea(u64 u, u64 n)
         present = c >> 30 & 1;
     }
     if (n > 256) return -EINVAL;
-    if (!present) return -ENOSYS;
+    if (!present) {
+        u8 t[256];
+        long r = entropie_lit(t, n);
+        if (!r && copyout(u, t, n)) r = -EFAULT;
+        memset(t, 0, sizeof t);
+        return r;
+    }
     for (u64 fait = 0; fait < n; fait += 8) {
         u64 v; u8 bon = 0;
         for (int i = 0; i < 10 && !bon; i++) __asm__ volatile("rdrand %0; setc %1" : "=r"(v), "=qm"(bon) :: "cc");

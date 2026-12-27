@@ -365,15 +365,17 @@ v sha256sum-entree "$(printf abc | sha256sum | cut -c1-16)" ba7816bf8f01cfea
 v sha512sum "$(sha512sum /tmp/abc | cut -c1-32)" ddaf35a193617abacc417349ae204131
 sha256sum /tmp/abc > /tmp/somme; v sha-verifie "$(sha256sum -c /tmp/somme)" "/tmp/abc: OK"
 echo x >> /tmp/abc; sha256sum -c /tmp/somme >/dev/null; v sha-modifie $? 1
-echo phrase > /tmp/p; chiffre -c -p /tmp/p /tmp/abc /tmp/chf 2>/dev/null; v chiffre-sans-alea "$?,$([ -e /tmp/chf ] && echo cree)" "1,"
-printf 'secret1\nsecret1\n' | passwd root 2>/dev/null; v passwd-sans-alea "$?,$(cat /etc/shadow)" "1,root:*
+echo phrase > /tmp/p; chiffre -c -p /tmp/p /tmp/abc /tmp/chf; v chiffre "$?" 0
+chiffre -d -p /tmp/p /tmp/chf /tmp/clair; v dechiffre "$?,$(cmp /tmp/clair /tmp/abc && echo pareil)" 0,pareil
+v shadow-livre "$(cat /etc/shadow)" "root:*
 invite:*"
 v shadow-droits "$(ls -l /etc/shadow | cut -c1-10)" "-rw-------"
 v shadow-ferme "$(echo 'cat /etc/shadow' | su 1000 2>/dev/null)" ""
 v su-verrouille "$(echo 'echo | su root' | su 1000 2>/dev/null; echo $?)" 1
 v su-root "$(su -c 'id -u' invite)" 1000
 echo | login invite 2>/dev/null; v login-verrouille $? 1
-rm /tmp/abc /tmp/somme /tmp/p
+printf 'secret1\nsecret1\n' | passwd root; v passwd "$?,$(grep -c '^root:\$p\$20000\$' /etc/shadow)" 0,1
+rm /tmp/abc /tmp/somme /tmp/p /tmp/chf /tmp/clair
 mkdir -p /tmp/q/usr/bin /tmp/r; echo bonjour > /tmp/q/usr/bin/salut
 paquet creer salut /tmp/q /tmp/s.pqt; v paquet-creer $? 0
 paquet -r /tmp/r installer /tmp/s.pqt; v paquet-installer "$?,$(cat /tmp/r/usr/bin/salut)" 0,bonjour

@@ -8,5 +8,6 @@ Construire : `make` a la racine, ou `make -C secure/chiffre`.
     chiffre -c secret.txt secret.chf
     chiffre -d secret.chf clair.txt
 
-Le sel et le nonce viennent de `getentropy`, qui exige l'instruction RDRAND : sans elle (processeur
-par defaut de QEMU) `chiffre -c` refuse. Essayer avec `-cpu max`.
+Le sel et le nonce viennent de `getentropy` : `RDRAND` quand le processeur l'a, sinon un repli noyau
+(`sys/kern/entropie.c`) qui refuse de servir avant d'avoir vu assez d'entrées. Ce repli est **plus faible
+qu'un générateur matériel et non audité**.

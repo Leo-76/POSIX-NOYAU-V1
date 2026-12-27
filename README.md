@@ -41,9 +41,9 @@ Aucun émulateur ni code de shell repris : `bin/sh/sh.c` s'exécute directement 
 | Essai | Contenu | Résultat au 26/12/2026 |
 |---|---|---|
 | `essais` (dans le noyau) | 74 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 74/74 |
-| `tests/shell.py` | 336 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 61 contrôles sur les nombres à virgule et l'horloge du processeur, et `essai_vi`, 146 contrôles sur `vi`, `ex`, terminfo et curses, et `essai_reseau`, 101 contrôles sur les prises, et `essai_base`, 41 contrôles sur `getopt`, `popen`, chaînes, nombres, dates et comptes, et `essai_c17`, 22 contrôles du compilateur, et `essai_devt`, 33 contrôles des outils de développement, et `essai_plus`, 33 contrôles, et `essai_noyau`, 83 contrôles du noyau, puis `ipcs` et `ipcrm`) et des utilitaires, 12 de l'édition de ligne | 348/348 (`-kernel` et ISO) |
+| `tests/shell.py` | 346 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 61 contrôles sur les nombres à virgule et l'horloge du processeur, et `essai_vi`, 146 contrôles sur `vi`, `ex`, terminfo et curses, et `essai_reseau`, 101 contrôles sur les prises, et `essai_base`, 41 contrôles sur `getopt`, `popen`, chaînes, nombres, dates et comptes, et `essai_c17`, 22 contrôles du compilateur, et `essai_devt`, 33 contrôles des outils de développement, et `essai_plus`, 33 contrôles, et `essai_noyau`, 83 contrôles du noyau, puis `ipcs` et `ipcrm`) et des utilitaires, 12 de l'édition de ligne | 358/358 (`-kernel` et ISO) |
 | `tests/essais.py` | les 74, plus 24 contrôles du terminal, des travaux et du shell | 98/98 (`-kernel` et ISO) |
-| `tests/securite.py` | `passwd`, `su`, `login` et `chiffre` avec une source d'aléa (`-cpu max`) | 25/25 (`-kernel` et ISO) |
+| `tests/securite.py` | `passwd`, `su`, `login` et `chiffre` sans `RDRAND` (aléa de repli) et avec (`--max`) | 28/28 et 25/25 (`-kernel` et ISO) |
 | `tests/systeme.py` | `fc`, `crontab` et exécution par `cron` | 19/19 (`-kernel` et ISO) |
 | `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
 | `tests/clavier.py` | démarrage de l'ISO et saisie au clavier AZERTY | 3/3 |
@@ -113,14 +113,19 @@ Testé sous QEMU en émulation sur macOS uniquement. **Ni matériel réel, ni Pa
   `/dev/pts/0` à `7`, avec la même discipline de ligne que la console, terminal de contrôle et raccrochage.
 - **Identités et processus** : `setreuid`, `setregid`, `setresuid`, `setresgid`, `getresuid`, `getresgid`,
   `fchown`, `waitid`, `ppoll`, `fexecve` (exécutables ELF ; un script rend `ENOEXEC`).
-- **Aléa** : `getentropy` s'appuie sur la seule instruction `RDRAND`. Sur un processeur qui ne l'a pas (dont
-  le processeur par défaut de QEMU ; essayer `-cpu max`), l'appel échoue avec `ENOSYS`.
+- **Aléa** : `getentropy` utilise l'instruction `RDRAND` quand le processeur l'a. Sinon (processeur par défaut
+  de QEMU), un repli mélange par SHA-256 les instants des entrées clavier et série et des opérations du disque
+  (TSC, horloge). Il refuse (`EAGAIN`) avant 64 événements d'entrée. **Il est plus faible qu'un générateur
+  matériel, n'estime pas l'entropie réelle et n'est pas audité** ; sous émulateur ou avec une entrée pilotée
+  par une machine, ses instants peuvent être prévisibles.
 - **Chiffrement** (pédagogique, **non audité**) : SHA-256, SHA-512, HMAC, PBKDF2, ChaCha20-Poly1305 dans
   `crypto/`, `sha256sum`, `sha512sum`, et `chiffre` (`secure/`) pour un fichier.
 - **Comptes** : mots de passe salés et dérivés dans `/etc/shadow` (lisible par root seul), `passwd`, `su`,
   `login`. Les comptes sont livrés verrouillés ; `passwd` et `chiffre -c` exigent `getentropy`. La console
   reste un shell root sans mot de passe.
 - **Paquets** : `paquet` (`packages/`), sans signature ni dépendances.
+- **Trace** : `trace commande` écrit les appels système de la commande et de ses fils ; une exécution set-uid
+  l'arrête.
 - **Utilisateur** : mini libc, init, shell écrit de zéro (tubes, redirections, structures, fonctions, `$(...)`,
   `jobs` `fg` `bg`), utilitaires réunis dans `boite`.
 
