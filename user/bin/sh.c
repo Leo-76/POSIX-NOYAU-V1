@@ -1692,7 +1692,7 @@ int main(int argc, char **argv)
     int i = 1;
     const char *commandes = NULL;
     for (; i < argc && argv[i][0] == '-' && argv[i][1]; i++) {
-        if (!strcmp(argv[i], "-c")) { if (++i < argc) commandes = argv[i++]; break; }
+        if (!strcmp(argv[i], "-c")) { if (++i < argc && !strcmp(argv[i], "--")) i++; if (i < argc) commandes = argv[i++]; break; }
         for (char *p = argv[i] + 1; *p; p++) { if (*p == 'e') opt_e = 1; else if (*p == 'x') opt_x = 1; else if (*p == 'u') opt_u = 1; else if (*p == 'C') opt_C = 1; else if (*p == 'n') opt_n = 1; else if (*p == 'f') opt_f = 1; }
     }
     if (commandes) {

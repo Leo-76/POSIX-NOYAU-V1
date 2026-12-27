@@ -291,6 +291,31 @@ static long appel(struct cadre *c)
         return r;
     }
     case SYS_pipe: return sys_pipe(a);
+    case SYS_pipe2: {
+        int fds[2];
+        if (b & ~(u64)(O_CLOEXEC | O_NONBLOCK)) return -EINVAL;
+        if ((r = sys_pipe(a))) return r;
+        if (copyin(fds, a, sizeof fds)) return -EFAULT;
+        for (int i = 0; i < 2; i++) {
+            if (b & O_CLOEXEC) cur->cloexec |= 1u << fds[i];
+            if (b & O_NONBLOCK) fd_get(fds[i])->flags |= O_NONBLOCK;
+        }
+        return 0;
+    }
+    case SYS_dup3:
+        if ((d & ~(u64)O_CLOEXEC) || a == b) return -EINVAL;
+        if ((r = sys_dup2((int)a, (int)b)) >= 0 && (d & O_CLOEXEC)) cur->cloexec |= 1u << r;
+        return r;
+    case SYS_truncate: {
+        CHEMIN(p, a);
+        if ((r = namei(p, &ip))) return r;
+        if (S_ISDIR(ip->mode)) return -EISDIR;
+        if (!S_ISREG(ip->mode) || (long)b < 0) return -EINVAL;
+        if ((r = permission(ip, W_OK))) return r;
+        if (b > TAILLE_MAX) return -EFBIG;
+        if (b > ip->size && b > cur->lim_fichier) { signal_envoie(cur, SIGXFSZ); return -EFBIG; }
+        inode_tronque(ip, b); return 0;
+    }
     case SYS_dup: return sys_dup((int)a);
     case SYS_dup2: return sys_dup2((int)a, (int)b);
     case SYS_fcntl: return sys_fcntl((int)a, (int)b, (long)d);

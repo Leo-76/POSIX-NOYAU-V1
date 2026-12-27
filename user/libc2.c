@@ -460,7 +460,6 @@ int ispunct(int c) { return isgraph(c) && !isalnum(c); }
 int isxdigit(int c) { return isdigit(c) || ((c | 32) >= 'a' && (c | 32) <= 'f'); }
 int tolower(int c) { return isupper(c) ? c + 32 : c; }
 int toupper(int c) { return islower(c) ? c - 32 : c; }
-unsigned long strtoul(const char *s, char **f, int b) { return (unsigned long)strtol(s, f, b); }
 long atol(const char *s) { return strtol(s, NULL, 10); }
 int abs(int v) { return v < 0 ? -v : v; }
 long labs(long v) { return v < 0 ? -v : v; }
@@ -630,6 +629,73 @@ size_t strftime(char *d, size_t cap, const char *f, const struct tm *t)
 }
 char *asctime(const struct tm *t) { static char b[32]; strftime(b, sizeof b - 1, "%c", t); strcat(b, "\n"); return b; }
 char *ctime(const time_t *t) { return asctime(localtime(t)); }
+struct tm *gmtime_r(const time_t *t, struct tm *r) { eclate(*t, r); return r; }
+struct tm *localtime_r(const time_t *t, struct tm *r) { tzset(); eclate(*t + decalage, r); return r; }
+char *asctime_r(const struct tm *t, char *b) { strftime(b, 25, "%c", t); strcat(b, "\n"); return b; }
+char *ctime_r(const time_t *t, char *b) { struct tm r; return asctime_r(localtime_r(t, &r), b); }
+/* lecture d'une date ; les noms en anglais, comme strftime (locale C) */
+static int nombre_borne(const char **s, int min, int max, int largeur, int *v)
+{
+    int n = 0, k = 0;
+    while (isspace(**s)) (*s)++;
+    while (k < largeur && isdigit(**s)) n = n * 10 + *(*s)++ - '0', k++;
+    if (!k || n < min || n > max) return 0;
+    *v = n;
+    return 1;
+}
+static int un_nom(const char **s, const char *const *noms, int nb, int *v)
+{
+    for (int i = 0; i < nb; i++) {
+        size_t l = strlen(noms[i]), k = 0;
+        while (k < l && tolower((unsigned char)(*s)[k]) == tolower((unsigned char)noms[i][k])) k++;
+        if (k == l) { *s += l; *v = i; return 1; }
+        if (k >= 3) { *s += 3; *v = i; return 1; }
+    }
+    return 0;
+}
+char *strptime(const char *s, const char *f, struct tm *t)
+{
+    int siecle = -1, an2 = -1, h12 = -1, pm = -1, v;
+    for (; *f; f++) {
+        if (isspace(*f)) { while (isspace(*s)) s++; continue; }
+        if (*f != '%') { if (*s++ != *f) return NULL; continue; }
+        f++;
+        if (*f == 'E' || *f == 'O') f++;
+        const char *compose = NULL;
+        switch (*f) {
+        case 'a': case 'A': if (!un_nom(&s, jours, 7, &t->tm_wday)) return NULL; break;
+        case 'b': case 'B': case 'h': if (!un_nom(&s, mois, 12, &t->tm_mon)) return NULL; break;
+        case 'd': case 'e': if (!nombre_borne(&s, 1, 31, 2, &t->tm_mday)) return NULL; break;
+        case 'H': if (!nombre_borne(&s, 0, 23, 2, &t->tm_hour)) return NULL; break;
+        case 'I': if (!nombre_borne(&s, 1, 12, 2, &h12)) return NULL; break;
+        case 'M': if (!nombre_borne(&s, 0, 59, 2, &t->tm_min)) return NULL; break;
+        case 'S': if (!nombre_borne(&s, 0, 60, 2, &t->tm_sec)) return NULL; break;
+        case 'm': if (!nombre_borne(&s, 1, 12, 2, &v)) return NULL; t->tm_mon = v - 1; break;
+        case 'j': if (!nombre_borne(&s, 1, 366, 3, &v)) return NULL; t->tm_yday = v - 1; break;
+        case 'y': if (!nombre_borne(&s, 0, 99, 2, &an2)) return NULL; break;
+        case 'C': if (!nombre_borne(&s, 0, 99, 2, &siecle)) return NULL; break;
+        case 'Y': if (!nombre_borne(&s, 0, 9999, 4, &v)) return NULL; t->tm_year = v - 1900; break;
+        case 'U': case 'W': if (!nombre_borne(&s, 0, 53, 2, &v)) return NULL; break;
+        case 'w': if (!nombre_borne(&s, 0, 6, 1, &t->tm_wday)) return NULL; break;
+        case 'p': { static const char *const ap[] = { "AM", "PM" }; while (isspace(*s)) s++; if (!un_nom(&s, ap, 2, &pm)) return NULL; break; }
+        case 'n': case 't': while (isspace(*s)) s++; break;
+        case '%': if (*s++ != '%') return NULL; break;
+        case 'D': case 'x': compose = "%m/%d/%y"; break;
+        case 'R': compose = "%H:%M"; break;
+        case 'T': case 'X': compose = "%H:%M:%S"; break;
+        case 'r': compose = "%I:%M:%S %p"; break;
+        case 'c': compose = "%a %b %d %H:%M:%S %Y"; break;
+        case 'F': compose = "%Y-%m-%d"; break;
+        default: return NULL;
+        }
+        if (compose && !(s = strptime(s, compose, t))) return NULL;
+    }
+    if (siecle >= 0) t->tm_year = siecle * 100 + (an2 >= 0 ? an2 : 0) - 1900;
+    else if (an2 >= 0) t->tm_year = an2 < 69 ? an2 + 100 : an2;
+    if (h12 >= 0) t->tm_hour = h12 % 12 + (pm == 1 ? 12 : 0);
+    else if (pm == 1 && t->tm_hour < 12) t->tm_hour += 12;
+    return (char *)s;
+}
 clock_t clock(void) { struct tms t; times(&t); return t.tms_utime + t.tms_stime; }
 
 /* ---------- comptes : /etc/passwd et /etc/group ---------- */
@@ -686,6 +752,57 @@ static struct group *cherche_gr(const char *nom, gid_t id)
     endgrent();
     return g;
 }
+/* les formes reentrantes : la ligne et les membres sont ranges dans le tampon de l'appelant */
+static int cherche_r(const char *chemin, const char *nom, unsigned id, int nchamps, char *tampon, size_t n, char **c)
+{
+    FILE *f = fopen(chemin, "r");
+    if (!f) return errno;
+    char l[512];
+    int e = -1;                                     /* -1 : absent */
+    while (fgets(l, sizeof l, f)) {
+        char copie[512];
+        strcpy(copie, l);
+        if (champs(copie, c, nchamps) != nchamps || (nom ? strcmp(c[0], nom) : (unsigned)atoi(c[2]) != id)) continue;
+        if (strlen(l) + 1 > n) e = ERANGE;
+        else { strcpy(tampon, l); champs(tampon, c, nchamps); e = 0; }
+        break;
+    }
+    fclose(f);
+    return e;
+}
+static int pw_r(const char *nom, uid_t u, struct passwd *p, char *t, size_t n, struct passwd **r)
+{
+    char *c[7];
+    int e = cherche_r("/etc/passwd", nom, u, 7, t, n, c);
+    *r = NULL;
+    if (e) return e < 0 ? 0 : e;
+    *p = (struct passwd){ c[0], c[1], atoi(c[2]), atoi(c[3]), c[4], c[5], c[6] };
+    *r = p;
+    return 0;
+}
+int getpwnam_r(const char *nom, struct passwd *p, char *t, size_t n, struct passwd **r) { return pw_r(nom, 0, p, t, n, r); }
+int getpwuid_r(uid_t u, struct passwd *p, char *t, size_t n, struct passwd **r) { return pw_r(NULL, u, p, t, n, r); }
+static int gr_r(const char *nom, gid_t id, struct group *g, char *t, size_t n, struct group **r)
+{
+    char *c[4];
+    int e = cherche_r("/etc/group", nom, id, 4, t, n, c);
+    *r = NULL;
+    if (e) return e < 0 ? 0 : e;
+    /* le tableau des membres se loge apres la ligne, aligne */
+    size_t pris = c[3] + strlen(c[3]) + 1 - t, debut = (pris + 7) & ~(size_t)7;
+    int nb = 0;
+    for (const char *m = c[3]; *m; m += strcspn(m, ","), m += *m == ',') nb++;
+    if (debut + (nb + 1) * sizeof(char *) > n) return ERANGE;
+    char **membres = (char **)(t + debut);
+    int k = 0;
+    for (char *m = c[3]; *m; ) { membres[k++] = m; m += strcspn(m, ","); if (*m) *m++ = 0; }
+    membres[k] = NULL;
+    *g = (struct group){ c[0], c[1], atoi(c[2]), membres };
+    *r = g;
+    return 0;
+}
+int getgrnam_r(const char *nom, struct group *g, char *t, size_t n, struct group **r) { return gr_r(nom, 0, g, t, n, r); }
+int getgrgid_r(gid_t id, struct group *g, char *t, size_t n, struct group **r) { return gr_r(NULL, id, g, t, n, r); }
 struct group *getgrnam(const char *n) { return cherche_gr(n, 0); }
 struct group *getgrgid(gid_t g) { return cherche_gr(NULL, g); }
 int getgroups(int n, gid_t *g) { return syscall(SYS_getgroups, n, (long)g, 0); }

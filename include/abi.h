@@ -312,7 +312,7 @@ struct fichinfo { int pid; u32 uid, dev; u64 ino; int genre; };
 struct procinfo { int pid, ppid, pgid, sid; u32 uid; int zombie; u64 temps; char nom[32]; };
 struct meminfo { u64 pages_libres, pages_totales, procs, inodes, fichiers; };
 /* ---------- prises (sockets) ---------- */
-enum { SYS_socket = 41, SYS_connect, SYS_accept, SYS_sendto, SYS_recvfrom, SYS_sendmsg, SYS_recvmsg, SYS_shutdown,
+enum { SYS_truncate = 76, SYS_dup3 = 292, SYS_pipe2 = 293, SYS_socket = 41, SYS_connect, SYS_accept, SYS_sendto, SYS_recvfrom, SYS_sendmsg, SYS_recvmsg, SYS_shutdown,
        SYS_bind, SYS_listen, SYS_getsockname, SYS_getpeername, SYS_socketpair, SYS_setsockopt, SYS_getsockopt, SYS_accept4 = 288 };
 typedef unsigned short sa_family_t;
 typedef unsigned socklen_t;

@@ -353,4 +353,5 @@ essai_if >/tmp/if.log 2>&1; v interfaces $? 0; cat /tmp/if.log; rm /tmp/if.log
 essai_fp >/tmp/fp.log 2>&1; v virgule $? 0; cat /tmp/fp.log; rm /tmp/fp.log
 essai_vi >/tmp/vi.log 2>&1; v editeur $? 0; cat /tmp/vi.log; rm /tmp/vi.log
 essai_reseau >/tmp/res.log 2>&1; v reseau $? 0; cat /tmp/res.log; rm /tmp/res.log
+essai_base >/tmp/base.log 2>&1; v courantes $? 0; cat /tmp/base.log; rm /tmp/base.log
 echo "shell : $((n-e))/$n"

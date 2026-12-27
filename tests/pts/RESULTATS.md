@@ -17,3 +17,4 @@
 | 13 nombres à virgule | 1657 | 1455 | 25 | 59 | 2 |
 | 14 vi, curses | 1657 | 1466 | 21 | 52 | 2 |
 | 15 réseau : AF_UNIX et boucle locale | 1657 | 1466 | 20 | 52 | 2 |
+| 16 fonctions courantes | 1657 | 1467 | 20 | 53 | 2 |

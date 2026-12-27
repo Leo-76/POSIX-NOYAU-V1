@@ -8,7 +8,7 @@ KFLAGS = $(COMMUN) -mgeneral-regs-only -mcmodel=kernel -fno-tree-loop-distribute
 UFLAGS = $(COMMUN) -mcmodel=small -ffunction-sections -fno-tree-loop-distribute-patterns -Iuser/include
 B = build
 ENTETES = $(wildcard user/include/*.h user/include/sys/*.h) include/abi.h
-PROGS = init sh boite essais newgrp planif essai_if essai_fp vi essai_vi essai_reseau
+PROGS = init sh boite essais newgrp planif essai_if essai_fp vi essai_vi essai_reseau essai_base
 KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o fil.o sock.o ata.o disque.o binaires.o)
 
 all: $(B)/noyau.elf
@@ -26,7 +26,7 @@ $(B)/u/crt0.o: user/crt0.S | $(B)/u
 	$(CC) -c $< -o $@
 $(B)/u/setjmp.o: user/setjmp.S | $(B)/u
 	$(CC) -c $< -o $@
-$(B)/bin/%: $(B)/u/crt0.o $(B)/u/bin/%.o $(B)/u/libc.o $(B)/u/libc2.o $(B)/u/libc3.o $(B)/u/libc4.o $(B)/u/libc5.o $(B)/u/libc6.o $(B)/u/libc7.o $(B)/u/libc8.o $(B)/u/libc9.o $(B)/u/libc10.o $(B)/u/libc11.o $(B)/u/libc12.o $(B)/u/libc13.o $(B)/u/libc14.o $(B)/u/libc15.o $(B)/u/libm.o $(B)/u/libm_env.o $(B)/u/libm_complexe.o $(B)/u/setjmp.o user/user.ld | $(B)/bin
+$(B)/bin/%: $(B)/u/crt0.o $(B)/u/bin/%.o $(B)/u/libc.o $(B)/u/libc2.o $(B)/u/libc3.o $(B)/u/libc4.o $(B)/u/libc5.o $(B)/u/libc6.o $(B)/u/libc7.o $(B)/u/libc8.o $(B)/u/libc9.o $(B)/u/libc10.o $(B)/u/libc11.o $(B)/u/libc12.o $(B)/u/libc13.o $(B)/u/libc14.o $(B)/u/libc15.o $(B)/u/libc16.o $(B)/u/libm.o $(B)/u/libm_env.o $(B)/u/libm_complexe.o $(B)/u/setjmp.o user/user.ld | $(B)/bin
 	$(LD) -static -s --gc-sections -z max-page-size=0x1000 -T user/user.ld -o $@ $(filter %.o,$^)
 
 # les programmes sont incorpores au noyau, qui les installe dans /bin au demarrage

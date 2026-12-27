@@ -110,4 +110,24 @@ void __garde_masque(sigjmp_buf, int); void siglongjmp(sigjmp_buf, int) __attribu
 #define sigsetjmp(e, s) (__garde_masque((e), (s)), setjmp((e)->j))
 
 #define assert(c) ((c) ? (void)0 : (dprintf(2, "%s:%d : assert(%s)\n", __FILE__, __LINE__, #c), abort()))
+/* options, popen, descripteurs */
+extern char *optarg;
+extern int optind, opterr, optopt;
+int getopt(int, char *const [], const char *);
+FILE *popen(const char *, const char *);
+int pclose(FILE *);
+int pipe2(int [2], int), dup3(int, int, int), truncate(const char *, off_t), gethostname(char *, size_t), getlogin_r(char *, size_t);
+/* chaines et nombres */
+char *strtok_r(char *, const char *, char **), *strptime(const char *, const char *, struct tm *);
+size_t strlcpy(char *, const char *, size_t), strlcat(char *, const char *, size_t);
+long long strtoll(const char *, char **, int), atoll(const char *), llabs(long long);
+unsigned long long strtoull(const char *, char **, int);
+typedef struct { long long quot, rem; } lldiv_t;
+lldiv_t lldiv(long long, long long);
+int asprintf(char **, const char *, ...), vasprintf(char **, const char *, __builtin_va_list);
+/* formes reentrantes */
+struct tm *gmtime_r(const time_t *, struct tm *), *localtime_r(const time_t *, struct tm *);
+char *asctime_r(const struct tm *, char *), *ctime_r(const time_t *, char *);
+int getpwnam_r(const char *, struct passwd *, char *, size_t, struct passwd **), getpwuid_r(uid_t, struct passwd *, char *, size_t, struct passwd **);
+int getgrnam_r(const char *, struct group *, char *, size_t, struct group **), getgrgid_r(gid_t, struct group *, char *, size_t, struct group **);
 #endif
