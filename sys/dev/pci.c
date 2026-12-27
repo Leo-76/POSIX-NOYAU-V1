@@ -31,7 +31,6 @@ void pci_active(const struct pci *p) { pci_ecrit(p, 4, (pci_lit(p, 4) & 0xFFFF) 
 volatile u8 *mmio(u64 physique, u64 taille)
 {
     static int suivante = FENETRE;
-    if (pages_totales() * PAGE >= (u64)FENETRE << 21) return NULL;    /* la RAM occupe la fenetre */
     u64 debut = physique & ~0x1FFFFFUL, n = (physique + taille - debut + 0x1FFFFF) >> 21;
     if (!physique || suivante + n > 512) return NULL;
     u8 *r = (u8 *)((u64)suivante << 21) + (physique - debut);

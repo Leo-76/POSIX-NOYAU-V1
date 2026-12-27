@@ -9,18 +9,17 @@ static int menu_demande(u32 magie, const u32 *mbi)
 
 void kmain(u32 magie, const u32 *mbi)
 {
+    int menu = menu_demande(magie, mbi);
+    amorce_lit(magie, mbi);
     tty_init();
     fpu_init();
-    if (menu_demande(magie, mbi))
+    if (menu)
         switch (menu_demarrage()) {
         case 1: clavier_qwerty(); break;
         case 2: outb(0x64, 0xFE); for (;;) __asm__ volatile("hlt");
         case 3: outw(0x604, 0x2000); kprintf("Vous pouvez eteindre la machine.\n"); for (;;) __asm__ volatile("hlt");
         }
-    u64 ram = 64UL << 20;
-    if (magie == 0x2BADB002 && (mbi[0] & 1)) ram = 0x100000 + (u64)mbi[2] * 1024;
-    if (ram > (1UL << 30)) ram = 1UL << 30;
-    mm_init((u64)fin_noyau, ram);
+    amorce_memoire();
     tables_init(); proc_init();
     heure_boot = horloge_rtc();
     fs_init(); installe(); pilotes_init(); fs_monte_disque(); pic_pit_init();

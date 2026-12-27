@@ -20,4 +20,4 @@ static u32 copie(struct tty *t, u64 buf, u64 i, u64 n)
     return (u32)i;
 }
 /* reveil periodique des lectures temporisees */
-void tty_minuteur(void) { for (int i = 0; i <= NPTY; i++) reveiller(ttys[i].pret); }
+void tty_minuteur(void) { ecran_rafraichit(); for (int i = 0; i <= NPTY; i++) reveiller(ttys[i].pret); }

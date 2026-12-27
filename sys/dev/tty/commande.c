@@ -21,7 +21,7 @@ static struct tty ttys[1 + NPTY];               /* 0 : la console */
 /* Ecran VGA : assez des suites de commande VT100/ANSI pour un editeur plein ecran */
 #define LIGNES 25
 #define COLS 80
-static volatile u16 *const vga = (volatile u16 *)0xB8000;
+#define vga ecran_texte
 static int cx, cy, etat, np, prive, haut, bas = LIGNES - 1, sx, sy, gras, inverse, souligne, encre = 7, fond;
 static int par[8];
 static u8 taquets[COLS];
@@ -52,6 +52,7 @@ static void defile(int de, int n)
 static void curseur(void)
 {
     u16 p = cy * COLS + (cx < COLS ? cx : COLS - 1);
+    ecran_curseur(cx < COLS ? cx : COLS - 1, cy);
     outb(0x3D4, 14); outb(0x3D5, p >> 8); outb(0x3D4, 15); outb(0x3D5, p & 255);
 }
 static void descend(void) { if (cy == bas) defile(haut, 1); else if (cy < LIGNES - 1) cy++; }

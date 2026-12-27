@@ -3,11 +3,12 @@
 #include "k.h"
 #define COM 0x3F8
 #define CHOIX 4
-static volatile u16 *const vga = (volatile u16 *)0xB8000;
+#include "../dev/ecran.h"
+#define vga ecran_texte
 
 static void texte(int x, int y, const char *s, u8 a) { while (*s) vga[y * 80 + x++] = (u16)(a << 8) | (u8)*s++; }
 static void efface(void) { for (int i = 0; i < 80 * 25; i++) vga[i] = 0x0720; }
-static void curseur(u16 p) { outb(0x3D4, 14); outb(0x3D5, p >> 8); outb(0x3D4, 15); outb(0x3D5, p & 255); }
+static void curseur(u16 p) { ecran_curseur(p % 80, p / 80 % 25); outb(0x3D4, 14); outb(0x3D5, p >> 8); outb(0x3D4, 15); outb(0x3D5, p & 255); }
 
 /* codes CP437 : \x82 e aigu, \x8a e grave */
 static const char *const noms[CHOIX] = {
@@ -38,6 +39,7 @@ static void dessine(int sel, int reste, int pause)
         n[15] = reste >= 10 ? '0' + reste / 10 : ' '; n[16] = '0' + reste % 10;
         texte(14, 22, n, 0x07);
     }
+    ecran_rafraichit();
 }
 enum { RIEN, HAUT = 256, BAS, ENTREE, ESPACE };
 static int touche(int serie)

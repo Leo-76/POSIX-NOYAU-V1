@@ -10,4 +10,5 @@ void console_putc(char c)
 {
     if (c == '\n') { serie_putc('\r'); vga_putc('\r'); }
     serie_putc(c); vga_putc(c);
+    if (c == '\n') ecran_rafraichit();
 }

@@ -2,7 +2,7 @@
 TOP = ..
 include $(TOP)/share/mk/bsd.own.mk
 
-KFLAGS = $(COMMUN) -iquote $(TOP)/include -iquote sys -mgeneral-regs-only -mcmodel=kernel -fno-tree-loop-distribute-patterns
+KFLAGS = $(COMMUN) -iquote $(TOP)/include -iquote sys -iquote $(B)/k -mgeneral-regs-only -mcmodel=kernel -fno-tree-loop-distribute-patterns
 # /bin, dans l'ordre d'installation
 PROGS = init sh boite essais newgrp planif essai_if essai_fp vi essai_vi essai_reseau essai_base c17 essai_c17 \
         ar nm strip m4 patch make awk lex yacc cflow ctags cxref essai_devt essai_plus ipcs ipcrm essai_noyau \
@@ -15,7 +15,7 @@ ARCHIVES = $(addprefix $(B)/,libl.a liby.a libcodec.a libjson.a libini.a librese
 PAGES = $(wildcard $(TOP)/share/man/man1/*.1)
 ETC = $(addprefix $(TOP)/etc/,passwd group hosts networks protocols services motd aide shadow)
 # l'ordre des objets est celui de l'edition des liens
-KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o ipc.o trace.o entropie.o sha256.o fil.o sock.o ata.o disque.o etc.o binaires.o pilotes.o pci.o clavier.o sata.o reseau.o son.o)
+KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o ipc.o trace.o entropie.o sha256.o fil.o sock.o ata.o disque.o etc.o binaires.o pilotes.o pci.o clavier.o sata.o reseau.o son.o ecran.o)
 
 vpath %.c kern vm fs net dev
 vpath %.S amd64
@@ -23,8 +23,10 @@ vpath %.S amd64
 .DEFAULT_GOAL := all
 all: $(B)/noyau.elf
 
-$(B)/k/%.o: %.c sys/k.h $(TOP)/include/abi.h dev/claviers.h dev/pilote.h $(TOP)/include/reseau_dev.h $(wildcard */*/*.c) | $(B)/k
+$(B)/k/%.o: %.c sys/k.h $(TOP)/include/abi.h dev/claviers.h dev/pilote.h dev/ecran.h $(B)/k/police.h $(TOP)/include/reseau_dev.h $(wildcard */*/*.c) | $(B)/k
 	$(CC) $(KFLAGS) -c $< -o $@
+$(B)/k/police.h: $(TOP)/share/polices/console.txt $(TOP)/tools/police.sh | $(B)/k
+	sh $(TOP)/tools/police.sh $(TOP)/share/polices/console.txt > $@
 # SHA-256 de crypto/, compile comme le noyau
 $(B)/k/sha256.o: $(TOP)/crypto/libcrypto/sha256.c $(TOP)/include/crypto.h | $(B)/k
 	$(CC) $(KFLAGS) -I$(TOP)/include -c $< -o $@
