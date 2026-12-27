@@ -3,7 +3,7 @@
 #include <posix.h>
 #include <unistd.h>
 #include <fcntl.h>
-#include "elf64.h"
+#include "../elf64.h"
 
 static int tous_chemins, globaux, indefinis, portable, par_valeur, complet, base = 0, statut;
 typedef struct { const char *nom; char type; unsigned long valeur, taille; } Ligne;

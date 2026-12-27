@@ -953,7 +953,7 @@ static int test_expr(char **a, int *i, int n)
     while (*i < n && !strcmp(a[*i], "-o")) { (*i)++; int d = test_et(a, i, n); r = r || d; }
     return r;
 }
-#include "printf.h"
+#include "../printf.h"
 static int lit_interne(int ac, char **av)
 {
     int i = 1, brut = 0;

@@ -3,11 +3,11 @@ CROSS ?= x86_64-elf-
 CC = $(CROSS)gcc
 LD = $(CROSS)ld
 OBJCOPY = $(CROSS)objcopy
-COMMUN = -std=gnu11 -Os -ffreestanding -fno-pic -fno-pie -fno-stack-protector -mno-red-zone -fno-asynchronous-unwind-tables -fcf-protection=none -Wall -Wextra -Wno-unused-parameter -Iinclude
-KFLAGS = $(COMMUN) -mgeneral-regs-only -mcmodel=kernel -fno-tree-loop-distribute-patterns
-UFLAGS = $(COMMUN) -mcmodel=small -ffunction-sections -fno-tree-loop-distribute-patterns -Iuser/include
+COMMUN = -std=gnu11 -Os -ffreestanding -fno-pic -fno-pie -fno-stack-protector -mno-red-zone -fno-asynchronous-unwind-tables -fcf-protection=none -Wall -Wextra -Wno-unused-parameter
+KFLAGS = $(COMMUN) -iquote include -mgeneral-regs-only -mcmodel=kernel -fno-tree-loop-distribute-patterns
+UFLAGS = $(COMMUN) -mcmodel=small -ffunction-sections -fno-tree-loop-distribute-patterns -Iinclude
 B = build
-ENTETES = $(wildcard user/include/*.h user/include/*/*.h) include/abi.h
+ENTETES = $(filter-out include/abi.h,$(wildcard include/*.h include/*/*.h)) include/abi.h
 SOURCES_C17 = $(wildcard tests/c17/*)
 # pour c17 : la bibliotheque en un seul objet, et les en-tetes
 BIBLIO = $(addprefix $(B)/u/,crt0.o libc.o libc2.o libc3.o libc4.o libc5.o libc6.o libc7.o libc8.o libc9.o libc10.o libc11.o libc12.o libc13.o libc14.o libc15.o libc16.o libc17.o libc18.o libc19.o libm.o libm_env.o libm_complexe.o setjmp.o)
@@ -20,28 +20,38 @@ KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o 
 
 all: $(B)/noyau.elf
 
-$(B)/k/%.o: kernel/%.c kernel/k.h include/abi.h kernel/claviers.h | $(B)/k
+$(B)/k/%.o: sys/%.c sys/k.h include/abi.h sys/claviers.h | $(B)/k
 	$(CC) $(KFLAGS) -c $< -o $@
-$(B)/k/%.o: kernel/%.S | $(B)/k
+$(B)/k/%.o: sys/%.S | $(B)/k
 	$(CC) -c $< -o $@
-# la regle de user/bin en premier : le make 3.81 de macOS prend la premiere qui convient
-$(B)/u/bin/%.o: user/bin/%.c $(ENTETES) $(wildcard user/bin/*.h) | $(B)/u
-	$(CC) $(UFLAGS) -c $< -o $@
-$(B)/u/lib/%.o: user/lib/%.c $(ENTETES) | $(B)/u
+# un dossier par commande : <dossier>/<nom>/<nom>.c
+DOSSIERS = bin sbin usr.bin usr.sbin tests
+ENTETES_CMD = $(wildcard $(addsuffix /*.h,$(DOSSIERS)) $(addsuffix /*/*.h,$(DOSSIERS)))
+define REGLE_CMD
+$$(B)/u/bin/$(1).o: $$(wildcard $$(addsuffix /$(1)/$(1).c,$$(DOSSIERS))) $$(ENTETES) $$(ENTETES_CMD) | $$(B)/u
+	$$(CC) $$(UFLAGS) -c $$< -o $$@
+endef
+$(foreach p,$(PROGS),$(eval $(call REGLE_CMD,$(p))))
+$(B)/u/lib/%.o: lib/libl/%.c $(ENTETES) | $(B)/u
 	mkdir -p $(B)/u/lib
 	$(CC) $(UFLAGS) -c $< -o $@
-$(B)/u/%.o: user/%.c $(ENTETES) | $(B)/u
+$(B)/u/lib/%.o: lib/liby/%.c $(ENTETES) | $(B)/u
+	mkdir -p $(B)/u/lib
+	$(CC) $(UFLAGS) -c $< -o $@
+$(B)/u/%.o: lib/libc/%.c $(ENTETES) $(wildcard lib/libc/*.h) | $(B)/u
+	$(CC) $(UFLAGS) -c $< -o $@
+$(B)/u/%.o: lib/libm/%.c $(ENTETES) $(wildcard lib/libm/*.h) | $(B)/u
 	$(CC) $(UFLAGS) -c $< -o $@
 $(B)/libl.a: $(B)/u/lib/l_main.o $(B)/u/lib/l_wrap.o
 	$(CROSS)ar rcs $@ $^
 $(B)/liby.a: $(B)/u/lib/y_main.o $(B)/u/lib/y_error.o
 	$(CROSS)ar rcs $@ $^
-$(B)/u/crt0.o: user/crt0.S | $(B)/u
+$(B)/u/crt0.o: lib/libc/crt0.S | $(B)/u
 	$(CC) -c $< -o $@
-$(B)/u/setjmp.o: user/setjmp.S | $(B)/u
+$(B)/u/setjmp.o: lib/libc/setjmp.S | $(B)/u
 	$(CC) -c $< -o $@
-$(B)/bin/%: $(B)/u/crt0.o $(B)/u/bin/%.o $(B)/u/libc.o $(B)/u/libc2.o $(B)/u/libc3.o $(B)/u/libc4.o $(B)/u/libc5.o $(B)/u/libc6.o $(B)/u/libc7.o $(B)/u/libc8.o $(B)/u/libc9.o $(B)/u/libc10.o $(B)/u/libc11.o $(B)/u/libc12.o $(B)/u/libc13.o $(B)/u/libc14.o $(B)/u/libc15.o $(B)/u/libc16.o $(B)/u/libc17.o $(B)/u/libc18.o $(B)/u/libc19.o $(B)/u/libm.o $(B)/u/libm_env.o $(B)/u/libm_complexe.o $(B)/u/setjmp.o user/user.ld | $(B)/bin
-	$(LD) -static -s --gc-sections -z max-page-size=0x1000 -T user/user.ld -o $@ $(filter %.o,$^)
+$(B)/bin/%: $(B)/u/crt0.o $(B)/u/bin/%.o $(B)/u/libc.o $(B)/u/libc2.o $(B)/u/libc3.o $(B)/u/libc4.o $(B)/u/libc5.o $(B)/u/libc6.o $(B)/u/libc7.o $(B)/u/libc8.o $(B)/u/libc9.o $(B)/u/libc10.o $(B)/u/libc11.o $(B)/u/libc12.o $(B)/u/libc13.o $(B)/u/libc14.o $(B)/u/libc15.o $(B)/u/libc16.o $(B)/u/libc17.o $(B)/u/libc18.o $(B)/u/libc19.o $(B)/u/libm.o $(B)/u/libm_env.o $(B)/u/libm_complexe.o $(B)/u/setjmp.o lib/libc/user.ld | $(B)/bin
+	$(LD) -static -s --gc-sections -z max-page-size=0x1000 -T lib/libc/user.ld -o $@ $(filter %.o,$^)
 
 # les programmes sont incorpores au noyau, qui les installe dans /bin au demarrage
 $(B)/c17.o: $(BIBLIO)
@@ -51,12 +61,12 @@ $(B)/k/binaires.o: $(addprefix $(B)/bin/,$(PROGS)) $(B)/c17.o $(ARCHIVES) $(ENTE
 	{ echo '.section .rodata'; for p in $(PROGS); do printf '.balign 16\nd_%s: .incbin "$(B)/bin/%s"\nf_%s:\nn_%s: .asciz "%s"\n' $$p $$p $$p $$p $$p; done; \
 	  printf '.balign 8\n.global binaires\nbinaires:\n'; for p in $(PROGS); do echo ".quad n_$$p, d_$$p, f_$$p"; done; \
 	  i=0; for f in $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) $(ARCHIVES) $(B)/c17.o; do i=$$((i+1)); echo ".quad nf$$i, df$$i, ff$$i"; done; echo '.quad 0, 0, 0'; \
-	  i=0; for f in $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) $(ARCHIVES) $(B)/c17.o; do i=$$((i+1)); case $$f in user/include/*) d=/usr/include/$${f#user/include/};; include/*) d=/usr/include/$${f#include/};; tests/c17/*) d=/usr/share/c17/$${f#tests/c17/};; tests/devt/*) d=/usr/share/devt/$${f#tests/devt/};; *.a) d=/usr/lib/$${f##*/};; *) d=/usr/lib/c17.o;; esac; \
+	  i=0; for f in $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) $(ARCHIVES) $(B)/c17.o; do i=$$((i+1)); case $$f in include/*) d=/usr/include/$${f#include/};; tests/c17/*) d=/usr/share/c17/$${f#tests/c17/};; tests/devt/*) d=/usr/share/devt/$${f#tests/devt/};; *.a) d=/usr/lib/$${f##*/};; *) d=/usr/lib/c17.o;; esac; \
 	    printf '.balign 16\ndf%s: .incbin "%s"\nff%s:\nnf%s: .asciz "%s"\n' $$i $$f $$i $$i $$d; done; } > $(B)/k/binaires.S
 	$(CC) -c $(B)/k/binaires.S -o $@
 
-$(B)/noyau64.elf: $(KOBJ) kernel/linker.ld
-	$(LD) -z max-page-size=0x1000 -T kernel/linker.ld -o $@ $(KOBJ)
+$(B)/noyau64.elf: $(KOBJ) sys/linker.ld
+	$(LD) -z max-page-size=0x1000 -T sys/linker.ld -o $@ $(KOBJ)
 # Multiboot 1 exige une enveloppe ELF 32 bits
 $(B)/noyau.elf: $(B)/noyau64.elf
 	$(OBJCOPY) -O elf32-i386 $< $@

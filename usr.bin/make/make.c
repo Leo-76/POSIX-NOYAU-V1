@@ -7,7 +7,7 @@
 #include <utime.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
-#include "elf64.h"
+#include "../elf64.h"
 
 static void arret(const char *fmt, const char *a) { fputs("make: ", stderr); fprintf(stderr, fmt, a); fputc('\n', stderr); exit(2); }
 static void *mem(void *p, size_t n) { if (!(p = realloc(p, n ? n : 1))) arret("%s", "memoire insuffisante"); return p; }

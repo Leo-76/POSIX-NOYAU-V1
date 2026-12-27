@@ -2,7 +2,7 @@
 #include <libc.h>
 #include <posix.h>
 #include <fcntl.h>
-#include "elf64.h"
+#include "../elf64.h"
 #include "c17_pp.h"
 #include "c17_cc.h"
 #include "c17_gen.h"

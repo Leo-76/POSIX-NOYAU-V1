@@ -11,15 +11,15 @@ while reste and tour<25:
     tour+=1
     lot=reste[:300]      # le noyau n'a que 512 inodes
     open(W+'/n.c','w').write('const int nb_tests=%d;\n'%len(lot))
-    for s,o in ((I+'/lanceur.c','l.o'),(W+'/n.c','n.o')): sh('x86_64-elf-gcc',*CF,'-I'+R+'/include','-I'+R+'/user/include','-c',s,'-o',W+'/'+o)
-    sh('x86_64-elf-ld','-static','-s','--gc-sections','-z','max-page-size=0x1000','-T','user/user.ld','-o',W+'/init',B+'/u/crt0.o',W+'/l.o',W+'/n.o',B+'/u/libc.o',B+'/u/libc2.o',B+'/u/libc3.o',B+'/u/libc4.o',B+'/u/libc5.o',B+'/u/libc6.o',B+'/u/libc7.o',B+'/u/libc8.o',B+'/u/libc9.o',B+'/u/libc10.o',B+'/u/libc11.o',B+'/u/libc12.o',B+'/u/libc13.o',B+'/u/libc14.o',B+'/u/libc15.o',B+'/u/libc16.o',B+'/u/libm.o',B+'/u/libm_env.o',B+'/u/libm_complexe.o',B+'/u/setjmp.o')
+    for s,o in ((I+'/lanceur.c','l.o'),(W+'/n.c','n.o')): sh('x86_64-elf-gcc',*CF,'-I'+R+'/include','-c',s,'-o',W+'/'+o)
+    sh('x86_64-elf-ld','-static','-s','--gc-sections','-z','max-page-size=0x1000','-T','lib/libc/user.ld','-o',W+'/init',B+'/u/crt0.o',W+'/l.o',W+'/n.o',B+'/u/libc.o',B+'/u/libc2.o',B+'/u/libc3.o',B+'/u/libc4.o',B+'/u/libc5.o',B+'/u/libc6.o',B+'/u/libc7.o',B+'/u/libc8.o',B+'/u/libc9.o',B+'/u/libc10.o',B+'/u/libc11.o',B+'/u/libc12.o',B+'/u/libc13.o',B+'/u/libc14.o',B+'/u/libc15.o',B+'/u/libc16.o',B+'/u/libm.o',B+'/u/libm_env.o',B+'/u/libm_complexe.o',B+'/u/setjmp.o')
     progs=[('init',W+'/init'),('sh',B+'/bin/sh'),('boite',B+'/bin/boite')]+[('t%d'%k,tests[i][1]) for k,i in enumerate(lot)]
     s='.section .rodata\n'+''.join('.balign 16\nd_%s: .incbin "%s"\nf_%s:\nn_%s: .asciz "%s"\n'%(n,f,n,n,n) for n,f in progs)
     s+='.balign 8\n.global binaires\nbinaires:\n'+''.join('.quad n_%s, d_%s, f_%s\n'%(n,n,n) for n,f in progs)+'.quad 0,0,0\n'
     open(W+'/bin.S','w').write(s)
     sh('x86_64-elf-gcc','-c',W+'/bin.S','-o',W+'/bin.o')
     k=sorted((os.path.basename(x)[:-2] for x in glob.glob(B+'/k/*.o') if not x.endswith('binaires.o')),key=lambda x:x!='boot')
-    sh('x86_64-elf-ld','-z','max-page-size=0x1000','-T','kernel/linker.ld','-o',W+'/noyau64.elf',*[B+'/k/%s.o'%x for x in k],W+'/bin.o')
+    sh('x86_64-elf-ld','-z','max-page-size=0x1000','-T','sys/linker.ld','-o',W+'/noyau64.elf',*[B+'/k/%s.o'%x for x in k],W+'/bin.o')
     sh('x86_64-elf-objcopy','-O','elf32-i386',W+'/noyau64.elf',W+'/noyau.elf')
     log=W+'/serie%d.log'%tour; open(log,'w').close()
     q=subprocess.Popen(['qemu-system-x86_64','-kernel',W+'/noyau.elf','-m','512','-display','none','-serial','file:'+log,'-no-reboot'],stdin=subprocess.DEVNULL)

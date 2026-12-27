@@ -648,7 +648,7 @@ static int fait_date(int ac, char **av)
 #include "outils2.h"
 #include "fichiers.h"
 #include "outils3.h"
-#include "printf.h"
+#include "../printf.h"
 #include "terminal.h"
 #include "outils4.h"
 #include "ed.h"

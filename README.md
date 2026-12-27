@@ -19,7 +19,7 @@ make run-disque             # comme make run, avec un disque persistant (build/d
 
 ## Le shell
 
-Aucun émulateur ni code de shell repris : `user/bin/sh.c` s'exécute directement sur le noyau.
+Aucun émulateur ni code de shell repris : `bin/sh/sh.c` s'exécute directement sur le noyau.
 
 - `if`, `while`, `until`, `for`, `case`, `{ }`, `( )`, fonctions, `local`, `return`, `break`, `continue`
 - `$(...)`, `$((...))`, `${v:-m}` `${v%m}` `${v##m}` `${#v}`, `"$@"`, documents en ligne
@@ -139,10 +139,17 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
 
 ## Organisation
 
-    include/abi.h   interface partagée (numéros d'appels et de signaux de Linux x86_64, structures)
-    kernel/         démarrage, mémoire, processus, signaux, fichiers, terminal, exec, appels
-    user/           crt0, libc, programmes (dont essais.c)
-    tests/  iso/    pilotes QEMU, fabrication de l'ISO
+    sys/            noyau : démarrage, mémoire, processus, signaux, fichiers, terminal, exec, appels
+    bin/            sh, et boite qui réunit les utilitaires
+    sbin/           init
+    usr.bin/        newgrp, outils de développement, c17, vi, ipcs, ipcrm
+    usr.sbin/       planif (at, batch, crontab, cron)
+    lib/            libc (avec crt0 et le script d'édition des liens), libm, libl, liby
+    include/        en-têtes ; abi.h est partagé avec le noyau (numéros d'appels et de signaux, structures)
+    tests/  iso/    programmes d'essai, pilotes QEMU, fabrication de l'ISO
+
+Chaque commande a son dossier : `<groupe>/<nom>/<nom>.c`. Les en-têtes communs à plusieurs commandes
+d'un groupe sont à la racine du groupe.
 
 Les appels passent par `int 0x80` avec les registres 64 bits ; des binaires Linux ne tournent pas
 pour autant sur ce noyau.

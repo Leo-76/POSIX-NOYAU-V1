@@ -5,7 +5,7 @@
 #include <time.h>
 #include <utime.h>
 #include <sys/stat.h>
-#include "elf64.h"
+#include "../elf64.h"
 
 static int statut;
 static void usage(void)

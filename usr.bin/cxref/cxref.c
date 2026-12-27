@@ -2,7 +2,7 @@
 #include <libc.h>
 #include <posix.h>
 #include <unistd.h>
-#include "lecture_c.h"
+#include "../lecture_c.h"
 
 typedef struct { char *nom, *fichier, *fonction; int ligne, def; } Ref;
 static Ref *r;

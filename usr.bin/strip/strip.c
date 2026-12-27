@@ -3,7 +3,7 @@
 #include <posix.h>
 #include <fcntl.h>
 #include <sys/stat.h>
-#include "elf64.h"
+#include "../elf64.h"
 
 /* rend le nouvel objet, ou NULL si le format n'est pas reconnu */
 static unsigned char *allege(const unsigned char *d, size_t n, size_t *taille)

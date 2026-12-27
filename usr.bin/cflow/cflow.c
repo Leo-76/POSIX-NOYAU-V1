@@ -2,7 +2,7 @@
 #include <libc.h>
 #include <posix.h>
 #include <unistd.h>
-#include "lecture_c.h"
+#include "../lecture_c.h"
 
 typedef struct fn { char *nom, *type, *fichier; int ligne, defini, fonction, appele, vu; struct fn **va; int na; } Fn;
 static Fn **fns;
