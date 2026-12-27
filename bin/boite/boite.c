@@ -77,9 +77,6 @@ int main(int ac, char **av)
     else if (EST("free")) {
         struct meminfo m; syscall(SYS_meminfo, (long)&m, 0, 0);
         printf("pages libres %lu/%lu, processus %lu, inodes %lu, fichiers ouverts %lu\n", m.pages_libres, m.pages_totales, m.procs, m.inodes, m.fichiers);
-    } else if (EST("su") && ac > 1) {
-        if (setgid(atoi(av[1])) || setuid(atoi(av[1]))) { echec("su"); return 1; }
-        execlp("sh", "sh", (char *)0); echec("sh");
     } else if (EST("arret")) { syscall(SYS_arret, 0, 0, 0); echec("arret"); }
     else { dprintf(2, "%s: usage invalide ou commande inconnue\n", c); return 2; }
     return erreur;

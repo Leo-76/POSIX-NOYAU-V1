@@ -1,4 +1,5 @@
-# un programme : PROG=nom, le source est nom.c dans le dossier de la commande
+# un programme : PROG=nom, le source est nom.c dans le dossier de la commande ; SRCS=autres sources,
+# LIBS=archives a lier
 include $(TOP)/share/mk/bsd.own.mk
 -include ../Makefile.inc
 
@@ -9,11 +10,16 @@ ifndef LIBS_OK
 endif
 	@$(MAKE) --no-print-directory LIBS_OK=1 programme
 programme: $(B)/bin/$(PROG)
+AUTRES = $(patsubst %,$(B)/u/$(PROG)/%.o,$(SRCS))
+$(B)/u/$(PROG)/%.o: %.c $(ENTETES) $(wildcard *.h) | $(B)/u/$(PROG)
+	$(CC) $(UFLAGS) -c $< -o $@
+$(B)/u/$(PROG):
+	mkdir -p $@
 
 $(B)/u/bin/$(PROG).o: $(PROG).c $(ENTETES) $(wildcard *.h ../*.h */*.c) | $(B)/u/bin
 	$(CC) $(UFLAGS) -c $< -o $@
-$(B)/bin/$(PROG): $(B)/u/crt0.o $(B)/u/bin/$(PROG).o $(LIBOBJS) $(TOP)/lib/libc/user.ld | $(B)/bin
-	$(LD) -static -s --gc-sections -z max-page-size=0x1000 -T $(TOP)/lib/libc/user.ld -o $@ $(filter %.o,$^)
+$(B)/bin/$(PROG): $(B)/u/crt0.o $(B)/u/bin/$(PROG).o $(AUTRES) $(LIBS) $(LIBOBJS) $(TOP)/lib/libc/user.ld | $(B)/bin
+	$(LD) -static -s --gc-sections -z max-page-size=0x1000 -T $(TOP)/lib/libc/user.ld -o $@ $(filter %.o %.a,$^)
 $(B)/u/bin $(B)/bin:
 	mkdir -p $@
 

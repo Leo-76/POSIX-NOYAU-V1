@@ -2,7 +2,7 @@
 TOP = .
 include $(TOP)/share/mk/bsd.own.mk
 
-COMMANDES = bin sbin usr.bin usr.sbin tests
+COMMANDES = bin sbin usr.bin usr.sbin secure packages tests
 
 .DEFAULT_GOAL := all
 all:

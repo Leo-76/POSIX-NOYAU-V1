@@ -3,5 +3,5 @@
 #include "main/tss_pile.c"
 #include "main/horloge_rtc.c"
 #include "main/trap.c"
-#include "main/ETC.c"
+#include "main/installe.c"
 #include "main/kmain.c"

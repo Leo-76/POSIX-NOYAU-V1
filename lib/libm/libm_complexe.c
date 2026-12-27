@@ -3,7 +3,7 @@
 #include <libc.h>
 #include <math.h>
 #include <complex.h>
-#include "complexe/OPERATIONS.c"
+#include "complexe/operations.c"
 #include "complexe/cabs.c"
 #include "complexe/cabsl.c"
 #include "complexe/cargf.c"

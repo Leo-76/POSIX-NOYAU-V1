@@ -357,6 +357,32 @@ essai_base >/tmp/base.log 2>&1; v courantes $? 0; cat /tmp/base.log; rm /tmp/bas
 essai_c17 >/tmp/c17.log 2>&1; v compilateur $? 0; cat /tmp/c17.log; rm /tmp/c17.log
 essai_devt >/tmp/devt.log 2>&1; v developpement $? 0; cat /tmp/devt.log; rm /tmp/devt.log
 essai_plus >/tmp/plus.log 2>&1; v complements $? 0; cat /tmp/plus.log; rm /tmp/plus.log
+# crypto, chiffrement, authentification, paquets
+essai_crypto; v crypto $? 0
+printf abc > /tmp/abc
+v sha256sum "$(sha256sum /tmp/abc)" "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  /tmp/abc"
+v sha256sum-entree "$(printf abc | sha256sum | cut -c1-16)" ba7816bf8f01cfea
+v sha512sum "$(sha512sum /tmp/abc | cut -c1-32)" ddaf35a193617abacc417349ae204131
+sha256sum /tmp/abc > /tmp/somme; v sha-verifie "$(sha256sum -c /tmp/somme)" "/tmp/abc: OK"
+echo x >> /tmp/abc; sha256sum -c /tmp/somme >/dev/null; v sha-modifie $? 1
+echo phrase > /tmp/p; chiffre -c -p /tmp/p /tmp/abc /tmp/chf 2>/dev/null; v chiffre-sans-alea "$?,$([ -e /tmp/chf ] && echo cree)" "1,"
+printf 'secret1\nsecret1\n' | passwd root 2>/dev/null; v passwd-sans-alea "$?,$(cat /etc/shadow)" "1,root:*
+invite:*"
+v shadow-droits "$(ls -l /etc/shadow | cut -c1-10)" "-rw-------"
+v shadow-ferme "$(echo 'cat /etc/shadow' | su 1000 2>/dev/null)" ""
+v su-verrouille "$(echo 'echo | su root' | su 1000 2>/dev/null; echo $?)" 1
+v su-root "$(su -c 'id -u' invite)" 1000
+echo | login invite 2>/dev/null; v login-verrouille $? 1
+rm /tmp/abc /tmp/somme /tmp/p
+mkdir -p /tmp/q/usr/bin /tmp/r; echo bonjour > /tmp/q/usr/bin/salut
+paquet creer salut /tmp/q /tmp/s.pqt; v paquet-creer $? 0
+paquet -r /tmp/r installer /tmp/s.pqt; v paquet-installer "$?,$(cat /tmp/r/usr/bin/salut)" 0,bonjour
+v paquet-lister "$(paquet -r /tmp/r lister)" salut
+paquet -r /tmp/r installer /tmp/s.pqt 2>/dev/null; v paquet-deux-fois $? 1
+paquet -r /tmp/r retirer salut; v paquet-retirer "$?,$([ -e /tmp/r/usr ] && echo reste)" "0,"
+printf 'PQT1 mal\nf 644 2 ../hors\nx\n' > /tmp/m.pqt; paquet -r /tmp/r installer /tmp/m.pqt 2>/dev/null; v paquet-remontee "$?,$([ -e /tmp/hors ] && echo sorti)" "1,"
+printf 'PQT1 mal\nf 644 2 /tmp/hors\nx\n' > /tmp/m.pqt; paquet -r /tmp/r installer /tmp/m.pqt 2>/dev/null; v paquet-absolu "$?,$([ -e /tmp/hors ] && echo sorti)" "1,"
+ln -s /tmp /tmp/r/lien; printf 'PQT1 mal\nf 644 2 lien/hors\nx\n' > /tmp/m.pqt; paquet -r /tmp/r installer /tmp/m.pqt 2>/dev/null; v paquet-par-lien "$?,$([ -e /tmp/hors ] && echo sorti)" "1,"
 essai_noyau; v noyau $? 0
 essai_noyau -c; v ipcs "$(ipcs -qms | grep -c 0x00004242)" 3
 ipcrm -Q 0x4242 -M 0x4242 -S 0x4242; v ipcrm "$?,$(ipcs | grep -c 0x0000)" 0,0

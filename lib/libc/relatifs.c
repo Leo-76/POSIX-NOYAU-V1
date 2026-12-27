@@ -44,7 +44,7 @@
 #include "relatifs/duplocale.c"
 #include "relatifs/freelocale.c"
 #include "relatifs/uselocale.c"
-#include "relatifs/SIMPLE.c"
+#include "relatifs/appels_simples.c"
 #include "relatifs/towupper_l.c"
 #include "relatifs/wctype_l.c"
 #include "relatifs/iswctype_l.c"

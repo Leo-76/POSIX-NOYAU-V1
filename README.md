@@ -41,8 +41,9 @@ Aucun émulateur ni code de shell repris : `bin/sh/sh.c` s'exécute directement 
 | Essai | Contenu | Résultat au 26/12/2026 |
 |---|---|---|
 | `essais` (dans le noyau) | 74 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 74/74 |
-| `tests/shell.py` | 308 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 61 contrôles sur les nombres à virgule et l'horloge du processeur, et `essai_vi`, 146 contrôles sur `vi`, `ex`, terminfo et curses, et `essai_reseau`, 101 contrôles sur les prises, et `essai_base`, 41 contrôles sur `getopt`, `popen`, chaînes, nombres, dates et comptes, et `essai_c17`, 22 contrôles du compilateur, et `essai_devt`, 33 contrôles des outils de développement, et `essai_plus`, 33 contrôles, et `essai_noyau`, 83 contrôles du noyau, puis `ipcs` et `ipcrm`) et des utilitaires, 12 de l'édition de ligne | 320/320 (`-kernel` et ISO) |
+| `tests/shell.py` | 329 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 61 contrôles sur les nombres à virgule et l'horloge du processeur, et `essai_vi`, 146 contrôles sur `vi`, `ex`, terminfo et curses, et `essai_reseau`, 101 contrôles sur les prises, et `essai_base`, 41 contrôles sur `getopt`, `popen`, chaînes, nombres, dates et comptes, et `essai_c17`, 22 contrôles du compilateur, et `essai_devt`, 33 contrôles des outils de développement, et `essai_plus`, 33 contrôles, et `essai_noyau`, 83 contrôles du noyau, puis `ipcs` et `ipcrm`) et des utilitaires, 12 de l'édition de ligne | 341/341 (`-kernel` et ISO) |
 | `tests/essais.py` | les 74, plus 24 contrôles du terminal, des travaux et du shell | 98/98 (`-kernel` et ISO) |
+| `tests/securite.py` | `passwd`, `su`, `login` et `chiffre` avec une source d'aléa (`-cpu max`) | 25/25 (`-kernel` et ISO) |
 | `tests/systeme.py` | `fc`, `crontab` et exécution par `cron` | 19/19 (`-kernel` et ISO) |
 | `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
 | `tests/clavier.py` | démarrage de l'ISO et saisie au clavier AZERTY | 3/3 |
@@ -114,6 +115,12 @@ Testé sous QEMU en émulation sur macOS uniquement. **Ni matériel réel, ni Pa
   `fchown`, `waitid`, `ppoll`, `fexecve` (exécutables ELF ; un script rend `ENOEXEC`).
 - **Aléa** : `getentropy` s'appuie sur la seule instruction `RDRAND`. Sur un processeur qui ne l'a pas (dont
   le processeur par défaut de QEMU ; essayer `-cpu max`), l'appel échoue avec `ENOSYS`.
+- **Chiffrement** (pédagogique, **non audité**) : SHA-256, SHA-512, HMAC, PBKDF2, ChaCha20-Poly1305 dans
+  `crypto/`, `sha256sum`, `sha512sum`, et `chiffre` (`secure/`) pour un fichier.
+- **Comptes** : mots de passe salés et dérivés dans `/etc/shadow` (lisible par root seul), `passwd`, `su`,
+  `login`. Les comptes sont livrés verrouillés ; `passwd` et `chiffre -c` exigent `getentropy`. La console
+  reste un shell root sans mot de passe.
+- **Paquets** : `paquet` (`packages/`), sans signature ni dépendances.
 - **Utilisateur** : mini libc, init, shell écrit de zéro (tubes, redirections, structures, fonctions, `$(...)`,
   `jobs` `fg` `bg`), utilitaires réunis dans `boite`.
 
@@ -142,15 +149,18 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
     sys/            noyau : amd64 (démarrage, interruptions), kern, vm, fs, net, dev, sys (k.h)
     bin/            sh, et boite qui réunit les utilitaires
     sbin/           init
-    usr.bin/        newgrp, outils de développement, c17, vi, ipcs, ipcrm
+    usr.bin/        newgrp, outils de développement, c17, vi, ipcs, ipcrm, sommes, passwd, su, login
     usr.sbin/       planif (at, batch, crontab, cron)
-    lib/            libc (avec crt0 et le script d'édition des liens), libm, libl, liby
+    lib/            libc (avec crt0 et le script d'édition des liens), libm, libl, liby, libauth
     include/        en-têtes ; abi.h est partagé avec le noyau (numéros d'appels et de signaux, structures)
     etc/            fichiers installés dans /etc au démarrage
     stand/          configuration du chargeur de démarrage
     share/mk/       règles communes de construction
     release/        fabrication de l'ISO
     tools/          scripts de construction
+    crypto/         primitives de chiffrement (pédagogiques, non auditées)
+    secure/         chiffre, et comment le construire
+    packages/       paquet
     tests/          programmes d'essai et pilotes QEMU
 
 Chaque commande et chaque bibliothèque a son dossier et son Makefile (`make -C bin/sh`). Les en-têtes

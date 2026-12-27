@@ -1,10 +1,11 @@
 TOP = ..
 include $(TOP)/share/mk/bsd.own.mk
-SUBDIR = libc libm libl liby
+SUBDIR = libc libm libl liby libauth
 BIBLIO = $(B)/u/crt0.o $(LIBOBJS)
 
 .DEFAULT_GOAL := all
 all: $(SUBDIR)
+	@$(MAKE) --no-print-directory -C $(TOP)/crypto
 	@$(MAKE) --no-print-directory $(B)/c17.o
 $(SUBDIR):
 	@$(MAKE) --no-print-directory -C $@

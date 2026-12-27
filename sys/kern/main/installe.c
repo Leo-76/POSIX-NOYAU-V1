@@ -1,6 +1,6 @@
 /* les fichiers de etc/, incorpores au noyau (tools/incorpore_etc.sh) */
 #define ETC(n) extern const char etc_##n[], etc_##n##_fin[];
-ETC(passwd) ETC(group) ETC(hosts) ETC(networks) ETC(protocols) ETC(services) ETC(motd) ETC(aide)
+ETC(passwd) ETC(group) ETC(hosts) ETC(networks) ETC(protocols) ETC(services) ETC(motd) ETC(aide) ETC(shadow)
 
 static void installe(void)
 {
@@ -36,7 +36,7 @@ static void installe(void)
         if (fs_cree(p, S_IFREG | (donnees ? 0644 : 0755), 0, &ip) || inode_ecrit(ip, b->debut, 0, b->fin - b->debut) != b->fin - b->debut)
             panique("installation de /bin");
     }
-    static const char *utiles = "echo cat ls pwd mkdir rmdir rm mkfifo touch mv ln cp chmod wc head grep env id uname sleep kill free su arret true false "
+    static const char *utiles = "echo cat ls pwd mkdir rmdir rm mkfifo touch mv ln cp chmod wc head grep env id uname sleep kill free arret true false "
         "sort uniq cut tr tail nl sed expr find xargs cmp od date du tee seq basename dirname yes which sync chown "
         "chgrp comm join paste split tty cksum dd diff ps "
         "fold cal logname nohup more stty "
@@ -50,11 +50,14 @@ static void installe(void)
     if (!namei("/bin/vi", &ip) && (fs_link("/bin/vi", "/bin/ex") || fs_link("/bin/vi", "/bin/view"))) panique("liens de vi");
     /* newgrp, at, batch et crontab changent d'identite : programmes a part, set-uid root */
     if (!namei("/bin/newgrp", &ip)) ip->mode |= S_ISUID;
+    if (!namei("/bin/passwd", &ip)) ip->mode |= S_ISUID;
+    if (!namei("/bin/su", &ip)) ip->mode |= S_ISUID;
     if (!namei("/bin/planif", &ip)) {
         ip->mode |= S_ISUID;
         static const char *noms[] = { "/bin/at", "/bin/batch", "/bin/crontab", "/bin/cron" };
         for (int i = 0; i < 4; i++) if (fs_link("/bin/planif", noms[i])) panique("liens de planif");
     }
+    fs_cree("/etc/shadow", S_IFREG | 0600, 0, &ip); inode_ecrit(ip, etc_shadow, 0, etc_shadow_fin - etc_shadow);
     fs_cree("/etc/passwd", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_passwd, 0, etc_passwd_fin - etc_passwd);
     fs_cree("/etc/hosts", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_hosts, 0, etc_hosts_fin - etc_hosts);
     fs_cree("/etc/networks", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_networks, 0, etc_networks_fin - etc_networks);
