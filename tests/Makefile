@@ -1,3 +1,3 @@
 TOP = ..
-SUBDIR = essais essai_if essai_fp essai_vi essai_reseau essai_base essai_c17 essai_devt essai_plus essai_noyau essai_crypto
+SUBDIR = essais essai_if essai_fp essai_vi essai_reseau essai_base essai_c17 essai_devt essai_plus essai_noyau essai_crypto essai_lib
 include $(TOP)/share/mk/bsd.subdir.mk
