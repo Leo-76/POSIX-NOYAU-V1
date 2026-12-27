@@ -23,7 +23,7 @@ void kmain(u32 magie, const u32 *mbi)
     mm_init((u64)fin_noyau, ram);
     tables_init(); proc_init();
     heure_boot = horloge_rtc();
-    fs_init(); installe(); fs_monte_disque(); pic_pit_init();
+    fs_init(); installe(); pilotes_init(); fs_monte_disque(); pic_pit_init();
     kprintf("[noyau] POSIX-NOYAU x86_64 : %u Mo libres, %u processus max\n", pages_libres() / 256, (u64)NPROC);
 
     struct proc *p = proc_alloue();

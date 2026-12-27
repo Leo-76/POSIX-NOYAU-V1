@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Essais des ajouts (manuel, donnees de share/, outils, bibliotheques, pilotes), dans le noyau sous QEMU.
 Usage : python3 tests/ajouts.py [--iso build/posix-noyau.iso]"""
-import os, re, subprocess, sys
+import os, re, subprocess, sys, time
 
 racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(racine, "tools"))
@@ -40,5 +40,10 @@ for lot in sorted(os.listdir(os.path.join(racine, "tests/ajouts"))):
     if lot.startswith("lot"):
         exec(open(os.path.join(racine, "tests/ajouts", lot)).read())
 machine.arrete()
+# la sortie son n'est complete qu'apres l'arret : on y cherche le signal de bip
+with open(_wav, "rb") as f:
+    pcm = f.read()[44:]
+forts = sum(abs(v) > 4000 for v in struct.unpack("<%dh" % (len(pcm) // 2), pcm[:len(pcm) // 2 * 2]))
+verifie("bip : le signal arrive a la carte son", forts > 10000, "%d echantillons forts sur %d" % (forts, len(pcm) // 2))
 print("ajouts : %d/%d" % (reussis, total))
 sys.exit(0 if reussis == total else 1)

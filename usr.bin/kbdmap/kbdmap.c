@@ -1,4 +1,4 @@
-/* kbdmap -l | nom : liste ou affiche les dispositions de clavier */
+/* kbdmap -l | nom | -c nom : liste, affiche ou charge (root) les dispositions de clavier */
 #include <libc.h>
 #include "kbdmap.h"
 
@@ -21,10 +21,18 @@ static int liste(void)
     return 0;
 }
 
+static int installe(const struct disposition *d)
+{
+    int fd = open("/dev/clavier", O_WRONLY);
+    if (fd < 0 || write(fd, d, sizeof *d) != (ssize_t)sizeof *d) { perror("kbdmap: /dev/clavier"); return 1; }
+    return close(fd) ? 1 : 0;
+}
+
 int main(int ac, char **av)
 {
     static struct disposition d;
-    if (ac != 2) { dprintf(2, "usage: kbdmap -l | kbdmap nom\n"); return 2; }
+    if (ac == 3 && !strcmp(av[1], "-c")) return charge(av[2], &d, 0) ? 1 : installe(&d);
+    if (ac != 2 || !strcmp(av[1], "-c")) { dprintf(2, "usage: kbdmap -l | kbdmap nom | kbdmap -c nom\n"); return 2; }
     if (!strcmp(av[1], "-l")) return liste();
     if (charge(av[1], &d, 0)) return 1;
     puts("code  normal maj  altgr");

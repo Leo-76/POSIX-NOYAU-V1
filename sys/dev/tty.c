@@ -2,6 +2,7 @@
    avec la meme discipline de ligne termios */
 #include "k.h"
 #include "claviers.h"
+#include "pilote.h"
 #include "tty/commande.c"
 #include "tty/vga_putc.c"
 #include "tty/console_putc.c"

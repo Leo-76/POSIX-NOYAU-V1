@@ -11,8 +11,8 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class Machine:
     def __init__(self, iso=None, options=()):
         cible = ["-cdrom", iso, "-boot", "d"] if iso else ["-kernel", os.path.join(RACINE, "build/noyau.elf")]
-        cmd = ["qemu-system-x86_64", "-m", "128", "-display", "none", "-serial", "stdio", "-monitor", "none",
-               "-no-reboot", *cible, *options]
+        cmd = ["qemu-system-x86_64", "-m", "128", "-display", "none", "-serial", "stdio",
+               *([] if "-monitor" in options else ["-monitor", "none"]), "-no-reboot", *cible, *options]
         self.q = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         self.journal = b""
         self.numero = 0
@@ -53,8 +53,12 @@ class Machine:
         return texte[:m.start()], int(m.group(1))
 
     def arrete(self):
-        self.q.kill()
-        self.q.wait()
+        self.q.terminate()
+        try:
+            self.q.wait(10)
+        except subprocess.TimeoutExpired:
+            self.q.kill()
+            self.q.wait()
 
 
 def main(args):

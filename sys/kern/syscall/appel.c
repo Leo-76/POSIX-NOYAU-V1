@@ -155,6 +155,7 @@ static long appel(struct cadre *c)
     case SYS_ioctl:
         if (!(f = fd_get((int)a))) return -EBADF;
         if (!f->ip || !S_ISCHR(f->ip->mode)) return -ENOTTY;
+        if (f->ip->rdev >= RDEV_PILOTE) return pilote_ioctl(f->ip->rdev, (int)b, d);
         return tty_ioctl(f->ip->rdev, (int)b, d);
     case SYS_access: {
         CHEMIN(p, a);

@@ -4,7 +4,7 @@ static long read_fichier(struct file *f, u64 buf, u64 n)
     if (f->pipe) return pipe_lit(f, buf, n);
     if (f->sock) return sock_lit(f, buf, n);
     struct inode *ip = f->ip;
-    if (S_ISCHR(ip->mode)) return tty_de(ip->rdev, NULL) ? tty_lit(ip->rdev, buf, n, f->flags & O_NONBLOCK) : ip->rdev == 3 ? (memset((void *)buf, 0, n), (long)n) : 0;
+    if (S_ISCHR(ip->mode)) return tty_de(ip->rdev, NULL) ? tty_lit(ip->rdev, buf, n, f->flags & O_NONBLOCK) : ip->rdev == 3 ? (memset((void *)buf, 0, n), (long)n) : ip->rdev >= RDEV_PILOTE ? pilote_lit(f, buf, n) : 0;
     if (S_ISDIR(ip->mode)) return -EISDIR;
     long r = inode_lit(ip, (void *)buf, f->off, n);
     f->off += r; ip->atime = maintenant();

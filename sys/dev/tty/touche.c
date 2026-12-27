@@ -15,8 +15,8 @@ static void touche(u8 sc)
     if (sc == 0x2A || sc == 0x36) { maj = !rel; return; }
     if (rel) return;
     if (sc == 0x3A) { caps = !caps; return; }
-    if (sc == 0x57) { azerty = 1; kprintf("\n[clavier AZERTY]\n"); return; }
-    if (sc == 0x58) { azerty = 0; kprintf("\n[clavier QWERTY]\n"); return; }
+    if (sc == 0x57) { azerty = 1; clavier_charge = NULL; kprintf("\n[clavier AZERTY]\n"); return; }
+    if (sc == 0x58) { azerty = 0; clavier_charge = NULL; kprintf("\n[clavier QWERTY]\n"); return; }
     if (sc >= 0x3B && sc <= 0x44) {          /* F1 a F10, comme un xterm (F11 et F12 : disposition) */
         static const char *const f[] = { "OP", "OQ", "OR", "OS", "[15~", "[17~", "[18~", "[19~", "[20~", "[21~" };
         tty_recoit(27);
@@ -25,7 +25,11 @@ static void touche(u8 sc)
     }
     if (sc > 0x56) return;
     u8 c;
-    if (altgr && azerty) c = kb_az_a[sc];
+    const u8 *t = clavier_charge;          /* table chargee par /dev/clavier */
+    if (t) {
+        int m = maj ^ (caps && t[sc] >= 'a' && t[sc] <= 'z');
+        c = t[(altgr ? 2 : m ? 1 : 0) * CLAVIER_TOUCHES + sc];
+    } else if (altgr && azerty) c = kb_az_a[sc];
     else {
         u8 min = azerty ? kb_az_n[sc] : kb_us_n[sc];
         int m = maj ^ (caps && min >= 'a' && min <= 'z');

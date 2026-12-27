@@ -3,11 +3,13 @@ kbdmap - montre les dispositions de clavier
 SYNOPSIS
     kbdmap -l
     kbdmap nom
+    kbdmap -c nom
 
 DESCRIPTION
     Lit /usr/share/claviers/nom.kbd et affiche les caracteres de chaque
     touche : normal, majuscule, AltGr. Les codes au-dela de 127 sont ceux de
-    la page CP437. -l liste les dispositions.
+    la page CP437. -c charge la disposition pour le clavier PS/2 (root) ; F11
+    et F12 reviennent aux dispositions du noyau. -l liste les dispositions.
 
 VOIR AUSSI
     stty
