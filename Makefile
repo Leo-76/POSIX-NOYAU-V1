@@ -7,8 +7,11 @@ COMMUN = -std=gnu11 -Os -ffreestanding -fno-pic -fno-pie -fno-stack-protector -m
 KFLAGS = $(COMMUN) -mgeneral-regs-only -mcmodel=kernel -fno-tree-loop-distribute-patterns
 UFLAGS = $(COMMUN) -mcmodel=small -ffunction-sections -fno-tree-loop-distribute-patterns -Iuser/include
 B = build
-ENTETES = $(wildcard user/include/*.h user/include/sys/*.h) include/abi.h
-PROGS = init sh boite essais newgrp planif essai_if essai_fp vi essai_vi essai_reseau essai_base
+ENTETES = $(wildcard user/include/*.h user/include/*/*.h) include/abi.h
+SOURCES_C17 = $(wildcard tests/c17/*)
+# pour c17 : la bibliotheque en un seul objet, et les en-tetes
+BIBLIO = $(addprefix $(B)/u/,crt0.o libc.o libc2.o libc3.o libc4.o libc5.o libc6.o libc7.o libc8.o libc9.o libc10.o libc11.o libc12.o libc13.o libc14.o libc15.o libc16.o libm.o libm_env.o libm_complexe.o setjmp.o)
+PROGS = init sh boite essais newgrp planif essai_if essai_fp vi essai_vi essai_reseau essai_base c17 essai_c17
 KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o fil.o sock.o ata.o disque.o binaires.o)
 
 all: $(B)/noyau.elf
@@ -30,9 +33,15 @@ $(B)/bin/%: $(B)/u/crt0.o $(B)/u/bin/%.o $(B)/u/libc.o $(B)/u/libc2.o $(B)/u/lib
 	$(LD) -static -s --gc-sections -z max-page-size=0x1000 -T user/user.ld -o $@ $(filter %.o,$^)
 
 # les programmes sont incorpores au noyau, qui les installe dans /bin au demarrage
-$(B)/k/binaires.o: $(addprefix $(B)/bin/,$(PROGS)) | $(B)/k
+$(B)/c17.o: $(BIBLIO)
+	$(LD) -r -o $@ $(BIBLIO)
+	$(CROSS)strip -g $@
+$(B)/k/binaires.o: $(addprefix $(B)/bin/,$(PROGS)) $(B)/c17.o $(ENTETES) $(SOURCES_C17) | $(B)/k
 	{ echo '.section .rodata'; for p in $(PROGS); do printf '.balign 16\nd_%s: .incbin "$(B)/bin/%s"\nf_%s:\nn_%s: .asciz "%s"\n' $$p $$p $$p $$p $$p; done; \
-	  printf '.balign 8\n.global binaires\nbinaires:\n'; for p in $(PROGS); do echo ".quad n_$$p, d_$$p, f_$$p"; done; echo '.quad 0, 0, 0'; } > $(B)/k/binaires.S
+	  printf '.balign 8\n.global binaires\nbinaires:\n'; for p in $(PROGS); do echo ".quad n_$$p, d_$$p, f_$$p"; done; \
+	  i=0; for f in $(ENTETES) $(SOURCES_C17) $(B)/c17.o; do i=$$((i+1)); echo ".quad nf$$i, df$$i, ff$$i"; done; echo '.quad 0, 0, 0'; \
+	  i=0; for f in $(ENTETES) $(SOURCES_C17) $(B)/c17.o; do i=$$((i+1)); case $$f in user/include/*) d=/usr/include/$${f#user/include/};; include/*) d=/usr/include/$${f#include/};; tests/c17/*) d=/usr/share/c17/$${f#tests/c17/};; *) d=/usr/lib/c17.o;; esac; \
+	    printf '.balign 16\ndf%s: .incbin "%s"\nff%s:\nnf%s: .asciz "%s"\n' $$i $$f $$i $$i $$d; done; } > $(B)/k/binaires.S
 	$(CC) -c $(B)/k/binaires.S -o $@
 
 $(B)/noyau64.elf: $(KOBJ) kernel/linker.ld

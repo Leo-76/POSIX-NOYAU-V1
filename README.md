@@ -41,7 +41,7 @@ Aucun émulateur ni code de shell repris : `user/bin/sh.c` s'exécute directemen
 | Essai | Contenu | Résultat au 26/12/2026 |
 |---|---|---|
 | `essais` (dans le noyau) | 74 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 74/74 |
-| `tests/shell.py` | 302 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 61 contrôles sur les nombres à virgule et l'horloge du processeur, et `essai_vi`, 146 contrôles sur `vi`, `ex`, terminfo et curses, et `essai_reseau`, 101 contrôles sur les prises, et `essai_base`, 41 contrôles sur `getopt`, `popen`, chaînes, nombres, dates et comptes) et des utilitaires, 12 de l'édition de ligne | 314/314 (`-kernel` et ISO) |
+| `tests/shell.py` | 303 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 61 contrôles sur les nombres à virgule et l'horloge du processeur, et `essai_vi`, 146 contrôles sur `vi`, `ex`, terminfo et curses, et `essai_reseau`, 101 contrôles sur les prises, et `essai_base`, 41 contrôles sur `getopt`, `popen`, chaînes, nombres, dates et comptes, et `essai_c17`, 22 contrôles du compilateur) et des utilitaires, 12 de l'édition de ligne | 315/315 (`-kernel` et ISO) |
 | `tests/essais.py` | les 74, plus 24 contrôles du terminal, des travaux et du shell | 98/98 (`-kernel` et ISO) |
 | `tests/systeme.py` | `fc`, `crontab` et exécution par `cron` | 19/19 (`-kernel` et ISO) |
 | `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
@@ -70,6 +70,13 @@ Testé sous QEMU en émulation sur macOS uniquement. **Ni matériel réel, ni Pa
 - **Prises** : `AF_UNIX` (flots, datagrammes, `SOCK_SEQPACKET`, descripteurs passés par `SCM_RIGHTS`) et
   boucle locale IPv4 (flots et datagrammes), sans carte réseau ; `getaddrinfo`, `getnameinfo`, `inet_pton` et
   `inet_ntop`, bases `/etc/hosts`, `services`, `protocols`, `networks`.
+- **Compilateur** : `c17`, écrit pour ce système, compile un sous-ensemble du C en code x86_64 et fait lui-même
+  l'édition des liens avec la bibliothèque (en-têtes dans `/usr/include`). Il lit les types entiers, pointeurs,
+  tableaux, structures (aussi par valeur), unions, énumérations, littéraux composés et larges, `va_list`, le
+  préprocesseur et plusieurs fichiers (`-c`, `-E`, `-o`, `-D`, `-U`, `-I`, `-l`). Il ne compile ni les nombres à
+  virgule, ni `_Complex`, `_Atomic`, `_Thread_local`, les champs de bits, les tableaux de taille variable,
+  `_Generic`, les définitions de fonctions à l'ancienne, l'assembleur en ligne ou les extensions GNU ; il
+  s'arrête alors avec un message. Il n'optimise pas, et les archives `.a` ne sont pas lues. Il se compile lui-même.
 - **Signaux** : `sigaction` (`sa_mask`, `SA_RESTART`, `SA_NODEFER`, `SA_RESETHAND`, `SA_NOCLDSTOP`,
   `SA_NOCLDWAIT`), `sigprocmask`, `sigpending`, `sigsuspend`, `pause`, `kill` avec contrôle des droits,
   arrêt et reprise, `EINTR`, fautes du processeur traduites en signaux.
