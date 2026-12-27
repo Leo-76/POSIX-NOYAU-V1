@@ -191,4 +191,4 @@ leurs propres licences. POSIX est une marque de l'IEEE.
 
 ## Manuel
 
-`man nom` affiche la page d'une commande et `man -k mot` cherche dans les résumés. Les pages sont dans `share/man/man1` ; elles couvrent les commandes principales, pas encore toutes.
+`man nom` affiche la page d'une commande et `man -k mot` cherche dans les résumés. Les pages sont dans `share/man/man1` ; il y en a une pour chaque commande de `/bin` (hors programmes d'essai) et pour les commandes internes de `sh`.
