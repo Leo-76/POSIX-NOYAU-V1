@@ -460,3 +460,19 @@ size_t wcsftime(wchar_t *d, size_t n, const wchar_t *m, const struct tm *t)
     free(e); free(x);
     return r;
 }
+size_t wcslcpy(wchar_t *d, const wchar_t *s, size_t n)
+{
+    size_t l = wcslen(s);
+    if (n) { size_t k = l < n ? l : n - 1; wmemcpy(d, s, k); d[k] = 0; }
+    return l;
+}
+size_t wcslcat(wchar_t *d, const wchar_t *s, size_t n)
+{
+    size_t l = wcsnlen(d, n);
+    return l == n ? n + wcslen(s) : l + wcslcpy(d + l, s, n - l);
+}
+/* long, long long et intmax_t ont la meme taille sur cette machine */
+long long wcstoll(const wchar_t *s, wchar_t **f, int b) { return wcstol(s, f, b); }
+unsigned long long wcstoull(const wchar_t *s, wchar_t **f, int b) { return wcstoul(s, f, b); }
+intmax_t wcstoimax(const wchar_t *s, wchar_t **f, int b) { return wcstol(s, f, b); }
+uintmax_t wcstoumax(const wchar_t *s, wchar_t **f, int b) { return wcstoul(s, f, b); }

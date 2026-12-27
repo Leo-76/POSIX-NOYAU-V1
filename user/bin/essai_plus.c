@@ -78,6 +78,7 @@ int main(void)
     V(swprintf(w, 64, L"%d-%ls", 7, L"ab") == 4 && !wcscmp(w, L"7-ab"));
     int k = 0; wchar_t mot[16];
     V(swscanf(L"42 oui", L"%d %ls", &k, mot) == 2 && k == 42 && !wcscmp(mot, L"oui"));
+    V(wcslcpy(w, L"abc", 3) == 3 && !wcscmp(w, L"ab") && wcslcat(w, L"cd", 64) == 4 && wcstoll(L"-12", NULL, 10) == -12);
     char32_t u; V(mbrtoc32(&u, "z", 1, NULL) == 1 && u == 'z');
 
     /* ndbm */

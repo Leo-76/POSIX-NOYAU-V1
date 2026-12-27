@@ -35,6 +35,9 @@ int fwprintf(FILE *, const wchar_t *, ...), wprintf(const wchar_t *, ...), swpri
 int vfwprintf(FILE *, const wchar_t *, va_list), vwprintf(const wchar_t *, va_list), vswprintf(wchar_t *, size_t, const wchar_t *, va_list);
 int fwscanf(FILE *, const wchar_t *, ...), wscanf(const wchar_t *, ...), swscanf(const wchar_t *, const wchar_t *, ...);
 int vfwscanf(FILE *, const wchar_t *, va_list), vwscanf(const wchar_t *, va_list), vswscanf(const wchar_t *, const wchar_t *, va_list);
+size_t wcslcpy(wchar_t *, const wchar_t *, size_t), wcslcat(wchar_t *, const wchar_t *, size_t);
+long long wcstoll(const wchar_t *, wchar_t **, int); unsigned long long wcstoull(const wchar_t *, wchar_t **, int);
+intmax_t wcstoimax(const wchar_t *, wchar_t **, int); uintmax_t wcstoumax(const wchar_t *, wchar_t **, int);
 struct tm; size_t wcsftime(wchar_t *, size_t, const wchar_t *, const struct tm *);
 wchar_t *wcschr(const wchar_t *, wchar_t);
 #endif
