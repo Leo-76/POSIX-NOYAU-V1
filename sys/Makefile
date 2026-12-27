@@ -6,10 +6,11 @@ KFLAGS = $(COMMUN) -iquote $(TOP)/include -iquote sys -mgeneral-regs-only -mcmod
 # /bin, dans l'ordre d'installation
 PROGS = init sh boite essais newgrp planif essai_if essai_fp vi essai_vi essai_reseau essai_base c17 essai_c17 \
         ar nm strip m4 patch make awk lex yacc cflow ctags cxref essai_devt essai_plus ipcs ipcrm essai_noyau \
-        sha256sum sha512sum chiffre passwd su login paquet essai_crypto trace psh pdp11
+        sha256sum sha512sum chiffre passwd su login paquet essai_crypto trace psh pdp11 man
 SOURCES_C17 = $(wildcard $(TOP)/tests/c17/*)
 SOURCES_DEVT = $(wildcard $(TOP)/tests/devt/*)
 ARCHIVES = $(B)/libl.a $(B)/liby.a
+PAGES = $(wildcard $(TOP)/share/man/man1/*.1)
 ETC = $(addprefix $(TOP)/etc/,passwd group hosts networks protocols services motd aide shadow)
 # l'ordre des objets est celui de l'edition des liens
 KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o ipc.o trace.o entropie.o sha256.o fil.o sock.o ata.o disque.o etc.o binaires.o)
@@ -30,8 +31,8 @@ $(B)/k/%.o: %.S | $(B)/k
 $(B)/k/etc.o: $(ETC) $(TOP)/tools/incorpore_etc.sh | $(B)/k
 	sh $(TOP)/tools/incorpore_etc.sh $(ETC) > $(B)/k/etc.S
 	$(CC) -c $(B)/k/etc.S -o $@
-$(B)/k/binaires.o: $(addprefix $(B)/bin/,$(PROGS)) $(B)/c17.o $(ARCHIVES) $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) $(TOP)/tools/incorpore.sh | $(B)/k
-	sh $(TOP)/tools/incorpore.sh $(TOP) $(B) "$(PROGS)" $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) $(ARCHIVES) $(B)/c17.o > $(B)/k/binaires.S
+$(B)/k/binaires.o: $(addprefix $(B)/bin/,$(PROGS)) $(B)/c17.o $(ARCHIVES) $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) $(PAGES) $(TOP)/tools/incorpore.sh | $(B)/k
+	sh $(TOP)/tools/incorpore.sh $(TOP) $(B) "$(PROGS)" $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) $(ARCHIVES) $(PAGES) $(B)/c17.o > $(B)/k/binaires.S
 	$(CC) -c $(B)/k/binaires.S -o $@
 
 $(B)/noyau64.elf: $(KOBJ) amd64/linker.ld

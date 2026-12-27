@@ -13,6 +13,7 @@ for f in "$@"; do
     i=$((i+1))
     case $f in
     "$top"/include/*) d=/usr/include/${f#"$top"/include/};;
+    "$top"/share/man/*) d=/usr/share/man/${f#"$top"/share/man/};;
     "$top"/tests/c17/*) d=/usr/share/c17/${f#"$top"/tests/c17/};;
     "$top"/tests/devt/*) d=/usr/share/devt/${f#"$top"/tests/devt/};;
     *.a) d=/usr/lib/${f##*/};;

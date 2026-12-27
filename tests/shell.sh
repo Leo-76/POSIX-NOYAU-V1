@@ -432,4 +432,14 @@ rm /tmp/p.sh /tmp/v7/bin/salut
 essai_noyau; v noyau $? 0
 essai_noyau -c; v ipcs "$(ipcs -qms | grep -c 0x00004242)" 3
 ipcrm -Q 0x4242 -M 0x4242 -S 0x4242; v ipcrm "$?,$(ipcs | grep -c 0x0000)" 0,0
+# pages de manuel
+v man-titre "$(man ls | head -n 1)" "ls - lister des fichiers"
+v man-option "$(man grep | grep -c 'ignorer la casse')" 1
+man absent 2>/dev/null; v man-absent $? 1
+man 2>/dev/null; v man-usage $? 2
+v man-k "$(man -k repertoires | grep -c '^mkdir ')" 1
+man -k zzzz >/dev/null; v man-k-rien $? 1
+v man-deux "$(man pwd echo | grep -c SYNOPSIS)" 2
+n_pages=0; for p in /usr/share/man/man1/*.1; do c=${p##*/}; command -v ${c%.1} >/dev/null && n_pages=$((n_pages+1)); done
+v man-commandes $n_pages 21
 echo "shell : $((n-e))/$n"
