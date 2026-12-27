@@ -1,0 +1,40 @@
+# le noyau, qui incorpore les programmes et les installe au demarrage
+TOP = ..
+include $(TOP)/share/mk/bsd.own.mk
+
+KFLAGS = $(COMMUN) -iquote $(TOP)/include -iquote sys -mgeneral-regs-only -mcmodel=kernel -fno-tree-loop-distribute-patterns
+# /bin, dans l'ordre d'installation
+PROGS = init sh boite essais newgrp planif essai_if essai_fp vi essai_vi essai_reseau essai_base c17 essai_c17 \
+        ar nm strip m4 patch make awk lex yacc cflow ctags cxref essai_devt essai_plus ipcs ipcrm essai_noyau
+SOURCES_C17 = $(wildcard $(TOP)/tests/c17/*)
+SOURCES_DEVT = $(wildcard $(TOP)/tests/devt/*)
+ARCHIVES = $(B)/libl.a $(B)/liby.a
+ETC = $(addprefix $(TOP)/etc/,passwd group hosts networks protocols services motd aide)
+# l'ordre des objets est celui de l'edition des liens
+KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o ipc.o fil.o sock.o ata.o disque.o etc.o binaires.o)
+
+vpath %.c kern vm fs net dev
+vpath %.S amd64
+
+.DEFAULT_GOAL := all
+all: $(B)/noyau.elf
+
+$(B)/k/%.o: %.c sys/k.h $(TOP)/include/abi.h dev/claviers.h | $(B)/k
+	$(CC) $(KFLAGS) -c $< -o $@
+$(B)/k/%.o: %.S | $(B)/k
+	$(CC) -c $< -o $@
+$(B)/k/etc.o: $(ETC) $(TOP)/tools/incorpore_etc.sh | $(B)/k
+	sh $(TOP)/tools/incorpore_etc.sh $(ETC) > $(B)/k/etc.S
+	$(CC) -c $(B)/k/etc.S -o $@
+$(B)/k/binaires.o: $(addprefix $(B)/bin/,$(PROGS)) $(B)/c17.o $(ARCHIVES) $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) $(TOP)/tools/incorpore.sh | $(B)/k
+	sh $(TOP)/tools/incorpore.sh $(TOP) $(B) "$(PROGS)" $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) $(ARCHIVES) $(B)/c17.o > $(B)/k/binaires.S
+	$(CC) -c $(B)/k/binaires.S -o $@
+
+$(B)/noyau64.elf: $(KOBJ) amd64/linker.ld
+	$(LD) -z max-page-size=0x1000 -T amd64/linker.ld -o $@ $(KOBJ)
+# Multiboot 1 exige une enveloppe ELF 32 bits
+$(B)/noyau.elf: $(B)/noyau64.elf
+	$(OBJCOPY) -O elf32-i386 $< $@
+$(B)/k:
+	mkdir -p $@
+.PHONY: all

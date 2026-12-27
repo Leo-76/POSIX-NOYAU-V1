@@ -1,0 +1,10 @@
+echo	7/tcp
+echo	7/udp
+ftp	21/tcp
+ssh	22/tcp
+telnet	23/tcp
+smtp	25/tcp	mail
+domain	53/tcp
+domain	53/udp
+http	80/tcp	www
+talk	517/udp

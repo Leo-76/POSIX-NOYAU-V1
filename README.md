@@ -139,17 +139,22 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
 
 ## Organisation
 
-    sys/            noyau : démarrage, mémoire, processus, signaux, fichiers, terminal, exec, appels
+    sys/            noyau : amd64 (démarrage, interruptions), kern, vm, fs, net, dev, sys (k.h)
     bin/            sh, et boite qui réunit les utilitaires
     sbin/           init
     usr.bin/        newgrp, outils de développement, c17, vi, ipcs, ipcrm
     usr.sbin/       planif (at, batch, crontab, cron)
     lib/            libc (avec crt0 et le script d'édition des liens), libm, libl, liby
     include/        en-têtes ; abi.h est partagé avec le noyau (numéros d'appels et de signaux, structures)
-    tests/  iso/    programmes d'essai, pilotes QEMU, fabrication de l'ISO
+    etc/            fichiers installés dans /etc au démarrage
+    stand/          configuration du chargeur de démarrage
+    share/mk/       règles communes de construction
+    release/        fabrication de l'ISO
+    tools/          scripts de construction
+    tests/          programmes d'essai et pilotes QEMU
 
-Chaque commande a son dossier : `<groupe>/<nom>/<nom>.c`. Les en-têtes communs à plusieurs commandes
-d'un groupe sont à la racine du groupe.
+Chaque commande et chaque bibliothèque a son dossier et son Makefile (`make -C bin/sh`). Les en-têtes
+communs à plusieurs commandes d'un groupe sont à la racine du groupe.
 
 Les appels passent par `int 0x80` avec les registres 64 bits ; des binaires Linux ne tournent pas
 pour autant sur ce noyau.

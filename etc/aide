@@ -1,0 +1,4 @@
+Commandes : ls /bin
+Shell : | < > >> 2> ; && || & $VAR * ? jobs fg bg cd export
+Ctrl-C interrompt, Ctrl-Z suspend, Ctrl-D termine.
+Clavier PS/2 : AZERTY (F12 QWERTY, F11 AZERTY). arret : eteint QEMU.
