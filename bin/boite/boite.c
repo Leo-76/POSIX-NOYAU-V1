@@ -36,20 +36,7 @@ int main(int ac, char **av)
     else if (EST("mkfifo")) { for (int i = 1; i < ac; i++) if (mkfifo(av[i], 0666)) echec(av[i]); }
     else if (EST("touch")) { for (int i = 1; i < ac; i++) { if (utime(av[i], 0)) { int f = open(av[i], O_WRONLY | O_CREAT, 0666); if (f < 0) echec(av[i]); else close(f); } } }
     else if (EST("chmod") && ac > 2) { for (int i = 2; i < ac; i++) if (chmod(av[i], strtol(av[1], 0, 8))) echec(av[i]); }
-    else if (EST("wc")) {
-        int i = 1, choix = 0;
-        for (; i < ac && av[i][0] == '-' && av[i][1]; i++)
-            for (char *p = av[i] + 1; *p; p++) choix |= *p == 'l' ? 1 : *p == 'w' ? 2 : *p == 'c' ? 4 : 0;
-        int f = i < ac ? open(av[i], O_RDONLY) : 0; char b[512]; ssize_t n; long v[3] = { 0 }; int dans = 0;
-        if (f < 0) { echec(av[i]); return 1; }
-        while ((n = read(f, b, sizeof b)) > 0) for (int k = 0; k < n; k++, v[2]++) {
-            v[0] += b[k] == '\n';
-            if (isspace(b[k])) dans = 0; else if (!dans) dans = 1, v[1]++;
-        }
-        if (!choix) choix = 7;
-        for (int k = 0, deja = 0; k < 3; k++) if (choix & (1 << k)) printf(deja++ ? " %ld" : "%ld", v[k]);
-        printf("\n");
-    } else if (EST("head")) {
+    else if (EST("head")) {
         int max = 10, i = 1; if (ac > 2 && !strcmp(av[1], "-n")) max = atoi(av[2]), i = 3;
         else if (ac > 1 && av[1][0] == '-' && av[1][1]) max = atoi(av[1] + (av[1][1] == 'n' ? 2 : 1)), i = 2;
         int f = i < ac ? open(av[i], O_RDONLY) : 0; char x;

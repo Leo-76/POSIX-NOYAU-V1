@@ -14,4 +14,5 @@
 #include "courants/cmp.c"
 #include "courants/od.c"
 #include "courants/date.c"
+#include "courants/wc.c"
 #include "courants/fait_outil.c"

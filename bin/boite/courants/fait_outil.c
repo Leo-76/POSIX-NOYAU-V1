@@ -64,6 +64,7 @@ static int fait_outil(const char *c, int ac, char **av)
     if (EST_("cmp")) return fait_cmp(ac, av);
     if (EST_("od")) return fait_od(ac, av);
     if (EST_("date")) return fait_date(ac, av);
+    if (EST_("wc")) return fait_wc(ac, av);
     if (EST_("mkdir")) return fait_mkdir(ac, av);
     if (EST_("ln")) return fait_ln(ac, av);
     if (EST_("readlink")) return fait_readlink(ac, av);

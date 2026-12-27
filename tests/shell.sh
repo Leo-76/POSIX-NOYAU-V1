@@ -383,6 +383,24 @@ paquet -r /tmp/r retirer salut; v paquet-retirer "$?,$([ -e /tmp/r/usr ] && echo
 printf 'PQT1 mal\nf 644 2 ../hors\nx\n' > /tmp/m.pqt; paquet -r /tmp/r installer /tmp/m.pqt 2>/dev/null; v paquet-remontee "$?,$([ -e /tmp/hors ] && echo sorti)" "1,"
 printf 'PQT1 mal\nf 644 2 /tmp/hors\nx\n' > /tmp/m.pqt; paquet -r /tmp/r installer /tmp/m.pqt 2>/dev/null; v paquet-absolu "$?,$([ -e /tmp/hors ] && echo sorti)" "1,"
 ln -s /tmp /tmp/r/lien; printf 'PQT1 mal\nf 644 2 lien/hors\nx\n' > /tmp/m.pqt; paquet -r /tmp/r installer /tmp/m.pqt 2>/dev/null; v paquet-par-lien "$?,$([ -e /tmp/hors ] && echo sorti)" "1,"
+# wc : un nom par fichier, un total, l'entree standard sans nom
+printf 'un deux\ntrois\n' > /tmp/w1; printf 'a b c' > /tmp/w2
+v wc-fichier "$(wc /tmp/w1)" "2 3 14 /tmp/w1"
+v wc-total "$(wc /tmp/w1 /tmp/w2)" "2 3 14 /tmp/w1
+0 3 5 /tmp/w2
+2 6 19 total"
+v wc-entree "$(wc < /tmp/w1)" "2 3 14"
+v wc-tiret "$(wc -l - < /tmp/w1)" "2 -"
+v wc-options "$(wc -l /tmp/w1; wc -w /tmp/w1; wc -c /tmp/w1; wc -m /tmp/w1; wc -cl /tmp/w1)" "2 /tmp/w1
+3 /tmp/w1
+14 /tmp/w1
+14 /tmp/w1
+2 14 /tmp/w1"
+v wc-illisible "$(wc -l /tmp/absent /tmp/w1 2>/dev/null; echo $?)" "2 /tmp/w1
+2 total
+1"
+wc -z /tmp/w1 2>/dev/null; v wc-usage $? 2
+rm /tmp/w1 /tmp/w2
 essai_noyau; v noyau $? 0
 essai_noyau -c; v ipcs "$(ipcs -qms | grep -c 0x00004242)" 3
 ipcrm -Q 0x4242 -M 0x4242 -S 0x4242; v ipcrm "$?,$(ipcs | grep -c 0x0000)" 0,0
