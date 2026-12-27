@@ -156,6 +156,10 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
 Chaque commande et chaque bibliothèque a son dossier et son Makefile (`make -C bin/sh`). Les en-têtes
 communs à plusieurs commandes d'un groupe sont à la racine du groupe.
 
+La bibliothèque, le noyau et les utilitaires de `boite` sont découpés en petits fichiers d'après leurs
+fonctions : `lib/libc/<thème>.c` inclut dans l'ordre les fichiers de `lib/libc/<thème>/`, et de même dans `sys/`.
+Ces fragments ne se compilent pas seuls.
+
 Les appels passent par `int 0x80` avec les registres 64 bits ; des binaires Linux ne tournent pas
 pour autant sur ce noyau.
 

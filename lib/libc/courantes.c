@@ -1,0 +1,21 @@
+/* fonctions courantes : options, popen, chaines, conversions, asprintf */
+#include <libc.h>
+#include <posix.h>
+#include "courantes/getopt.c"
+#include "courantes/popen.c"
+#include "courantes/pclose.c"
+#include "courantes/pipe2.c"
+#include "courantes/dup3.c"
+#include "courantes/truncate.c"
+#include "courantes/gethostname.c"
+#include "courantes/getlogin_r.c"
+#include "courantes/strtok_r.c"
+#include "courantes/strlcpy.c"
+#include "courantes/strlcat.c"
+#include "courantes/strtoll.c"
+#include "courantes/strtoull.c"
+#include "courantes/atoll.c"
+#include "courantes/llabs.c"
+#include "courantes/lldiv.c"
+#include "courantes/vasprintf.c"
+#include "courantes/asprintf.c"

@@ -1,0 +1,46 @@
+static void previent_orphelins(int pgid)
+{
+    int arrete = 0;
+    for (int i = 0; i < NPROC; i++) arrete |= procs[i].etat == ARRETE && procs[i].pgid == pgid;
+    if (arrete && groupe_orphelin(pgid, cur)) { signal_groupe(pgid, SIGHUP); signal_groupe(pgid, SIGCONT); }
+}
+
+static void libere(struct proc *p) { p->etat = LIBRE; p->pid = p->pgid = p->sid = 0; }
+
+void proc_exit(int statut)
+{
+    if (cur->pid == 1) { kprintf("[noyau] init s'est termine (statut %d)\n", statut); panique("init mort"); }
+    autres_fils_tues();
+    robuste_libere(moi);
+    ipc_fin(cur->pid);
+    if (moi->tenu) { struct file *t = moi->tenu; moi->tenu = NULL; file_ferme(t); }
+    for (int i = 0; i < OPEN_MAX; i++) if (cur->fd[i]) { file_ferme(cur->fd[i]); cur->fd[i] = NULL; }
+    shm_detache_tout(cur);
+    regions_libere(cur);
+    iput(cur->cwd); cur->cwd = NULL;
+    if (cur->sid == cur->pid) tty_fin_session(cur->sid);
+    vm_noyau(); vm_detruit(cur->pml4); cur->pml4 = NULL;
+    struct proc *pere = NULL, *init = NULL;
+    for (int i = 0; i < NPROC; i++) if (procs[i].etat != LIBRE) {
+        if (procs[i].pid == 1) init = &procs[i];
+        if (procs[i].pid == cur->ppid) pere = &procs[i];
+    }
+    /* les orphelins sont adoptes par init */
+    for (int i = 0; i < NPROC; i++) if (procs[i].etat != LIBRE && procs[i].ppid == cur->pid) {
+        procs[i].ppid = 1;
+        if (procs[i].etat == ZOMBIE) { signal_envoie(init, SIGCHLD); reveiller(init); }
+        if (procs[i].pgid != cur->pgid) previent_orphelins(procs[i].pgid);
+    }
+    previent_orphelins(cur->pgid);
+    cur->statut = statut; cur->etat = ZOMBIE;
+    if (pere) {
+        int oublie = pere->act[SIGCHLD].sa_handler == SIG_IGN || (pere->act[SIGCHLD].sa_flags & SA_NOCLDWAIT);
+        if (statut & 0x7f) signal_fils(pere, cur, CLD_KILLED, statut & 0x7f);
+        else signal_fils(pere, cur, CLD_EXITED, statut >> 8);
+        reveiller(pere);
+        if (oublie) libere(cur);        /* pas de zombie si le pere ignore SIGCHLD */
+    }
+    moi->etat = F_LIBRE;               /* sa pile noyau sert encore jusqu'au changement de contexte */
+    sched();
+    panique("un zombie s'est reveille");
+}

@@ -9,7 +9,7 @@ CIBLES = $(addprefix $(OBJDIR)/,$(OBJS))
 .DEFAULT_GOAL := all
 all: $(if $(ARCHIVE),$(B)/$(ARCHIVE),$(CIBLES))
 
-$(OBJDIR)/%.o: %.c $(ENTETES) $(wildcard *.h) | $(OBJDIR)
+$(OBJDIR)/%.o: %.c $(ENTETES) $(wildcard *.h */*.c) | $(OBJDIR)
 	$(CC) $(UFLAGS) -c $< -o $@
 $(OBJDIR)/%.o: %.S | $(OBJDIR)
 	$(CC) -c $< -o $@

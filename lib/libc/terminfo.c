@@ -1,0 +1,21 @@
+/* terminfo : analyse du format source, format compile propre a ce systeme, tparm */
+#include <libc.h>
+#include <term.h>
+#include <stdarg.h>
+#include <fcntl.h>
+#include "terminfo/__ti_analyse.c"
+#include "terminfo/__ti_lit_compile.c"
+#include "terminfo/__ti_charge.c"
+#include "terminfo/__ti_compile.c"
+#include "terminfo/set_curterm.c"
+#include "terminfo/del_curterm.c"
+#include "terminfo/tigetflag.c"
+#include "terminfo/tigetnum.c"
+#include "terminfo/tigetstr.c"
+#include "terminfo/setupterm.c"
+#include "terminfo/instancie.c"
+#include "terminfo/tparm.c"
+#include "terminfo/tiparm.c"
+#include "terminfo/restartterm.c"
+#include "terminfo/tputs.c"
+#include "terminfo/putp.c"

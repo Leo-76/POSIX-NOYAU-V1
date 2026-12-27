@@ -10,7 +10,7 @@ endif
 	@$(MAKE) --no-print-directory LIBS_OK=1 programme
 programme: $(B)/bin/$(PROG)
 
-$(B)/u/bin/$(PROG).o: $(PROG).c $(ENTETES) $(wildcard *.h ../*.h) | $(B)/u/bin
+$(B)/u/bin/$(PROG).o: $(PROG).c $(ENTETES) $(wildcard *.h ../*.h */*.c) | $(B)/u/bin
 	$(CC) $(UFLAGS) -c $< -o $@
 $(B)/bin/$(PROG): $(B)/u/crt0.o $(B)/u/bin/$(PROG).o $(LIBOBJS) $(TOP)/lib/libc/user.ld | $(B)/bin
 	$(LD) -static -s --gc-sections -z max-page-size=0x1000 -T $(TOP)/lib/libc/user.ld -o $@ $(filter %.o,$^)

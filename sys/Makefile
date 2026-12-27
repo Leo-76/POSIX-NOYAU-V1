@@ -19,7 +19,7 @@ vpath %.S amd64
 .DEFAULT_GOAL := all
 all: $(B)/noyau.elf
 
-$(B)/k/%.o: %.c sys/k.h $(TOP)/include/abi.h dev/claviers.h | $(B)/k
+$(B)/k/%.o: %.c sys/k.h $(TOP)/include/abi.h dev/claviers.h $(wildcard */*/*.c) | $(B)/k
 	$(CC) $(KFLAGS) -c $< -o $@
 $(B)/k/%.o: %.S | $(B)/k
 	$(CC) -c $< -o $@

@@ -1,0 +1,66 @@
+/* les fichiers de etc/, incorpores au noyau (tools/incorpore_etc.sh) */
+#define ETC(n) extern const char etc_##n[], etc_##n##_fin[];
+ETC(passwd) ETC(group) ETC(hosts) ETC(networks) ETC(protocols) ETC(services) ETC(motd) ETC(aide)
+
+static void installe(void)
+{
+    static const char *dirs[] = { "/bin", "/dev", "/tmp", "/etc", "/home", "/home/invite", "/dev/shm", "/dev/mqueue", "/dev/sem", "/var", "/var/log", "/var/run" };
+    for (int i = 0; i < (int)(sizeof dirs / sizeof *dirs); i++) fs_mkdir(dirs[i], 0755);
+    struct inode *ip;
+    namei("/tmp", &ip); ip->mode = S_IFDIR | 01777;
+    for (int i = 6; i < 9; i++) { namei(dirs[i], &ip); ip->mode = S_IFDIR | 01777; }
+    /* files d'attente de cron : seul root y ecrit, at et crontab sont set-uid */
+    static const char *spool[] = { "/var/spool", "/var/spool/cron", "/var/spool/at", "/var/mail" };
+    for (int i = 0; i < 4; i++) fs_mkdir(spool[i], i == 1 || i == 2 ? 0700 : 0755);
+    namei("/home/invite", &ip); ip->uid = ip->gid = 1000;
+    fs_cree("/var/log/messages", S_IFREG | 0622, 0, NULL);
+    fs_cree("/dev/console", S_IFCHR | 0666, 1, NULL);
+    fs_cree("/dev/tty", S_IFCHR | 0666, RDEV_TTY, NULL);
+    fs_cree("/dev/ptmx", S_IFCHR | 0666, RDEV_PTMX, NULL);
+    for (int i = 0; i < 8; i++) {                  /* les pseudo-terminaux */
+        static char pts[] = "/dev/pts/0";
+        if (!i) fs_mkdir("/dev/pts", 0755);
+        pts[9] = (char)('0' + i);
+        fs_cree(pts, S_IFCHR | 0600, RDEV_ESCLAVE + i, NULL);
+    }
+    fs_cree("/dev/null", S_IFCHR | 0666, 2, NULL);
+    fs_cree("/dev/zero", S_IFCHR | 0666, 3, NULL);
+    for (const struct binaire *b = binaires; b->nom; b++) {
+        /* un nom complet designe un fichier de donnees : ses dossiers sont crees au passage */
+        char p[PATH_MAX] = "/bin/"; strlcpy(p + 5, b->nom, sizeof p - 5);
+        int donnees = b->nom[0] == '/';
+        if (donnees) {
+            strlcpy(p, b->nom, sizeof p);
+            for (int i = 1; p[i]; i++) if (p[i] == '/') { p[i] = 0; if (namei(p, &ip)) fs_mkdir(p, 0755); p[i] = '/'; }
+        }
+        if (fs_cree(p, S_IFREG | (donnees ? 0644 : 0755), 0, &ip) || inode_ecrit(ip, b->debut, 0, b->fin - b->debut) != b->fin - b->debut)
+            panique("installation de /bin");
+    }
+    static const char *utiles = "echo cat ls pwd mkdir rmdir rm mkfifo touch mv ln cp chmod wc head grep env id uname sleep kill free su arret true false "
+        "sort uniq cut tr tail nl sed expr find xargs cmp od date du tee seq basename dirname yes which sync chown "
+        "chgrp comm join paste split tty cksum dd diff ps "
+        "fold cal logname nohup more stty "
+        "file pathchk getconf time uuencode uudecode strings tsort expand unexpand asa logger locale mesg printf pr ed pax bc link unlink what csplit compress uncompress zcat df nice renice fuser readlink realpath timeout gettext ngettext msgfmt xgettext tput tabs tic infocmp untic ";
+    for (const char *p = utiles; *p; p++) {
+        char chemin[PATH_MAX] = "/bin/"; int n = 5;
+        while (*p != ' ') chemin[n++] = *p++;
+        chemin[n] = 0;
+        if (fs_link("/bin/boite", chemin)) panique("liens de /bin");
+    }
+    if (!namei("/bin/vi", &ip) && (fs_link("/bin/vi", "/bin/ex") || fs_link("/bin/vi", "/bin/view"))) panique("liens de vi");
+    /* newgrp, at, batch et crontab changent d'identite : programmes a part, set-uid root */
+    if (!namei("/bin/newgrp", &ip)) ip->mode |= S_ISUID;
+    if (!namei("/bin/planif", &ip)) {
+        ip->mode |= S_ISUID;
+        static const char *noms[] = { "/bin/at", "/bin/batch", "/bin/crontab", "/bin/cron" };
+        for (int i = 0; i < 4; i++) if (fs_link("/bin/planif", noms[i])) panique("liens de planif");
+    }
+    fs_cree("/etc/passwd", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_passwd, 0, etc_passwd_fin - etc_passwd);
+    fs_cree("/etc/hosts", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_hosts, 0, etc_hosts_fin - etc_hosts);
+    fs_cree("/etc/networks", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_networks, 0, etc_networks_fin - etc_networks);
+    fs_cree("/etc/protocols", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_protocols, 0, etc_protocols_fin - etc_protocols);
+    fs_cree("/etc/services", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_services, 0, etc_services_fin - etc_services);
+    fs_cree("/etc/group", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_group, 0, etc_group_fin - etc_group);
+    fs_cree("/etc/motd", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_motd, 0, etc_motd_fin - etc_motd);
+    fs_cree("/etc/aide", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_aide, 0, etc_aide_fin - etc_aide);
+}

@@ -1,0 +1,1 @@
+size_t mbrtoc16(char16_t *d, const char *s, size_t n, mbstate_t *e) { wchar_t w; size_t r = mbrtowc(&w, s ? s : "", s ? n : 1, e); if (s && d && r != (size_t)-2 && r != (size_t)-1) *d = w; return r; }

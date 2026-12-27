@@ -1,0 +1,1 @@
+L fdiml(L x, L y) { if (__builtin_isnan(x) || __builtin_isnan(y)) return x + y; L r = x > y ? x - y : 0; if (__builtin_isinf(r) && __builtin_isfinite(x) && __builtin_isfinite(y)) errno = ERANGE; return r; }

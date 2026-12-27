@@ -1,0 +1,31 @@
+int sys_fork(void)
+{
+    struct proc *p = proc_alloue();
+    if (!p) return -EAGAIN;
+    struct fil *f = fil_alloue(p);
+    if (f) p->pml4 = vm_nouveau();
+    if (!f || !p->pml4 || vm_copie(p->pml4, cur->pml4)) {
+        int r = f ? -ENOMEM : -EAGAIN;
+        if (p->pml4) vm_detruit(p->pml4);
+        if (f) f->etat = F_LIBRE;
+        p->etat = LIBRE; return r;
+    }
+    *f->tf = *moi->tf; f->tf->rax = 0;
+    fpu_garde(f->fpu);                  /* le fils herite l'etat flottant */
+    f->tid = p->pid;
+    p->ppid = cur->pid; p->pgid = cur->pgid; p->sid = cur->sid;
+    for (int i = 0; i < OPEN_MAX; i++) if ((p->fd[i] = cur->fd[i])) p->fd[i]->refs++;
+    p->cloexec = cur->cloexec; p->cwd = iget(cur->cwd); p->umask = cur->umask;
+    p->nice = cur->nice; p->lim_fichier = cur->lim_fichier; p->lim_fichier_max = cur->lim_fichier_max;
+    memcpy(p->nom, cur->nom, sizeof p->nom);
+    p->uid = cur->uid; p->euid = cur->euid; p->suid = cur->suid;
+    p->gid = cur->gid; p->egid = cur->egid; p->sgid = cur->sgid;
+    memcpy(p->groupes, cur->groupes, sizeof p->groupes); p->ngroupes = cur->ngroupes;
+    p->brk = cur->brk; p->brk_debut = cur->brk_debut;
+    regions_copie(p, cur);
+    memcpy(p->act, cur->act, sizeof p->act);
+    f->bloques = moi->bloques;          /* les signaux en attente et l'alarme ne sont pas herites */
+    f->pile_sig = moi->pile_sig; f->politique = moi->politique; f->prio = moi->prio; f->fsbase = moi->fsbase;
+    f->etat = F_PRET;
+    return p->pid;
+}
