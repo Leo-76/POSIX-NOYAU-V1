@@ -48,7 +48,16 @@ static int recevable(struct proc *p, int s)
         if (BIT(s) & SIG_ARRET) fils[i].pending &= ~BIT(SIGCONT);
         if (fils[i].bloques & BIT(s)) bloque = 1;
     }
-    if (s == SIGCONT) { p->pending &= ~SIG_ARRET; if (p->etat == ARRETE) p->etat = VIVANT; }
+    if (s == SIGCONT) {
+        p->pending &= ~SIG_ARRET;
+        if (p->etat == ARRETE) {                /* la reprise se voit par waitid et waitpid(WCONTINUED) */
+            p->etat = VIVANT; p->continue_signale = 1;
+            for (int i = 0; i < NPROC; i++) if (procs[i].etat != LIBRE && procs[i].pid == p->ppid) {
+                if (!(procs[i].act[SIGCHLD].sa_flags & SA_NOCLDSTOP)) signal_fils(&procs[i], p, CLD_CONTINUED, SIGCONT);
+                reveiller(&procs[i]);
+            }
+        }
+    }
     if (BIT(s) & SIG_ARRET) p->pending &= ~BIT(SIGCONT);
     if (s == SIGKILL && p->etat == ARRETE) p->etat = VIVANT;
     if (p->pid == 1 && p->act[s].sa_handler == SIG_DFL) return 0;   /* init est protege */
@@ -128,7 +137,7 @@ void signal_fils(struct proc *pere, struct proc *fils_, int code, int statut)
 }
 static void arrete(int s)
 {
-    cur->etat = ARRETE; moi->etat = F_PRET; cur->sig_arret = s; cur->arret_signale = 0;
+    cur->etat = ARRETE; moi->etat = F_PRET; cur->sig_arret = s; cur->arret_signale = 0; cur->continue_signale = 0;
     for (int i = 0; i < NPROC; i++) if (procs[i].etat != LIBRE && procs[i].pid == cur->ppid) {
         if (!(procs[i].act[SIGCHLD].sa_flags & SA_NOCLDSTOP)) signal_fils(&procs[i], cur, CLD_STOPPED, s);
         reveiller(&procs[i]);

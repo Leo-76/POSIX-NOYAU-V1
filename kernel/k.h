@@ -38,11 +38,11 @@ struct inode {
 };
 struct pipe { char *buf; u32 lu, ecrit, lecteurs, ecrivains, ouv_l, ouv_e; u8 utilise; };
 /* description de fichier ouvert : partagee par dup et fork (position commune) */
-struct file { int refs, flags; struct inode *ip; struct pipe *pipe; struct sock *sock; u64 off; };
+struct file { int refs, flags; struct inode *ip; struct pipe *pipe; struct sock *sock; u64 off; int tty;               /* esclave de pseudo-terminal ouvert : place + 1 */ };
 
 /* un processus : ce que ses fils d'execution partagent */
 enum etat { LIBRE, VIVANT, ARRETE, ZOMBIE };
-struct region { u64 debut, fin, off; struct inode *ip; u8 prot, max, partage; };
+struct region { u64 debut, fin, off; struct inode *ip; u8 prot, max, partage, shm; };
 struct proc {
     enum etat etat;
     int pid, ppid, pgid, sid, statut;
@@ -58,7 +58,7 @@ struct proc {
     siginfo_t info[NSIG];       /* signaux ordinaires en attente */
     siginfo_t file[SIGQUEUE_MAX]; int nfile;    /* signaux temps reel, dans l'ordre */
     struct minuteur { u8 pris, absolu; int clock, notifie, signo, perdus; union sigval valeur; u64 fin, periode; } minuteurs[TIMER_MAX];
-    int arret_signale, sig_arret, a_exec;
+    int arret_signale, sig_arret, a_exec, continue_signale;
     u64 utime, stime, cutime, cstime;
     long decal_cpu;                             /* pose par clock_settime */
     char nom[32];               /* dernier programme execute, pour ps */
@@ -83,6 +83,7 @@ struct fil {
     int passe, tranche;         /* pour nice : tours sautes, tics consommes */
     u8 fpu[512] __attribute__((aligned(16)));   /* registres x87 et SSE (format FXSAVE) */
     struct file *tenu;          /* fichier en cours d'utilisation pendant un appel bloquant */
+    int sem, sem_num, sem_zero; /* semop en attente : ensemble + 1, semaphore, attente de zero */
     u64 robuste;                /* adresse utilisateur de la tete de la liste des mutex robustes */
 };
 
@@ -129,7 +130,7 @@ int menu_demarrage(void); void clavier_qwerty(void); time_t horloge_rtc(void);
 /* temps.c */
 void temps_tic(struct proc *); long temps_appel(long n, u64 a, u64 b, u64 d);
 /* select.c, file.c, tty.c */
-long sys_select(u64), sys_poll(u64, u64, i64); struct file *fd_get(int); int tty_pret(void);
+long sys_select(u64), sys_poll(u64, u64, i64); struct file *fd_get(int); int tty_pret(u32 rdev, int ecriture);
 
 /* signal.c */
 int signal_info(struct proc *, int, const siginfo_t *); int signal_prend(struct fil *, int, siginfo_t *); void signal_purge(struct proc *, int); int signal_fil(struct fil *, int);
@@ -180,9 +181,17 @@ long sock_lit(struct file *, u64 buf, u64 n); long sock_ecrit(struct file *, u64
 long verrou_fcntl(struct file *, int cmd, u64 uarg);
 void verrous_libere(struct inode *, int pid);
 
-/* tty.c */
-void tty_init(void); void tty_recoit(u8); long tty_lit(u64, u64, int nonblock); long tty_ecrit(u64, u64);
-long tty_ioctl(int, u64); void console_putc(char); void clavier_irq(void); void serie_irq(void);
+/* tty.c ; numeros de peripheriques des terminaux (2 : /dev/null, 3 : /dev/zero) */
+#define RDEV_CONSOLE 1
+#define RDEV_TTY 4                      /* /dev/tty : le terminal de controle */
+#define RDEV_PTMX 5
+#define RDEV_ESCLAVE 16                 /* /dev/pts/0 a 7 */
+#define RDEV_MAITRE 32
+struct tty; struct file;
+void tty_init(void); void tty_recoit(u8); struct tty *tty_de(u32 rdev, int *maitre);
+long tty_lit(u32 rdev, u64, u64, int nonblock); long tty_ecrit(u32 rdev, u64, u64, int nonblock);
+long tty_ioctl(u32 rdev, int, u64); void console_putc(char); void clavier_irq(void); void serie_irq(void);
+int pty_ouvre_maitre(struct file *); int tty_ouvre(struct file *, int drapeaux); void tty_ferme(struct file *);
 void tty_fin_session(int sid); void tty_minuteur(void);
 
 /* exec.c */
@@ -191,4 +200,12 @@ long exec_noyau(const char *, char *const argv[], char *const envp[]);
 
 /* syscall.c */
 void syscall(struct cadre *);
+long ipc_appel(struct cadre *);
+void ipc_fin(int pid);
+void shm_detache_tout(struct proc *);
+long mmap_segment(struct inode *, u64 adr, int prot);
+long mmap_detache(u64 adr, struct inode **);
+long sys_waitid(int genre, int id, u64 uinfo, int options);
+long sys_ppoll(u64 u, u64 nb, u64 udelai, u64 umasque);
+long sys_fexecve(int fd, u64 argv, u64 envp);
 #endif

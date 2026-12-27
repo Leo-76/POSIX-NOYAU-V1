@@ -357,4 +357,7 @@ essai_base >/tmp/base.log 2>&1; v courantes $? 0; cat /tmp/base.log; rm /tmp/bas
 essai_c17 >/tmp/c17.log 2>&1; v compilateur $? 0; cat /tmp/c17.log; rm /tmp/c17.log
 essai_devt >/tmp/devt.log 2>&1; v developpement $? 0; cat /tmp/devt.log; rm /tmp/devt.log
 essai_plus >/tmp/plus.log 2>&1; v complements $? 0; cat /tmp/plus.log; rm /tmp/plus.log
+essai_noyau; v noyau $? 0
+essai_noyau -c; v ipcs "$(ipcs -qms | grep -c 0x00004242)" 3
+ipcrm -Q 0x4242 -M 0x4242 -S 0x4242; v ipcrm "$?,$(ipcs | grep -c 0x0000)" 0,0
 echo "shell : $((n-e))/$n"

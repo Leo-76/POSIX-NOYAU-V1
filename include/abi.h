@@ -29,7 +29,10 @@ enum {
     SYS_lstat=6, SYS_symlink=88, SYS_readlink=89, SYS_lchown=94,
     SYS_fchdir=81, SYS_openat=257, SYS_mkdirat=258, SYS_mknodat=259, SYS_fchownat=260, SYS_fstatat=262, SYS_unlinkat=263,
     SYS_renameat=264, SYS_linkat=265, SYS_symlinkat=266, SYS_readlinkat=267, SYS_fchmodat=268, SYS_faccessat=269,
-    SYS_set_robust_list=273, SYS_utimensat=280
+    SYS_set_robust_list=273, SYS_utimensat=280,
+    SYS_shmget=29, SYS_shmat=30, SYS_shmctl=31, SYS_semget=64, SYS_semop=65, SYS_semctl=66, SYS_shmdt=67, SYS_msgget=68,
+    SYS_msgsnd=69, SYS_msgrcv=70, SYS_msgctl=71, SYS_fchown=93, SYS_setreuid=113, SYS_setregid=114, SYS_setresuid=117,
+    SYS_getresuid=118, SYS_setresgid=119, SYS_getresgid=120, SYS_waitid=247, SYS_ppoll=271, SYS_getrandom=318, SYS_execveat=322
 };
 
 /* erreurs */
@@ -37,7 +40,7 @@ enum {
     EPERM=1, ENOENT, ESRCH, EINTR, EIO, ENXIO, E2BIG, ENOEXEC, EBADF, ECHILD, EAGAIN, ENOMEM, EACCES, EFAULT,
     EBUSY=16, EEXIST, EXDEV, ENODEV, ENOTDIR, EISDIR, EINVAL, ENFILE, EMFILE, ENOTTY, EFBIG=27, ENOSPC, ESPIPE,
     EROFS, EMLINK, EPIPE, EDOM, ERANGE, EDEADLK=35, ENAMETOOLONG=36, ENOLCK=37, ENOSYS=38, ENOTEMPTY=39, ELOOP=40,
-    ENOMSG=42, EBADMSG=74, EOVERFLOW=75, EILSEQ=84, EMSGSIZE=90, ENOTSUP=95, ETIMEDOUT=110, EPROTO=71, ENOTSOCK=88, EDESTADDRREQ=89, EPROTOTYPE=91, ENOPROTOOPT=92, EPROTONOSUPPORT=93,
+    ENOMSG=42, EIDRM=43, EBADMSG=74, EOVERFLOW=75, EILSEQ=84, EMSGSIZE=90, ENOTSUP=95, ETIMEDOUT=110, EPROTO=71, ENOTSOCK=88, EDESTADDRREQ=89, EPROTOTYPE=91, ENOPROTOOPT=92, EPROTONOSUPPORT=93,
     EAFNOSUPPORT=97, EADDRINUSE=98, EADDRNOTAVAIL=99, ENETDOWN=100, ENETUNREACH=101, ENETRESET=102, ECONNABORTED=103, ECONNRESET=104,
     ENOBUFS=105, EISCONN=106, ENOTCONN=107, ECONNREFUSED=111, EHOSTUNREACH=113, EALREADY=114, EOWNERDEAD=130, ENOTRECOVERABLE=131, EINPROGRESS=115, ECANCELED=125
 };
@@ -128,6 +131,7 @@ struct utimbuf { time_t actime, modtime; };
 #define AT_REMOVEDIR 0x200
 #define AT_EACCESS 0x200
 #define AT_SYMLINK_FOLLOW 0x400
+#define AT_EMPTY_PATH 0x1000
 #define UTIME_NOW ((1L << 30) - 1)
 #define UTIME_OMIT ((1L << 30) - 2)
 /* maillon de la liste des mutex robustes d'un fil, parcourue par le noyau quand le fil disparait */
@@ -140,6 +144,12 @@ struct tms { clock_t tms_utime, tms_stime, tms_cutime, tms_cstime; };
 /* attente */
 #define WNOHANG 1
 #define WUNTRACED 2
+#define WSTOPPED 2
+#define WEXITED 4
+#define WCONTINUED 8
+#define WNOWAIT 0x01000000
+typedef enum { P_ALL, P_PID, P_PGID } idtype_t;
+#define WIFCONTINUED(s) ((s) == 0xffff)
 #define WIFEXITED(s) (((s) & 0x7f) == 0)
 #define WEXITSTATUS(s) (((s) >> 8) & 0xff)
 #define WIFSTOPPED(s) (((s) & 0xff) == 0x7f)
@@ -251,6 +261,8 @@ struct winsize { u16 ws_row, ws_col, ws_xpixel, ws_ypixel; };
 #define TCSBRK 0x5409
 #define TCXONC 0x540A
 #define TCFLSH 0x540B
+#define TIOCGPTN 0x80045430
+#define TIOCSPTLCK 0x40045431
 struct termios { u32 c_iflag, c_oflag, c_cflag, c_lflag; u8 c_cc[20]; u32 c_ispeed, c_ospeed; };
 #define ICRNL 0400
 #define BRKINT 02
@@ -279,6 +291,7 @@ struct termios { u32 c_iflag, c_oflag, c_cflag, c_lflag; u8 c_cc[20]; u32 c_ispe
 #define NOFLSH 0200
 #define IEXTEN 0100000
 #define OPOST 1
+#define ONLCR 4
 #define ISIG 1
 #define ICANON 2
 #define ECHO 8
@@ -311,6 +324,43 @@ struct statvfs { unsigned long f_bsize, f_frsize; u64 f_blocks, f_bfree, f_bavai
 struct fichinfo { int pid; u32 uid, dev; u64 ino; int genre; };
 struct procinfo { int pid, ppid, pgid, sid; u32 uid; int zombie; u64 temps; char nom[32]; };
 struct meminfo { u64 pages_libres, pages_totales, procs, inodes, fichiers; };
+/* ---------- IPC System V ---------- */
+typedef int key_t;
+typedef unsigned long msgqnum_t, msglen_t, shmatt_t;
+#define IPC_PRIVATE ((key_t)0)
+#define IPC_CREAT 01000
+#define IPC_EXCL 02000
+#define IPC_NOWAIT 04000
+#define IPC_RMID 0
+#define IPC_SET 1
+#define IPC_STAT 2
+/* propre a ce systeme, pour ipcs : l'objet de la place donnee ; rend son identifiant */
+#define IPC_STAT_INDEX 100
+/* dans le mode rendu par IPC_STAT_INDEX : un envoi ou une reception attend sur la file */
+#define IPC_ATTEND_ENVOI 01000
+#define IPC_ATTEND_RECEPTION 02000
+struct ipc_perm { uid_t uid; gid_t gid; uid_t cuid; gid_t cgid; mode_t mode; key_t __key; unsigned __seq; };
+struct msqid_ds { struct ipc_perm msg_perm; msgqnum_t msg_qnum; msglen_t msg_qbytes, msg_cbytes; pid_t msg_lspid, msg_lrpid; time_t msg_stime, msg_rtime, msg_ctime; };
+#define MSG_NOERROR 010000
+#define MSGMAX 4096UL
+#define MSGMNB 16384UL
+struct semid_ds { struct ipc_perm sem_perm; unsigned long sem_nsems; time_t sem_otime, sem_ctime; };
+struct sembuf { unsigned short sem_num; short sem_op, sem_flg; };
+#define SEM_UNDO 010000
+#define GETPID 11
+#define GETVAL 12
+#define GETALL 13
+#define GETNCNT 14
+#define GETZCNT 15
+#define SETVAL 16
+#define SETALL 17
+#define SEMVMX 32767
+#define SEMOPM 32
+struct shmid_ds { struct ipc_perm shm_perm; size_t shm_segsz; pid_t shm_lpid, shm_cpid; shmatt_t shm_nattch; time_t shm_atime, shm_dtime, shm_ctime; };
+#define SHM_RDONLY 010000
+#define SHM_RND 020000
+#define SHMMAX (512 * 4096UL)
+
 /* ---------- prises (sockets) ---------- */
 enum { SYS_truncate = 76, SYS_dup3 = 292, SYS_pipe2 = 293, SYS_socket = 41, SYS_connect, SYS_accept, SYS_sendto, SYS_recvfrom, SYS_sendmsg, SYS_recvmsg, SYS_shutdown,
        SYS_bind, SYS_listen, SYS_getsockname, SYS_getpeername, SYS_socketpair, SYS_setsockopt, SYS_getsockopt, SYS_accept4 = 288 };

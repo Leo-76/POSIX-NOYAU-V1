@@ -38,6 +38,7 @@ void file_lache(struct file *f)
 {
     if (--f->refs) return;
     if (f->sock) sock_ferme(f->sock);
+    tty_ferme(f);
     struct pipe *p = f->pipe;
     if (p) {
         if (lisible(f)) p->lecteurs--;
@@ -95,6 +96,8 @@ long sys_open(const char *chemin, int flags, u32 mode)
     f->flags = flags; f->ip = iget(ip);
     if (S_ISFIFO(ip->mode)) {
         if ((r = fifo_ouvre(f, ip))) { file_ferme(f); return r; }
+    } else if (S_ISCHR(ip->mode)) {
+        if ((r = ip->rdev == RDEV_PTMX ? pty_ouvre_maitre(f) : tty_ouvre(f, flags))) { file_ferme(f); return r; }
     } else if ((flags & O_TRUNC) && S_ISREG(ip->mode) && acc != O_RDONLY) inode_tronque(ip, 0);
     cur->fd[fd] = f;
     if (flags & O_CLOEXEC) cur->cloexec |= 1u << fd; else cur->cloexec &= ~(1u << fd);
@@ -157,7 +160,7 @@ static long read_fichier(struct file *f, u64 buf, u64 n)
     if (f->pipe) return pipe_lit(f, buf, n);
     if (f->sock) return sock_lit(f, buf, n);
     struct inode *ip = f->ip;
-    if (S_ISCHR(ip->mode)) return ip->rdev == 1 ? tty_lit(buf, n, f->flags & O_NONBLOCK) : ip->rdev == 3 ? (memset((void *)buf, 0, n), (long)n) : 0;
+    if (S_ISCHR(ip->mode)) return tty_de(ip->rdev, NULL) ? tty_lit(ip->rdev, buf, n, f->flags & O_NONBLOCK) : ip->rdev == 3 ? (memset((void *)buf, 0, n), (long)n) : 0;
     if (S_ISDIR(ip->mode)) return -EISDIR;
     long r = inode_lit(ip, (void *)buf, f->off, n);
     f->off += r; ip->atime = maintenant();
@@ -179,7 +182,7 @@ static long write_fichier(struct file *f, u64 buf, u64 n)
     if (f->pipe) return pipe_ecrit(f, buf, n);
     if (f->sock) return sock_ecrit(f, buf, n);
     struct inode *ip = f->ip;
-    if (S_ISCHR(ip->mode)) return ip->rdev == 1 ? tty_ecrit(buf, n) : (long)n;
+    if (S_ISCHR(ip->mode)) return tty_de(ip->rdev, NULL) ? tty_ecrit(ip->rdev, buf, n, f->flags & O_NONBLOCK) : (long)n;
     if (f->flags & O_APPEND) f->off = ip->size;
     if (n && S_ISREG(ip->mode)) {           /* RLIMIT_FSIZE : ecriture partielle, puis SIGXFSZ */
         if (f->off >= cur->lim_fichier) { signal_envoie(cur, SIGXFSZ); return -EFBIG; }

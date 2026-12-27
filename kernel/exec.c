@@ -55,16 +55,18 @@ static void ecrit_va(u64 *pml4, u64 va, const void *s, u64 n)
 }
 
 /* remplace l'image du processus courant par le contenu de args */
-static long execute(const char *chemin)
+/* donne : le fichier deja ouvert (fexecve) ; chemin ne sert alors que de nom */
+static long execute(const char *chemin, struct inode *donne)
 {
-    struct inode *ip; int r;
+    struct inode *ip = donne; int r;
     char interp[PATH_MAX], opt[64] = "";
     for (int niveau = 0;; niveau++) {
-        if ((r = namei(chemin, &ip))) return r;
+        if (!donne && (r = namei(chemin, &ip))) return r;
         if (!S_ISREG(ip->mode)) return -EACCES;
         if ((r = permission(ip, X_OK))) return r;
         char l[PATH_MAX + 64]; long n = inode_lit(ip, l, 0, sizeof l - 1);
         if (n < 2 || l[0] != '#' || l[1] != '!') break;
+        if (donne) return -ENOEXEC;          /* un script aurait besoin d'un nom a donner a l'interprete */
         if (niveau) return -ENOEXEC;
         l[n] = 0;
         char *p = l + 2; int k = 0;
@@ -107,6 +109,7 @@ static long execute(const char *chemin)
     /* les mots NULL sont deja nuls : pages neuves */
     autres_fils_tues();
     robuste_libere(moi);
+    shm_detache_tout(cur);
     regions_libere(cur);
     moi->tid = cur->pid; moi->fsbase = 0; msr_fs(0);
     u64 *ancien = cur->pml4;
@@ -135,12 +138,26 @@ long sys_execve(const char *chemin, u64 argv, u64 envp)
     args.n = args.argc = args.envc = 0;
     int r = ajoute_user(argv, &args.argc);
     if (!r) r = ajoute_user(envp, &args.envc);
-    return r ? r : execute(chemin);
+    return r ? r : execute(chemin, NULL);
+}
+long sys_fexecve(int fd, u64 argv, u64 envp)
+{
+    struct file *f = fd_get(fd);
+    if (!f) return -EBADF;
+    if (!f->ip) return -EACCES;
+    args.n = args.argc = args.envc = 0;
+    int r = ajoute_user(argv, &args.argc);
+    if (!r) r = ajoute_user(envp, &args.envc);
+    if (r) return r;
+    struct inode *ip = iget(f->ip);         /* le descripteur peut etre ferme par exec (FD_CLOEXEC) */
+    r = (int)execute("fexecve", ip);
+    iput(ip);
+    return r;
 }
 long exec_noyau(const char *chemin, char *const argv[], char *const envp[])
 {
     args.n = args.argc = args.envc = 0;
     for (; argv[args.argc]; args.argc++) if (ajoute(argv[args.argc])) return -E2BIG;
     for (; envp[args.envc]; args.envc++) if (ajoute(envp[args.envc])) return -E2BIG;
-    return execute(chemin);
+    return execute(chemin, NULL);
 }

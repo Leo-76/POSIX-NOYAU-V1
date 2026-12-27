@@ -115,7 +115,7 @@ long sys_mmap(u64 u)
     struct region *r = region_libre();
     if (!r) return -ENOMEM;
     if (!ip && n / PAGE >= pages_libres()) return -ENOMEM;
-    *r = (struct region){ a, a + n, ip ? (u64)m.decalage : 0, ip ? iget(ip) : NULL, (u8)m.prot, (u8)max, type == MAP_SHARED };
+    *r = (struct region){ a, a + n, ip ? (u64)m.decalage : 0, ip ? iget(ip) : NULL, (u8)m.prot, (u8)max, type == MAP_SHARED, 0 };
     for (u64 v = a; v < a + n; v += PAGE) {
         int e = 0;
         if (ip && type == MAP_SHARED) e = pose_partagee(r, v);
@@ -133,6 +133,30 @@ long sys_mmap(u64 u)
     if (ip) ip->atime = maintenant();
     vm_active(cur->pml4);
     return (long)a;
+}
+/* shmat : le segment entier, a l'adresse demandee (libre) ou a une place libre */
+long mmap_segment(struct inode *ip, u64 adr, int prot)
+{
+    u64 n = HAUT(ip->size), a = adr;
+    if (adr) { if (adr < MMAP_BAS || adr + n > MMAP_HAUT || !libre_entre(adr, adr + n)) return -EINVAL; }
+    else if (!(a = cherche_place(n))) return -ENOMEM;
+    struct region *r = region_libre();
+    if (!r) return -EMFILE;
+    *r = (struct region){ a, a + n, 0, iget(ip), (u8)prot, (u8)prot, 1, 1 };
+    for (u64 v = a; v < a + n; v += PAGE) { int e = pose_partagee(r, v); if (e) { retire(a, a + n); return e; } }
+    vm_active(cur->pml4);
+    return (long)a;
+}
+long mmap_detache(u64 a, struct inode **ip)
+{
+    struct region *r = region_de(a);
+    if (!r || !r->shm || r->debut != a || r->off) return -EINVAL;
+    *ip = r->ip;
+    u64 b = a + HAUT(r->ip->size);
+    if (coupe(b)) return -ENOMEM;
+    retire(a, b);
+    vm_active(cur->pml4);
+    return 0;
 }
 long sys_munmap(u64 a, u64 long_)
 {

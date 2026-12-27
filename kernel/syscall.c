@@ -186,6 +186,56 @@ static long appel_at(struct cadre *c)
     return r;
 }
 
+/* les nouveaux identifiants non privilegies doivent etre parmi les trois actuels ; -1 : inchange */
+static int permis(u32 v, u32 reel, u32 eff, u32 sauve) { return v == ~0u || v == reel || v == eff || v == sauve; }
+static long change_ids(u32 *reel, u32 *eff, u32 *sauve, u32 r, u32 e, u32 s)
+{
+    if (cur->euid && !(permis(r, *reel, *eff, *sauve) && permis(e, *reel, *eff, *sauve) && permis(s, *reel, *eff, *sauve))) return -EPERM;
+    if (r != ~0u) *reel = r;
+    if (e != ~0u) *eff = e;
+    if (s != ~0u) *sauve = s;
+    return 0;
+}
+/* setreuid et setregid : l'identifiant sauvegarde suit l'effectif quand le reel est pose ou l'effectif change */
+static long change_deux(u32 *reel, u32 *eff, u32 *sauve, u32 r, u32 e)
+{
+    if (cur->euid && !(permis(r, *reel, *eff, *reel) && permis(e, *reel, *eff, *sauve))) return -EPERM;
+    u32 ancien = *reel;
+    if (r != ~0u) *reel = r;
+    if (e != ~0u) *eff = e;
+    if (r != ~0u || (e != ~0u && e != ancien)) *sauve = *eff;
+    return 0;
+}
+static long change_proprietaire(struct inode *ip, u32 uid, u32 gid)
+{
+    if (cur->euid && (cur->euid != ip->uid || (uid != ~0u && uid != ip->uid) || (gid != ~0u && !membre(gid)))) return -EPERM;
+    if (uid != ~0u) ip->uid = uid;
+    if (gid != ~0u) ip->gid = gid;
+    if (cur->euid) ip->mode &= ~(S_ISUID | S_ISGID);
+    ip->ctime = maintenant();
+    disque_inode(ip);
+    return 0;
+}
+/* seule source d'alea : l'instruction RDRAND du processeur, quand il l'a */
+static long alea(u64 u, u64 n)
+{
+    static int present = -1;
+    if (present < 0) {
+        u32 a = 1, b, c, d;
+        __asm__ volatile("cpuid" : "+a"(a), "=b"(b), "=c"(c), "=d"(d));
+        present = c >> 30 & 1;
+    }
+    if (n > 256) return -EINVAL;
+    if (!present) return -ENOSYS;
+    for (u64 fait = 0; fait < n; fait += 8) {
+        u64 v; u8 bon = 0;
+        for (int i = 0; i < 10 && !bon; i++) __asm__ volatile("rdrand %0; setc %1" : "=r"(v), "=qm"(bon) :: "cc");
+        if (!bon) return -EIO;
+        if (copyout(u + fait, &v, n - fait < 8 ? n - fait : 8)) return -EFAULT;
+    }
+    return 0;
+}
+
 static long appel(struct cadre *c)
 {
     u64 a = c->rdi, b = c->rsi, d = c->rdx;
@@ -278,8 +328,8 @@ static long appel(struct cadre *c)
     case SYS_pause: while (!dormir(&moi->pending)) { } return -EINTR;
     case SYS_ioctl:
         if (!(f = fd_get((int)a))) return -EBADF;
-        if (!f->ip || !S_ISCHR(f->ip->mode) || f->ip->rdev != 1) return -ENOTTY;
-        return tty_ioctl((int)b, d);
+        if (!f->ip || !S_ISCHR(f->ip->mode)) return -ENOTTY;
+        return tty_ioctl(f->ip->rdev, (int)b, d);
     case SYS_access: {
         CHEMIN(p, a);
         /* access utilise l'identite reelle */
@@ -413,14 +463,33 @@ static long appel(struct cadre *c)
     case SYS_chown: case SYS_lchown: {
         CHEMIN(p, a);
         if ((r = c->rax == SYS_chown ? namei(p, &ip) : lnamei(p, &ip))) return r;
-        if (cur->euid && (cur->euid != ip->uid || ((u32)b != ~0u && (u32)b != ip->uid) || ((u32)d != ~0u && !membre((u32)d)))) return -EPERM;
-        if ((u32)b != ~0u) ip->uid = (u32)b;
-        if ((u32)d != ~0u) ip->gid = (u32)d;
-        if (cur->euid) ip->mode &= ~(S_ISUID | S_ISGID);
-        ip->ctime = maintenant();
-        disque_inode(ip);
+        return change_proprietaire(ip, (u32)b, (u32)d);
+    }
+    case SYS_fchown:
+        if (!(f = fd_get((int)a))) return -EBADF;
+        if (!f->ip) return -EINVAL;
+        return change_proprietaire(f->ip, (u32)b, (u32)d);
+    case SYS_setreuid: return change_deux(&cur->uid, &cur->euid, &cur->suid, (u32)a, (u32)b);
+    case SYS_setregid: return change_deux(&cur->gid, &cur->egid, &cur->sgid, (u32)a, (u32)b);
+    case SYS_setresuid: return change_ids(&cur->uid, &cur->euid, &cur->suid, (u32)a, (u32)b, (u32)d);
+    case SYS_setresgid: return change_ids(&cur->gid, &cur->egid, &cur->sgid, (u32)a, (u32)b, (u32)d);
+    case SYS_getresuid: case SYS_getresgid: {
+        int g = c->rax == SYS_getresgid;
+        if (copyout(a, g ? &cur->gid : &cur->uid, 4) || copyout(b, g ? &cur->egid : &cur->euid, 4) || copyout(d, g ? &cur->sgid : &cur->suid, 4)) return -EFAULT;
         return 0;
     }
+    case SYS_getrandom: return alea(a, b);
+    case SYS_waitid: return sys_waitid((int)a, (int)b, d, (int)c->r10);
+    case SYS_ppoll: return sys_ppoll(a, b, d, c->r10);
+    case SYS_execveat: {
+        char vide;
+        if (c->r8 != AT_EMPTY_PATH) return -ENOSYS;
+        if (copyin(&vide, b, 1)) return -EFAULT;
+        return vide ? -EINVAL : sys_fexecve((int)a, d, c->r10);
+    }
+    case SYS_shmget: case SYS_shmat: case SYS_shmctl: case SYS_shmdt: case SYS_semget: case SYS_semop: case SYS_semctl:
+    case SYS_msgget: case SYS_msgsnd: case SYS_msgrcv: case SYS_msgctl:
+        return ipc_appel(c);
     case SYS_utime: {
         CHEMIN(p, a);
         struct utimbuf t = { maintenant(), maintenant() };
@@ -608,6 +677,6 @@ void syscall(struct cadre *c)
     moi->tf = c;
     if (num == SYS_sigreturn) { sys_sigreturn(c); signaux_livre(c, -1); return; }
     long r = appel(c);
-    if (num != SYS_execve || r) c->rax = r;
+    if ((num != SYS_execve && num != SYS_execveat) || r) c->rax = r;
     signaux_livre(c, (int)num);
 }

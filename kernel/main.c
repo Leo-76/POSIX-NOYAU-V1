@@ -113,7 +113,14 @@ static void installe(void)
     namei("/home/invite", &ip); ip->uid = ip->gid = 1000;
     fs_cree("/var/log/messages", S_IFREG | 0622, 0, NULL);
     fs_cree("/dev/console", S_IFCHR | 0666, 1, NULL);
-    fs_cree("/dev/tty", S_IFCHR | 0666, 1, NULL);
+    fs_cree("/dev/tty", S_IFCHR | 0666, RDEV_TTY, NULL);
+    fs_cree("/dev/ptmx", S_IFCHR | 0666, RDEV_PTMX, NULL);
+    for (int i = 0; i < 8; i++) {                  /* les pseudo-terminaux */
+        static char pts[] = "/dev/pts/0";
+        if (!i) fs_mkdir("/dev/pts", 0755);
+        pts[9] = (char)('0' + i);
+        fs_cree(pts, S_IFCHR | 0600, RDEV_ESCLAVE + i, NULL);
+    }
     fs_cree("/dev/null", S_IFCHR | 0666, 2, NULL);
     fs_cree("/dev/zero", S_IFCHR | 0666, 3, NULL);
     for (const struct binaire *b = binaires; b->nom; b++) {

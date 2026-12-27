@@ -1,16 +1,26 @@
-/* Terminal unique : liaison serie + ecran VGA + clavier PS/2, discipline de ligne termios */
+/* Terminaux : la console (liaison serie + ecran VGA + clavier PS/2) et les pseudo-terminaux,
+   avec la meme discipline de ligne termios */
 #include "k.h"
 #include "claviers.h"
 #define COM 0x3F8
 #define TAILLE 1024
 #define FIN 0x100                       /* marque Ctrl-D dans le tampon */
-static struct termios tio;
-static u16 pret[TAILLE]; static u32 lu, ecrit;
-static char ligne[256]; static u32 nl;
-static int fg, session, suspendu;
-static u64 dernier_octet;
-static struct winsize taille_ecran = { 25, 80, 0, 0 };
-#define EST(c, i) ((c) && (c) == tio.c_cc[i])       /* 0 = _POSIX_VDISABLE */
+#define SORTIE 4096
+#define NPTY 8
+struct tty {
+    struct termios tio;
+    u16 pret[TAILLE]; u32 lu, ecrit;            /* entree prete a etre lue */
+    char ligne[256]; u32 nl;                    /* ligne en cours de frappe */
+    int fg, session, suspendu;
+    u64 dernier_octet;
+    struct winsize taille;
+    /* pseudo-terminal : ce que lit le cote maitre */
+    int maitre, verrou, ouverts, deja_ouvert;
+    u8 sortie[SORTIE]; u32 slu, secr;
+};
+static struct tty ttys[1 + NPTY];               /* 0 : la console */
+#define CONSOLE (&ttys[0])
+#define EST(t, c, i) ((c) && (c) == (t)->tio.c_cc[i])       /* 0 = _POSIX_VDISABLE */
 
 /* Ecran VGA : assez des suites de commande VT100/ANSI pour un editeur plein ecran */
 #define LIGNES 25
@@ -157,61 +167,77 @@ void console_putc(char c)
     if (c == '\n') { serie_putc('\r'); vga_putc('\r'); }
     serie_putc(c); vga_putc(c);
 }
+static void tty_neuf(struct tty *t)
+{
+    memset(t, 0, sizeof *t);
+    t->tio.c_iflag = ICRNL; t->tio.c_oflag = OPOST; t->tio.c_lflag = ISIG | ICANON | ECHO | ECHOE;
+    t->tio.c_cc[VINTR] = 3; t->tio.c_cc[VQUIT] = 28; t->tio.c_cc[VERASE] = 127; t->tio.c_cc[VKILL] = 21;
+    t->tio.c_cc[VEOF] = 4; t->tio.c_cc[VSUSP] = 26; t->tio.c_cc[VMIN] = 1; t->tio.c_cc[VSTART] = 17; t->tio.c_cc[VSTOP] = 19;
+    t->tio.c_cflag = CS8 | CREAD | CLOCAL; t->tio.c_lflag |= ECHOK; t->tio.c_ispeed = t->tio.c_ospeed = 115200;
+    t->taille = (struct winsize){ 25, 80, 0, 0 };
+}
 void tty_init(void)
 {
     outb(COM + 1, 0); outb(COM + 3, 0x80); outb(COM, 1); outb(COM + 1, 0);
     outb(COM + 3, 3); outb(COM + 2, 0xC7); outb(COM + 4, 0x0B); outb(COM + 1, 1);
     serie = inb(COM + 5) != 0xFF;
     vga_raz();
-    tio.c_iflag = ICRNL; tio.c_oflag = OPOST; tio.c_lflag = ISIG | ICANON | ECHO | ECHOE;
-    tio.c_cc[VINTR] = 3; tio.c_cc[VQUIT] = 28; tio.c_cc[VERASE] = 127; tio.c_cc[VKILL] = 21;
-    tio.c_cc[VEOF] = 4; tio.c_cc[VSUSP] = 26; tio.c_cc[VMIN] = 1; tio.c_cc[VSTART] = 17; tio.c_cc[VSTOP] = 19;
-    tio.c_cflag = CS8 | CREAD | CLOCAL; tio.c_lflag |= ECHOK; tio.c_ispeed = tio.c_ospeed = 115200;
+    tty_neuf(CONSOLE);
 }
-static void pousse(u16 c) { if (ecrit - lu < TAILLE) pret[ecrit++ % TAILLE] = c; }
-static void echo(u8 c)
+static void pousse(struct tty *t, u16 c) { if (t->ecrit - t->lu < TAILLE) t->pret[t->ecrit++ % TAILLE] = c; }
+static u32 place_sortie(struct tty *t) { return SORTIE - (t->secr - t->slu); }
+static void pousse_sortie(struct tty *t, u8 c) { if (place_sortie(t)) t->sortie[t->secr++ % SORTIE] = c; }
+/* un octet emis vers le terminal : ecran et serie, ou tampon lu par le maitre */
+static void emet(struct tty *t, u8 c)
 {
-    if (!(tio.c_lflag & ECHO) && !(c == '\n' && (tio.c_lflag & ECHONL) && (tio.c_lflag & ICANON))) return;
-    if (c < 32 && c != '\n' && c != '\t') { console_putc('^'); console_putc(c + 64); }
-    else console_putc(c);
+    if (t == CONSOLE) { console_putc(c); return; }
+    if (c == '\n' && (t->tio.c_oflag & OPOST) && (t->tio.c_oflag & ONLCR)) pousse_sortie(t, '\r');
+    pousse_sortie(t, c);
+    reveiller(t->sortie);
 }
-static void efface_un(void)
+static void echo(struct tty *t, u8 c)
 {
-    nl--;
-    if ((tio.c_lflag & ECHO) && (tio.c_lflag & ECHOE)) { console_putc('\b'); console_putc(' '); console_putc('\b'); }
+    if (!(t->tio.c_lflag & ECHO) && !(c == '\n' && (t->tio.c_lflag & ECHONL) && (t->tio.c_lflag & ICANON))) return;
+    if (c < 32 && c != '\n' && c != '\t') { emet(t, '^'); emet(t, c + 64); }
+    else emet(t, c);
 }
-void tty_recoit(u8 c)
+static void efface_un(struct tty *t)
 {
-    if (tio.c_iflag & ISTRIP) c &= 0x7f;
-    if (c == '\r') { if (tio.c_iflag & IGNCR) return; if (tio.c_iflag & ICRNL) c = '\n'; }
-    else if (c == '\n' && (tio.c_iflag & INLCR)) c = '\r';
-    if (tio.c_iflag & IXON) {
-        if (c && c == tio.c_cc[VSTOP]) { suspendu = 1; return; }
-        if (c && c == tio.c_cc[VSTART]) { suspendu = 0; reveiller(&suspendu); return; }
-    }
-    if (tio.c_lflag & ISIG) {
-        int s = EST(c, VINTR) ? SIGINT : EST(c, VQUIT) ? SIGQUIT : EST(c, VSUSP) ? SIGTSTP : 0;
-        if (s) { if (!(tio.c_lflag & NOFLSH)) nl = 0, lu = ecrit; echo(c); echo('\n'); if (fg) signal_groupe(fg, s); return; }
-    }
-    if (!(tio.c_lflag & ICANON)) { pousse(c); echo(c); dernier_octet = tics; reveiller(pret); return; }
-    if (EST(c, VERASE) || c == '\b') { if (nl) efface_un(); return; }
-    if (EST(c, VKILL)) { while (nl) efface_un(); return; }
-    if (EST(c, VEOF)) {
-        for (u32 i = 0; i < nl; i++) pousse((u8)ligne[i]);
-        if (!nl) pousse(FIN);
-        nl = 0; reveiller(pret); return;
-    }
-    echo(c);
-    if (c == '\n' || EST(c, VEOL)) {
-        for (u32 i = 0; i < nl; i++) pousse((u8)ligne[i]);
-        pousse(c); nl = 0; reveiller(pret);
-    } else if (nl < sizeof ligne) ligne[nl++] = c;
+    t->nl--;
+    if ((t->tio.c_lflag & ECHO) && (t->tio.c_lflag & ECHOE)) { emet(t, '\b'); emet(t, ' '); emet(t, '\b'); }
 }
+static void recoit(struct tty *t, u8 c)
+{
+    if (t->tio.c_iflag & ISTRIP) c &= 0x7f;
+    if (c == '\r') { if (t->tio.c_iflag & IGNCR) return; if (t->tio.c_iflag & ICRNL) c = '\n'; }
+    else if (c == '\n' && (t->tio.c_iflag & INLCR)) c = '\r';
+    if (t->tio.c_iflag & IXON) {
+        if (c && c == t->tio.c_cc[VSTOP]) { t->suspendu = 1; return; }
+        if (c && c == t->tio.c_cc[VSTART]) { t->suspendu = 0; reveiller(&t->suspendu); return; }
+    }
+    if (t->tio.c_lflag & ISIG) {
+        int s = EST(t, c, VINTR) ? SIGINT : EST(t, c, VQUIT) ? SIGQUIT : EST(t, c, VSUSP) ? SIGTSTP : 0;
+        if (s) { if (!(t->tio.c_lflag & NOFLSH)) t->nl = 0, t->lu = t->ecrit; echo(t, c); echo(t, '\n'); if (t->fg) signal_groupe(t->fg, s); return; }
+    }
+    if (!(t->tio.c_lflag & ICANON)) { pousse(t, c); echo(t, c); t->dernier_octet = tics; reveiller(t->pret); return; }
+    if (EST(t, c, VERASE) || c == '\b') { if (t->nl) efface_un(t); return; }
+    if (EST(t, c, VKILL)) { while (t->nl) efface_un(t); return; }
+    if (EST(t, c, VEOF)) {
+        for (u32 i = 0; i < t->nl; i++) pousse(t, (u8)t->ligne[i]);
+        if (!t->nl) pousse(t, FIN);
+        t->nl = 0; reveiller(t->pret); return;
+    }
+    echo(t, c);
+    if (c == '\n' || EST(t, c, VEOL)) {
+        for (u32 i = 0; i < t->nl; i++) pousse(t, (u8)t->ligne[i]);
+        pousse(t, c); t->nl = 0; reveiller(t->pret);
+    } else if (t->nl < sizeof t->ligne) t->ligne[t->nl++] = c;
+}
+void tty_recoit(u8 c) { recoit(CONSOLE, c); }
 void serie_irq(void) { while (serie && (inb(COM + 5) & 1)) tty_recoit(inb(COM)); }
 
 static int azerty = 1;
 void clavier_qwerty(void) { azerty = 0; }
-int tty_pret(void) { return lu != ecrit; }
 static void touche(u8 sc)
 {
     static int maj, ctrl, e0, altgr, caps;
@@ -252,125 +278,270 @@ static void touche(u8 sc)
 }
 void clavier_irq(void) { while (inb(0x64) & 1) touche(inb(0x60)); }
 
-/* un processus en arriere-plan qui utilise le terminal est arrete */
-static int arriere_plan(int sig)
+/* un processus en arriere-plan qui utilise son terminal est arrete */
+static int arriere_plan(struct tty *t, int sig)
 {
-    if (cur->sid != session || cur->pgid == fg) return 0;
+    if (cur->sid != t->session || cur->pgid == t->fg) return 0;
     if ((moi->bloques & BIT(sig)) || cur->act[sig].sa_handler == SIG_IGN) return sig == SIGTTIN ? -EIO : 0;
     if (groupe_orphelin(cur->pgid, NULL)) return -EIO;
     signal_groupe(cur->pgid, sig);
     return -ERESTART;
 }
-static u32 copie(u64 buf, u64 i, u64 n)
+static u32 copie(struct tty *t, u64 buf, u64 i, u64 n)
 {
-    while (i < n && lu != ecrit) {
-        u16 c = pret[lu % TAILLE];
-        if (c == FIN) { if (!i) lu++; break; }
-        lu++;
+    while (i < n && t->lu != t->ecrit) {
+        u16 c = t->pret[t->lu % TAILLE];
+        if (c == FIN) { if (!i) t->lu++; break; }
+        t->lu++;
         ((char *)buf)[i++] = (char)c;
-        if ((tio.c_lflag & ICANON) && (c == '\n' || EST(c, VEOL))) break;
+        if ((t->tio.c_lflag & ICANON) && (c == '\n' || EST(t, c, VEOL))) break;
     }
+    reveiller(&t->lu);                  /* de la place pour le maitre */
     return (u32)i;
 }
 /* reveil periodique des lectures temporisees */
-void tty_minuteur(void) { reveiller(pret); }
-long tty_lit(u64 buf, u64 n, int nonblock)
+void tty_minuteur(void) { for (int i = 0; i <= NPTY; i++) reveiller(ttys[i].pret); }
+
+/* le terminal de controle de la session ; faute d'en avoir un, la console */
+static struct tty *controle(void)
 {
-    int r = arriere_plan(SIGTTIN);
+    for (int i = 1; i <= NPTY; i++) if (ttys[i].maitre && ttys[i].session == cur->sid) return &ttys[i];
+    return CONSOLE;
+}
+/* le terminal designe par un numero de peripherique ; *cote_maitre : le maitre d'un pseudo-terminal */
+struct tty *tty_de(u32 rdev, int *cote_maitre)
+{
+    int m = rdev >= RDEV_MAITRE && rdev < RDEV_MAITRE + NPTY;
+    if (cote_maitre) *cote_maitre = m;
+    if (rdev == RDEV_CONSOLE) return CONSOLE;
+    if (rdev == RDEV_TTY) return controle();
+    if (m) return &ttys[1 + rdev - RDEV_MAITRE];
+    if (rdev >= RDEV_ESCLAVE && rdev < RDEV_ESCLAVE + NPTY) return &ttys[1 + rdev - RDEV_ESCLAVE];
+    return NULL;
+}
+
+/* ---------- pseudo-terminaux ---------- */
+static void nom_esclave(char *d, int n) { strlcpy(d, "/dev/pts/0", 16); d[9] = (char)('0' + n); }
+static void esclave_rend(int n, u32 uid, u32 gid, u32 mode)
+{
+    char nom[16]; struct inode *ip;
+    nom_esclave(nom, n);
+    if (!namei(nom, &ip)) ip->uid = uid, ip->gid = gid, ip->mode = S_IFCHR | mode, ip->ctime = maintenant();
+}
+/* ouverture de /dev/ptmx : le fichier recoit un inode sans nom qui designe le maitre */
+int pty_ouvre_maitre(struct file *f)
+{
+    int n = 0;
+    while (n < NPTY && (ttys[1 + n].maitre || ttys[1 + n].ouverts)) n++;
+    if (n == NPTY) return -ENOSPC;
+    struct inode *ip = ialloc(S_IFCHR | 0600, 0);
+    if (!ip) return -ENFILE;
+    struct tty *t = &ttys[1 + n];
+    tty_neuf(t);
+    t->tio.c_oflag = OPOST | ONLCR;
+    t->maitre = t->verrou = 1;
+    ip->rdev = RDEV_MAITRE + n; ip->nlink = 0;
+    iput(f->ip); f->ip = iget(ip);
+    esclave_rend(n, cur->uid, cur->egid, 0620);
+    return 0;
+}
+/* ouverture d'un terminal : le cote esclave doit avoir son maitre et etre deverrouille */
+int tty_ouvre(struct file *f, int drapeaux)
+{
+    u32 rdev = f->ip->rdev;
+    if (rdev < RDEV_ESCLAVE || rdev >= RDEV_ESCLAVE + NPTY) return 0;
+    struct tty *t = &ttys[1 + rdev - RDEV_ESCLAVE];
+    if (!t->maitre || t->verrou) return -EIO;
+    t->ouverts++; t->deja_ouvert = 1; f->tty = (int)(rdev - RDEV_ESCLAVE) + 1;
+    /* un chef de session sans terminal prend celui-ci, sauf O_NOCTTY */
+    if (!(drapeaux & O_NOCTTY) && cur->sid == cur->pid && !t->session && controle() == CONSOLE && CONSOLE->session != cur->sid)
+        t->session = cur->sid, t->fg = cur->pgid;
+    return 0;
+}
+/* dernier descripteur ferme : raccrochage (maitre) ou un esclave de moins */
+void tty_ferme(struct file *f)
+{
+    if (f->tty) {
+        struct tty *t = &ttys[f->tty];
+        if (!--t->ouverts) reveiller(t->sortie);
+        return;
+    }
+    if (!f->ip || !S_ISCHR(f->ip->mode) || f->ip->rdev < RDEV_MAITRE || f->ip->rdev >= RDEV_MAITRE + NPTY) return;
+    int n = (int)(f->ip->rdev - RDEV_MAITRE);
+    struct tty *t = &ttys[1 + n];
+    if (t->fg) { signal_groupe(t->fg, SIGHUP); signal_groupe(t->fg, SIGCONT); }
+    t->maitre = t->session = t->fg = t->suspendu = 0;
+    t->lu = t->ecrit; t->nl = 0;
+    reveiller(t->pret); reveiller(t->sortie); reveiller(&t->suspendu);
+    esclave_rend(n, 0, 0, 0600);
+}
+
+/* pour select et poll */
+int tty_pret(u32 rdev, int ecriture)
+{
+    int m;
+    struct tty *t = tty_de(rdev, &m);
+    if (!t) return 1;
+    if (m) return ecriture ? t->ecrit - t->lu < TAILLE - 260 : t->slu != t->secr || (t->deja_ouvert && !t->ouverts);
+    if (ecriture) return t == CONSOLE || !t->maitre || place_sortie(t) >= 2;
+    return t->lu != t->ecrit || (t != CONSOLE && !t->maitre);
+}
+
+static long maitre_lit(struct tty *t, u64 buf, u64 n, int nonblock)
+{
+    if (!n) return 0;
+    while (t->slu == t->secr) {
+        if (t->deja_ouvert && !t->ouverts) return 0;
+        if (nonblock) return -EAGAIN;
+        if (dormir(t->sortie)) return -ERESTART;
+    }
+    u64 i = 0;
+    while (i < n && t->slu != t->secr) ((char *)buf)[i++] = (char)t->sortie[t->slu++ % SORTIE];
+    reveiller(t->sortie);               /* de la place pour l'esclave */
+    return (long)i;
+}
+static long maitre_ecrit(struct tty *t, u64 buf, u64 n, int nonblock)
+{
+    for (u64 i = 0; i < n; i++) {
+        while (t->ecrit - t->lu >= TAILLE - 260) {
+            if (nonblock) return i ? (long)i : -EAGAIN;
+            if (dormir(&t->lu)) return i ? (long)i : -ERESTART;
+        }
+        recoit(t, ((const u8 *)buf)[i]);
+    }
+    return (long)n;
+}
+
+long tty_lit(u32 rdev, u64 buf, u64 n, int nonblock)
+{
+    int m;
+    struct tty *t = tty_de(rdev, &m);
+    if (!t) return -ENXIO;
+    if (m) return maitre_lit(t, buf, n, nonblock);
+    if (t != CONSOLE && !t->maitre) return 0;
+    int r = arriere_plan(t, SIGTTIN);
     if (r) return r;
     if (!n) return 0;
-    int canon = tio.c_lflag & ICANON;
-    u64 min = canon ? 1 : tio.c_cc[VMIN], delai = canon ? 0 : tio.c_cc[VTIME] * (HZ / 10);
+    int canon = t->tio.c_lflag & ICANON;
+    u64 min = canon ? 1 : t->tio.c_cc[VMIN], delai = canon ? 0 : t->tio.c_cc[VTIME] * (HZ / 10);
     if (min > n) min = n;
     u64 debut = tics, i = 0;
     for (;;) {
-        int avait = lu != ecrit;
-        i = copie(buf, i, n);
+        int avait = t->lu != t->ecrit;
+        i = copie(t, buf, i, n);
         if (canon ? avait : (min ? i >= min : i > 0)) break;
         if (!canon && !min && !delai) break;                       /* MIN=0, TIME=0 */
         if (!canon && delai) {
             if (!min && tics - debut >= delai) break;              /* delai depuis l'appel */
-            if (min && i && tics - dernier_octet >= delai) break;  /* delai entre deux octets */
+            if (min && i && tics - t->dernier_octet >= delai) break;  /* delai entre deux octets */
         }
         if (nonblock) return i ? (long)i : -EAGAIN;
-        int interrompu = dormir(pret);
+        int interrompu = dormir(t->pret);
         if (interrompu) return i ? (long)i : interrompu;
-        if ((r = arriere_plan(SIGTTIN))) return i ? (long)i : r;
+        if (t != CONSOLE && !t->maitre) break;                     /* raccroche */
+        if ((r = arriere_plan(t, SIGTTIN))) return i ? (long)i : r;
     }
     return (long)i;
 }
-long tty_ecrit(u64 buf, u64 n)
+long tty_ecrit(u32 rdev, u64 buf, u64 n, int nonblock)
 {
-    if (tio.c_lflag & TOSTOP) { int r = arriere_plan(SIGTTOU); if (r) return r; }
-    while (suspendu) if (dormir(&suspendu)) return -ERESTART;
-    for (u64 i = 0; i < n; i++) console_putc(((char *)buf)[i]);
+    int m;
+    struct tty *t = tty_de(rdev, &m);
+    if (!t) return -ENXIO;
+    if (m) return maitre_ecrit(t, buf, n, nonblock);
+    if (t != CONSOLE && !t->maitre) return -EIO;
+    if (t->tio.c_lflag & TOSTOP) { int r = arriere_plan(t, SIGTTOU); if (r) return r; }
+    while (t->suspendu) if (dormir(&t->suspendu)) return -ERESTART;
+    for (u64 i = 0; i < n; i++) {
+        while (t != CONSOLE && place_sortie(t) < 2) {
+            if (nonblock) return i ? (long)i : -EAGAIN;
+            if (dormir(t->sortie)) return i ? (long)i : -ERESTART;
+            if (!t->maitre) return i ? (long)i : -EIO;
+        }
+        emet(t, ((const u8 *)buf)[i]);
+    }
     return (long)n;
 }
-long tty_ioctl(int req, u64 arg)
+long tty_ioctl(u32 rdev, int req, u64 arg)
 {
     i32 g;
+    int m;
+    struct tty *t = tty_de(rdev, &m);
+    if (!t) return -ENOTTY;
     switch (req) {
-    case TCGETS: return copyout(arg, &tio, sizeof tio);
+    case TIOCGPTN: g = (int)(t - ttys) - 1; return m ? copyout(arg, &g, 4) : -ENOTTY;
+    case TIOCSPTLCK:
+        if (!m) return -ENOTTY;
+        if (copyin(&g, arg, 4)) return -EFAULT;
+        t->verrou = g != 0;
+        return 0;
+    case TCGETS: return copyout(arg, &t->tio, sizeof t->tio);
     case TCSETS: case TCSETSW: case TCSETSF: {
-        int r = arriere_plan(SIGTTOU);
+        int r = arriere_plan(t, SIGTTOU);
         if (r) return r;
-        struct termios t;
-        if (copyin(&t, arg, sizeof t)) return -EFAULT;
-        tio = t;                                  /* la sortie est deja emise : rien a attendre */
-        if (!(tio.c_lflag & ICANON) && nl) {      /* la frappe d'avance devient lisible */
-            for (u32 i = 0; i < nl; i++) pousse((u8)ligne[i]);
-            nl = 0;
+        struct termios n;
+        if (copyin(&n, arg, sizeof n)) return -EFAULT;
+        t->tio = n;                               /* la sortie est deja emise : rien a attendre */
+        if (!(t->tio.c_lflag & ICANON) && t->nl) {      /* la frappe d'avance devient lisible */
+            for (u32 i = 0; i < t->nl; i++) pousse(t, (u8)t->ligne[i]);
+            t->nl = 0;
         }
-        if (req == TCSETSF) lu = ecrit, nl = 0;
-        if (!(tio.c_iflag & IXON)) suspendu = 0, reveiller(&suspendu);
-        reveiller(pret);
+        if (req == TCSETSF) t->lu = t->ecrit, t->nl = 0, reveiller(&t->lu);
+        if (!(t->tio.c_iflag & IXON)) t->suspendu = 0, reveiller(&t->suspendu);
+        reveiller(t->pret);
         return 0;
     }
     case TCFLSH: {
-        int r = arriere_plan(SIGTTOU);
+        int r = arriere_plan(t, SIGTTOU);
         if (r) return r;
         if (arg > TCIOFLUSH) return -EINVAL;
-        if (arg != TCOFLUSH) lu = ecrit, nl = 0;
+        if (arg != TCOFLUSH) t->lu = t->ecrit, t->nl = 0, reveiller(&t->lu);
         return 0;
     }
-    case TCSBRK: return arriere_plan(SIGTTOU);    /* drain ; pas de "break" sur la console */
+    case TCSBRK: return arriere_plan(t, SIGTTOU);    /* drain ; pas de "break" sur ces terminaux */
     case TCXONC: {
-        int r = arriere_plan(SIGTTOU);
+        int r = arriere_plan(t, SIGTTOU);
         if (r) return r;
-        if (arg == TCOOFF) suspendu = 1;
-        else if (arg == TCOON) suspendu = 0, reveiller(&suspendu);
-        else if (arg == TCIOFF) serie_putc(tio.c_cc[VSTOP]);
-        else if (arg == TCION) serie_putc(tio.c_cc[VSTART]);
-        else return -EINVAL;
+        if (arg == TCOOFF) t->suspendu = 1;
+        else if (arg == TCOON) t->suspendu = 0, reveiller(&t->suspendu);
+        else if (arg == TCIOFF || arg == TCION) {
+            u8 c = t->tio.c_cc[arg == TCIOFF ? VSTOP : VSTART];
+            if (t == CONSOLE) serie_putc(c); else emet(t, c);
+        } else return -EINVAL;
         return 0;
     }
-    case TIOCGWINSZ: return copyout(arg, &taille_ecran, sizeof taille_ecran);
+    case TIOCGWINSZ: return copyout(arg, &t->taille, sizeof t->taille);
     case TIOCSWINSZ: {
         struct winsize w;
         if (copyin(&w, arg, sizeof w)) return -EFAULT;
-        int change = w.ws_row != taille_ecran.ws_row || w.ws_col != taille_ecran.ws_col;
-        taille_ecran = w;
-        if (change && fg) signal_groupe(fg, SIGWINCH);
+        int change = w.ws_row != t->taille.ws_row || w.ws_col != t->taille.ws_col;
+        t->taille = w;
+        if (change && t->fg) signal_groupe(t->fg, SIGWINCH);
         return 0;
     }
-    case TIOCGPGRP: g = fg; return copyout(arg, &g, 4);
+    case TIOCGPGRP:
+        if (t != CONSOLE && !m && t->session != cur->sid) return -ENOTTY;
+        g = t->fg; return copyout(arg, &g, 4);
     case TIOCSPGRP: {
         if (copyin(&g, arg, 4)) return -EFAULT;
-        int r = session == cur->sid ? arriere_plan(SIGTTOU) : 0;
+        int r = t->session == cur->sid ? arriere_plan(t, SIGTTOU) : 0;
         if (r) return r;
-        if (!session) session = cur->sid;
-        if (cur->sid != session) return -ENOTTY;
+        if (t == CONSOLE && !t->session) t->session = cur->sid;
+        if (cur->sid != t->session) return -ENOTTY;
         int ok = 0;
-        for (int i = 0; i < NPROC; i++) ok |= procs[i].etat != LIBRE && procs[i].pgid == g && procs[i].sid == session;
+        for (int i = 0; i < NPROC; i++) ok |= procs[i].etat != LIBRE && procs[i].pgid == g && procs[i].sid == t->session;
         if (!ok) return -EPERM;
-        fg = g; return 0;
+        t->fg = g; return 0;
     }
     }
     return -EINVAL;
 }
 void tty_fin_session(int sid)
 {
-    if (sid != session) return;
-    if (fg) signal_groupe(fg, SIGHUP);
-    session = fg = 0;
+    for (int i = 0; i <= NPTY; i++) {
+        struct tty *t = &ttys[i];
+        if (sid != t->session) continue;
+        if (t->fg) signal_groupe(t->fg, SIGHUP);
+        t->session = t->fg = 0;
+    }
 }

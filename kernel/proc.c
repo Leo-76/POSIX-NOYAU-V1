@@ -211,8 +211,10 @@ void proc_exit(int statut)
     if (cur->pid == 1) { kprintf("[noyau] init s'est termine (statut %d)\n", statut); panique("init mort"); }
     autres_fils_tues();
     robuste_libere(moi);
+    ipc_fin(cur->pid);
     if (moi->tenu) { struct file *t = moi->tenu; moi->tenu = NULL; file_ferme(t); }
     for (int i = 0; i < OPEN_MAX; i++) if (cur->fd[i]) { file_ferme(cur->fd[i]); cur->fd[i] = NULL; }
+    shm_detache_tout(cur);
     regions_libere(cur);
     iput(cur->cwd); cur->cwd = NULL;
     if (cur->sid == cur->pid) tty_fin_session(cur->sid);
@@ -242,29 +244,27 @@ void proc_exit(int statut)
     panique("un zombie s'est reveille");
 }
 
-long sys_wait4(int pid, u64 ustat, int options)
+/* cherche (et attend) un fils dont l'etat change : genre P_ALL, P_PID ou P_PGID.
+   Rend 1 avec le fils et le genre de changement (CLD_*), 0 pour WNOHANG, ou une erreur. */
+static long attend(int genre, int id, int options, struct proc **res, int *quoi)
 {
-    if (ustat && !user_ok(ustat, 4, 1)) return -EFAULT;
     int interrompu = 0;
     for (;;) {
         int enfants = 0;
         for (int i = 0; i < NPROC; i++) {
             struct proc *p = &procs[i];
             if (p->etat == LIBRE || p->ppid != cur->pid) continue;
-            if (pid > 0 && p->pid != pid) continue;
-            if (pid == 0 && p->pgid != cur->pgid) continue;
-            if (pid < -1 && p->pgid != -pid) continue;
+            if (genre == P_PID && p->pid != id) continue;
+            if (genre == P_PGID && p->pgid != id) continue;
             enfants++;
-            int st, id = p->pid;
             if (p->etat == ZOMBIE) {
-                st = p->statut;
-                cur->cutime += p->utime + p->cutime; cur->cstime += p->stime + p->cstime;
-                libere(p);
-            } else if (p->etat == ARRETE && (options & WUNTRACED) && !p->arret_signale) {
-                p->arret_signale = 1; st = 0x7f | (p->sig_arret << 8);
-            } else continue;
-            if (ustat) *(i32 *)ustat = st;
-            return id;
+                if (!(options & WEXITED)) continue;
+                *quoi = p->statut & 0x7f ? CLD_KILLED : CLD_EXITED;
+            } else if (p->etat == ARRETE && (options & WSTOPPED) && !p->arret_signale) *quoi = CLD_STOPPED;
+            else if (p->continue_signale && (options & WCONTINUED)) *quoi = CLD_CONTINUED;
+            else continue;
+            *res = p;
+            return 1;
         }
         if (!enfants) return -ECHILD;
         if (options & WNOHANG) return 0;
@@ -272,4 +272,46 @@ long sys_wait4(int pid, u64 ustat, int options)
         if (interrompu) return -ERESTART;
         interrompu = dormir(cur);
     }
+}
+/* le changement rapporte est consomme ; un fils termine est recolte */
+static void consomme(struct proc *p, int quoi)
+{
+    if (quoi == CLD_STOPPED) p->arret_signale = 1;
+    else if (quoi == CLD_CONTINUED) p->continue_signale = 0;
+    else {
+        cur->cutime += p->utime + p->cutime; cur->cstime += p->stime + p->cstime;
+        libere(p);
+    }
+}
+
+long sys_wait4(int pid, u64 ustat, int options)
+{
+    if (ustat && !user_ok(ustat, 4, 1)) return -EFAULT;
+    int genre = pid > 0 ? P_PID : pid == -1 ? P_ALL : P_PGID, quoi;
+    struct proc *p;
+    long r = attend(genre, pid > 0 ? pid : pid == 0 ? cur->pgid : -pid, options | WEXITED, &p, &quoi);
+    if (r <= 0) return r;
+    int id = p->pid, st = quoi == CLD_STOPPED ? 0x7f | (p->sig_arret << 8) : quoi == CLD_CONTINUED ? 0xffff : p->statut;
+    consomme(p, quoi);
+    if (ustat && copyout(ustat, &st, 4)) return -EFAULT;
+    return id;
+}
+long sys_waitid(int genre, int id, u64 uinfo, int options)
+{
+    if (genre < P_ALL || genre > P_PGID || (options & ~(WNOHANG | WSTOPPED | WEXITED | WCONTINUED | WNOWAIT))
+        || !(options & (WSTOPPED | WEXITED | WCONTINUED))) return -EINVAL;
+    if ((genre == P_PID && id <= 0) || (genre == P_PGID && id < 0)) return -EINVAL;
+    if (genre == P_PGID && !id) id = cur->pgid;
+    if (uinfo && !user_ok(uinfo, sizeof(siginfo_t), 1)) return -EFAULT;
+    struct proc *p; int quoi;
+    long r = attend(genre, id, options, &p, &quoi);
+    if (r < 0) return r;
+    siginfo_t i; memset(&i, 0, sizeof i);
+    if (r) {
+        i.si_signo = SIGCHLD; i.si_code = quoi; i.si_pid = p->pid; i.si_uid = p->uid;
+        i.si_status = quoi == CLD_STOPPED ? p->sig_arret : quoi == CLD_CONTINUED ? SIGCONT
+                    : quoi == CLD_KILLED ? p->statut & 0x7f : p->statut >> 8;
+        if (!(options & WNOWAIT)) consomme(p, quoi);
+    }
+    return uinfo && copyout(uinfo, &i, sizeof i) ? -EFAULT : 0;
 }

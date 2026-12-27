@@ -824,7 +824,14 @@ char *cuserid(char *d)
     return d;
 }
 char *ctermid(char *d) { static char b[L_ctermid]; return strcpy(d ? d : b, "/dev/tty"); }
-char *ttyname(int fd) { return isatty(fd) ? "/dev/tty" : NULL; }
+char *ttyname(int fd)
+{
+    static char pts[] = "/dev/pts/0";
+    struct stat s;
+    if (!isatty(fd) || fstat(fd, &s)) return NULL;
+    if (s.st_rdev >= 16 && s.st_rdev < 24) { pts[9] = (char)('0' + s.st_rdev - 16); return pts; }
+    return "/dev/tty";
+}
 
 /* ---------- appels derives et terminal ---------- */
 int creat(const char *p, mode_t m) { return open(p, O_WRONLY | O_CREAT | O_TRUNC, m); }
