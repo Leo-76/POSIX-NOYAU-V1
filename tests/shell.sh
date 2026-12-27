@@ -401,6 +401,17 @@ v wc-illisible "$(wc -l /tmp/absent /tmp/w1 2>/dev/null; echo $?)" "2 /tmp/w1
 1"
 wc -z /tmp/w1 2>/dev/null; v wc-usage $? 2
 rm /tmp/w1 /tmp/w2
+# trace des appels
+trace -o /tmp/t cat /etc/motd >/dev/null; v trace-statut $? 0
+v trace-ouvre "$(grep -c 'open("/etc/motd"' /tmp/t)" 1
+v trace-exec "$(grep -c 'execve("/bin/cat"' /tmp/t)" 1
+v trace-sortie "$(grep -c ' exit' /tmp/t)" 1
+trace -o /tmp/t cat /absent 2>/dev/null; v trace-echec "$?,$(grep -c 'open("/absent".*= -1' /tmp/t)" 1,1
+trace -o /tmp/t sh -c 'ls /etc >/dev/null; true'; v trace-fils "$(cut -d' ' -f1 /tmp/t | sort -u | wc -l)" 2
+v trace-ecran "$(trace true 2>&1 | grep -c 'execve("/bin/true"')" 1
+trace -o /tmp/t su -c 'cat /etc/motd' invite >/dev/null 2>&1
+v trace-set-uid "$(grep -c motd /tmp/t)" 1
+rm /tmp/t
 essai_noyau; v noyau $? 0
 essai_noyau -c; v ipcs "$(ipcs -qms | grep -c 0x00004242)" 3
 ipcrm -Q 0x4242 -M 0x4242 -S 0x4242; v ipcrm "$?,$(ipcs | grep -c 0x0000)" 0,0

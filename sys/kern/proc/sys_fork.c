@@ -18,6 +18,7 @@ int sys_fork(void)
     p->cloexec = cur->cloexec; p->cwd = iget(cur->cwd); p->umask = cur->umask;
     p->nice = cur->nice; p->lim_fichier = cur->lim_fichier; p->lim_fichier_max = cur->lim_fichier_max;
     memcpy(p->nom, cur->nom, sizeof p->nom);
+    p->trace = cur->trace ? iget(cur->trace) : NULL;
     p->uid = cur->uid; p->euid = cur->euid; p->suid = cur->suid;
     p->gid = cur->gid; p->egid = cur->egid; p->sgid = cur->sgid;
     memcpy(p->groupes, cur->groupes, sizeof p->groupes); p->ngroupes = cur->ngroupes;

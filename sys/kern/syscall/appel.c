@@ -476,6 +476,7 @@ static long appel(struct cadre *c)
         }
         return n;
     }
+    case SYS_trace: return sys_trace((int)a);
     case SYS_meminfo: {
         struct meminfo m = { pages_libres(), pages_totales(), 0, fs_nb_inodes(), nb_fichiers() };
         for (int i = 0; i < NPROC; i++) m.procs += procs[i].etat != LIBRE;

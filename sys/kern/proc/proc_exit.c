@@ -18,6 +18,7 @@ void proc_exit(int statut)
     shm_detache_tout(cur);
     regions_libere(cur);
     iput(cur->cwd); cur->cwd = NULL;
+    trace_arrete(cur);
     if (cur->sid == cur->pid) tty_fin_session(cur->sid);
     vm_noyau(); vm_detruit(cur->pml4); cur->pml4 = NULL;
     struct proc *pere = NULL, *init = NULL;

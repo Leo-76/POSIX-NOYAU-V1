@@ -64,6 +64,7 @@ struct proc {
     char nom[32];               /* dernier programme execute, pour ps */
     int nice;                   /* -20 (favorise) a 19 */
     u64 lim_fichier, lim_fichier_max;   /* RLIMIT_FSIZE, en octets */
+    struct inode *trace;        /* fichier qui recoit la trace des appels, ou NULL */
 };
 /* un fil d'execution : ce que l'ordonnanceur choisit */
 enum etat_fil { F_LIBRE, F_PRET, F_DORT };
@@ -141,6 +142,12 @@ long sys_kill(int pid, int sig);
 /* fs.c */
 void fs_init(void); extern struct inode *racine;
 struct inode *iget(struct inode *); void iput(struct inode *);
+/* trace des appels (sys/kern/trace.c) */
+struct trace_appel { u64 num, a, b, c; char chemin[96]; };
+long sys_trace(int fd);
+void trace_arrete(struct proc *);
+void trace_prend(struct trace_appel *, const struct cadre *);
+void trace_ecrit(const struct trace_appel *, long r);
 int namei(const char *, struct inode **); int lnamei(const char *, struct inode **);
 extern u8 fpu_neuf[512]; void fpu_init(void);
 static inline void fpu_garde(u8 *p) { __asm__ volatile("fxsave64 (%0)" :: "r"(p) : "memory"); }
