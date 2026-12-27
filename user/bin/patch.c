@@ -35,7 +35,7 @@ static int lit_lignes(FILE *f, Lignes *a)
 
 /* un morceau : les lignes attendues a la ligne "debut" et leur remplacement.
    Chaque ligne porte son genre : ' ' contexte, '-' retiree, '+' ajoutee. */
-typedef struct { Lignes l; int debut, neuf; } Morceau;
+typedef struct { Lignes l; int debut, neuf, sans_vieux, sans_neuf; } Morceau;    /* sans_* : pas de saut a la fin */
 static int sens_inverse, espaces, forme, deja, detruit = -1;
 static const char *define_nom, *sortie, *fichier_rejets, *fichier_diff;
 static int sauvegarde, niveaux = -1, statut;
@@ -79,6 +79,7 @@ static void inverse(Morceau *m)
 {
     for (int k = 0; k < m->l.n; k++) if (m->l.l[k][0] != ' ') m->l.l[k][0] = m->l.l[k][0] == '+' ? '-' : '+';
     int t = m->debut; m->debut = m->neuf; m->neuf = t;
+    t = m->sans_vieux; m->sans_vieux = m->sans_neuf; m->sans_neuf = t;
 }
 /* remplace a la position p ; rend la position qui suit */
 static int applique(Lignes *f, const Morceau *m, int p)
@@ -156,9 +157,11 @@ static int morceau(int *i, Morceau *m)
         if (strncmp(f, " +", 2)) malforme(k);
         b = strtol(f + 2, &f, 10); if (*f == ',') nb = strtol(f + 1, &f, 10);
         m->debut = na ? a : a + 1; m->neuf = nb ? b : b + 1;
+        char avant = 0;
         for (k++; k < d.n && (na > 0 || nb > 0 || d.l[k][0] == '\\'); k++) {
             char g = d.l[k][0] ? d.l[k][0] : ' ';
-            if (g == '\\') continue;
+            if (g == '\\') { if (avant != '+') m->sans_vieux = 1; if (avant != '-') m->sans_neuf = 1; continue; }
+            avant = g;
             if (g != ' ' && g != '+' && g != '-') malforme(k);
             ajoute_genre(m, g, d.l[k][0] ? d.l[k] + 1 : "");
             na -= g != '+'; nb -= g != '-';
@@ -171,21 +174,24 @@ static int morceau(int *i, Morceau *m)
         m->debut = *op == 'a' ? a + 1 : a; m->neuf = *op == 'd' ? c + 1 : c;
         k++;
         if (*op != 'a') for (int j = a; j <= b; j++, k++) { if (k >= d.n || d.l[k][0] != '<') malforme(k); ajoute_genre(m, '-', d.l[k] + (d.l[k][1] ? 2 : 1)); }
-        while (k < d.n && d.l[k][0] == '\\') k++;
+        while (k < d.n && d.l[k][0] == '\\') k++, m->sans_vieux = 1;
         if (*op == 'c') { if (k >= d.n || strcmp(d.l[k], "---")) malforme(k); k++; }
         if (*op != 'd') for (int j = c; j <= e; j++, k++) { if (k >= d.n || d.l[k][0] != '>') malforme(k); ajoute_genre(m, '+', d.l[k] + (d.l[k][1] ? 2 : 1)); }
-        while (k < d.n && d.l[k][0] == '\\') k++;
+        while (k < d.n && d.l[k][0] == '\\') k++, m->sans_neuf = 1;
     } else {
         Lignes vieux = { 0 }, neuf = { 0 };
         int a, b, c, e;
         k++;
         if (k >= d.n || strncmp(d.l[k], "*** ", 4)) malforme(k);
         bornes(d.l[k] + 4, &a, &b);
-        for (k++; k < d.n && strncmp(d.l[k], "--- ", 4); k++) if (d.l[k][0] != '\\') pousse(&vieux, d.l[k]);
+        for (k++; k < d.n && strncmp(d.l[k], "--- ", 4); k++) if (d.l[k][0] != '\\') pousse(&vieux, d.l[k]); else m->sans_vieux = 1;
         if (k >= d.n) malforme(k);
         bornes(d.l[k] + 4, &c, &e);
         for (k++; k < d.n && (d.l[k][0] == ' ' || d.l[k][0] == '+' || d.l[k][0] == '!' || d.l[k][0] == '\\') && (d.l[k][0] == '\\' || d.l[k][1] == ' ' || !d.l[k][1]); k++)
-            if (d.l[k][0] != '\\') pousse(&neuf, d.l[k]);
+            if (d.l[k][0] != '\\') pousse(&neuf, d.l[k]); else m->sans_neuf = 1;
+        /* une moitie omise : la marque d'une ligne de contexte vaut pour les deux */
+        if (!neuf.n && vieux.n && vieux.l[vieux.n - 1][0] == ' ') m->sans_neuf = m->sans_vieux;
+        if (!vieux.n && neuf.n && neuf.l[neuf.n - 1][0] == ' ') m->sans_vieux = m->sans_neuf;
         m->debut = a ? a : 1; m->neuf = c ? c : 1;
         /* les deux moities sont fusionnees ; l'une peut etre omise si elle n'a pas de changement */
         int i1 = 0, i2 = 0;
@@ -364,6 +370,7 @@ int main(int ac, char **av)
                 }
                 decalage = p - (m.debut - 1);
                 min = applique(&f, &m, p);
+                if (min >= f.n) f.sans_fin = m.sans_neuf;
                 int ajout = 0;
                 for (int k = 0; k < m.l.n; k++) ajout += (m.l.l[k][0] == '+') - (m.l.l[k][0] == '-');
                 decalage += ajout;

@@ -10,12 +10,12 @@ B = build
 ENTETES = $(wildcard user/include/*.h user/include/*/*.h) include/abi.h
 SOURCES_C17 = $(wildcard tests/c17/*)
 # pour c17 : la bibliotheque en un seul objet, et les en-tetes
-BIBLIO = $(addprefix $(B)/u/,crt0.o libc.o libc2.o libc3.o libc4.o libc5.o libc6.o libc7.o libc8.o libc9.o libc10.o libc11.o libc12.o libc13.o libc14.o libc15.o libc16.o libm.o libm_env.o libm_complexe.o setjmp.o)
+BIBLIO = $(addprefix $(B)/u/,crt0.o libc.o libc2.o libc3.o libc4.o libc5.o libc6.o libc7.o libc8.o libc9.o libc10.o libc11.o libc12.o libc13.o libc14.o libc15.o libc16.o libc17.o libc18.o libm.o libm_env.o libm_complexe.o setjmp.o)
 # les outils de developpement, et les bibliotheques -l l et -l y
 DEVT = ar nm strip m4 patch make awk lex yacc cflow ctags cxref
 ARCHIVES = $(B)/libl.a $(B)/liby.a
 SOURCES_DEVT = $(wildcard tests/devt/*)
-PROGS = init sh boite essais newgrp planif essai_if essai_fp vi essai_vi essai_reseau essai_base c17 essai_c17 $(DEVT) essai_devt
+PROGS = init sh boite essais newgrp planif essai_if essai_fp vi essai_vi essai_reseau essai_base c17 essai_c17 $(DEVT) essai_devt essai_plus
 KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o fil.o sock.o ata.o disque.o binaires.o)
 
 all: $(B)/noyau.elf
@@ -40,7 +40,7 @@ $(B)/u/crt0.o: user/crt0.S | $(B)/u
 	$(CC) -c $< -o $@
 $(B)/u/setjmp.o: user/setjmp.S | $(B)/u
 	$(CC) -c $< -o $@
-$(B)/bin/%: $(B)/u/crt0.o $(B)/u/bin/%.o $(B)/u/libc.o $(B)/u/libc2.o $(B)/u/libc3.o $(B)/u/libc4.o $(B)/u/libc5.o $(B)/u/libc6.o $(B)/u/libc7.o $(B)/u/libc8.o $(B)/u/libc9.o $(B)/u/libc10.o $(B)/u/libc11.o $(B)/u/libc12.o $(B)/u/libc13.o $(B)/u/libc14.o $(B)/u/libc15.o $(B)/u/libc16.o $(B)/u/libm.o $(B)/u/libm_env.o $(B)/u/libm_complexe.o $(B)/u/setjmp.o user/user.ld | $(B)/bin
+$(B)/bin/%: $(B)/u/crt0.o $(B)/u/bin/%.o $(B)/u/libc.o $(B)/u/libc2.o $(B)/u/libc3.o $(B)/u/libc4.o $(B)/u/libc5.o $(B)/u/libc6.o $(B)/u/libc7.o $(B)/u/libc8.o $(B)/u/libc9.o $(B)/u/libc10.o $(B)/u/libc11.o $(B)/u/libc12.o $(B)/u/libc13.o $(B)/u/libc14.o $(B)/u/libc15.o $(B)/u/libc16.o $(B)/u/libc17.o $(B)/u/libc18.o $(B)/u/libm.o $(B)/u/libm_env.o $(B)/u/libm_complexe.o $(B)/u/setjmp.o user/user.ld | $(B)/bin
 	$(LD) -static -s --gc-sections -z max-page-size=0x1000 -T user/user.ld -o $@ $(filter %.o,$^)
 
 # les programmes sont incorpores au noyau, qui les installe dans /bin au demarrage

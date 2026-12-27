@@ -350,6 +350,15 @@ int vsnprintf(char *d, size_t cap, const char *f, va_list a)
             n = __formate_flottant(d, cap, n, x, *f, larg, prec, gauche, zero && !gauche, plus, blanc, diese, longue);
             continue;
         }
+        if (*f == 's' && lng) {                 /* chaine large : un octet par caractere */
+            const int *w = va_arg(a, const int *);
+            if (!w) { static const int rien[] = { '(', 'n', 'u', 'l', 'l', ')', 0 }; w = rien; }
+            for (l = 0; (prec < 0 || l < prec) && w[l]; l++) {}
+            for (int i = l; !gauche && i < larg; i++) MET(' ');
+            for (int i = 0; i < l; i++) MET(w[i]);
+            for (int i = l; gauche && i < larg; i++) MET(' ');
+            continue;
+        }
         if (*f == 's') {
             s = va_arg(a, char *); if (!s) s = "(null)";
             for (l = 0; (prec < 0 || l < prec) && s[l]; l++) {}

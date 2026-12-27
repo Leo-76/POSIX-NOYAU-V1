@@ -102,8 +102,8 @@ void trap(struct cadre *c)
 
 static void installe(void)
 {
-    static const char *dirs[] = { "/bin", "/dev", "/tmp", "/etc", "/home", "/home/invite", "/dev/shm", "/dev/mqueue", "/dev/sem", "/var", "/var/log" };
-    for (int i = 0; i < 11; i++) fs_mkdir(dirs[i], 0755);
+    static const char *dirs[] = { "/bin", "/dev", "/tmp", "/etc", "/home", "/home/invite", "/dev/shm", "/dev/mqueue", "/dev/sem", "/var", "/var/log", "/var/run" };
+    for (int i = 0; i < (int)(sizeof dirs / sizeof *dirs); i++) fs_mkdir(dirs[i], 0755);
     struct inode *ip;
     namei("/tmp", &ip); ip->mode = S_IFDIR | 01777;
     for (int i = 6; i < 9; i++) { namei(dirs[i], &ip); ip->mode = S_IFDIR | 01777; }

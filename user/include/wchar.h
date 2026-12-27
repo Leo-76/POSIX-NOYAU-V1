@@ -27,4 +27,14 @@ wchar_t *wcpcpy(wchar_t *, const wchar_t *), *wcpncpy(wchar_t *, const wchar_t *
 int wcscasecmp(const wchar_t *, const wchar_t *), wcsncasecmp(const wchar_t *, const wchar_t *, size_t);
 int wcscoll_l(const wchar_t *, const wchar_t *, locale_t); size_t wcsxfrm_l(wchar_t *, const wchar_t *, size_t, locale_t);
 int wcscasecmp_l(const wchar_t *, const wchar_t *, locale_t), wcsncasecmp_l(const wchar_t *, const wchar_t *, size_t, locale_t);
+/* flux larges : un caractere vaut un octet */
+int fwide(FILE *, int);
+wint_t fgetwc(FILE *), getwc(FILE *), getwchar(void), fputwc(wchar_t, FILE *), putwc(wchar_t, FILE *), putwchar(wchar_t), ungetwc(wint_t, FILE *);
+wchar_t *fgetws(wchar_t *, int, FILE *); int fputws(const wchar_t *, FILE *);
+int fwprintf(FILE *, const wchar_t *, ...), wprintf(const wchar_t *, ...), swprintf(wchar_t *, size_t, const wchar_t *, ...);
+int vfwprintf(FILE *, const wchar_t *, va_list), vwprintf(const wchar_t *, va_list), vswprintf(wchar_t *, size_t, const wchar_t *, va_list);
+int fwscanf(FILE *, const wchar_t *, ...), wscanf(const wchar_t *, ...), swscanf(const wchar_t *, const wchar_t *, ...);
+int vfwscanf(FILE *, const wchar_t *, va_list), vwscanf(const wchar_t *, va_list), vswscanf(const wchar_t *, const wchar_t *, va_list);
+struct tm; size_t wcsftime(wchar_t *, size_t, const wchar_t *, const struct tm *);
+wchar_t *wcschr(const wchar_t *, wchar_t);
 #endif

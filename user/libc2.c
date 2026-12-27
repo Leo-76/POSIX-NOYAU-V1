@@ -357,11 +357,11 @@ static int balaye(struct source *x, const char *m, va_list a)
             char *d = tait ? NULL : va_arg(a, char *);
             while (n < max && (c = pris(x)) != EOF) {
                 if ((type == 's' && isspace(c)) || (type == '[' && (!!strchr(ens, c) == non))) { rendu(x, c); break; }
-                if (d) d[n] = (char)c;
+                if (d) { if (taille == 1) ((int *)d)[n] = (u8)c; else d[n] = (char)c; }
                 n++;
             }
             if (!n) return c == EOF && !faits ? EOF : faits;
-            if (d && type != 'c') d[n] = 0;
+            if (d && type != 'c') { if (taille == 1) ((int *)d)[n] = 0; else d[n] = 0; }
         } else if (strchr("aAeEfFgG", *m)) {
             /* le plus long texte qui peut commencer un nombre, puis strtod doit le prendre en entier */
             char t[512]; int n = 0, hexa = 0, exp = 0, point = 0;
@@ -425,6 +425,8 @@ static int balaye(struct source *x, const char *m, va_list a)
     }
     return faits;
 }
+int vfscanf(FILE *f, const char *m, va_list a) { struct source x = { f, 0, 0 }; va_list c; __builtin_va_copy(c, a); int r = balaye(&x, m, c); __builtin_va_end(c); return r; }
+int vscanf(const char *m, va_list a) { return vfscanf(stdin, m, a); }
 int scanf(const char *m, ...) { va_list a; va_start(a, m); struct source x = { stdin, 0, 0 }; int r = balaye(&x, m, a); va_end(a); return r; }
 int fscanf(FILE *f, const char *m, ...) { va_list a; va_start(a, m); struct source x = { f, 0, 0 }; int r = balaye(&x, m, a); va_end(a); return r; }
 int vsscanf(const char *s, const char *m, va_list a) { struct source x = { 0, s, 0 }; va_list c; __builtin_va_copy(c, a); int r = balaye(&x, m, c); __builtin_va_end(c); return r; }
@@ -521,17 +523,20 @@ int system(const char *c)
 /* ---------- temps : TZ de la forme NOM[+|-]h, sans heure d'ete ---------- */
 char *tzname[2] = { "UTC", "UTC" };
 static long decalage;                        /* secondes a l'est de Greenwich */
+long timezone;
+int daylight;
 void tzset(void)
 {
     static char nom[8];
     const char *z = getenv("TZ"); int n = 0;
-    decalage = 0; tzname[0] = tzname[1] = "UTC";
+    decalage = 0; timezone = 0; tzname[0] = tzname[1] = "UTC";
     if (!z) return;
     while (isalpha(*z) && n < 7) nom[n++] = *z++;
     nom[n] = 0;
     if (!n) return;
     decalage = -strtol(z, NULL, 10) * 3600;
     tzname[0] = tzname[1] = nom;
+    timezone = -decalage;
 }
 static const char *jours[] = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
 static const char *mois[] = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };

@@ -62,6 +62,18 @@ int main(void)
     verifie("patch normal", "diff a b > d; cp a c && patch c < d >/dev/null && cmp b c && echo ok", "ok\n");
     verifie("patch -e", "cp a c && patch -e -i de c >/dev/null && cmp b c && echo ok", "ok\n");
 
+    /* diff : ses sorties reappliquees par patch */
+    ecrit("s", "un\ndeux\ntrois");
+    ecrit("t", "un\n.\ntrois\nquatre\n");
+    verifie("diff normal", "diff s t; test $? = 1 && diff s s && echo pareils", "2,3c2,4\n< deux\n< trois\n\\ No newline at end of file\n---\n> .\n> trois\n> quatre\npareils\n");
+    verifie("diff -u", "diff -u s t > d; cp s c && patch -i d c >/dev/null && cmp t c && echo ok", "ok\n");
+    verifie("diff -c", "diff -c a b > d; cp a c && patch -i d c >/dev/null && cmp b c && echo ok", "ok\n");
+    verifie("diff -e", "diff -e a t > d; cp a c && patch -e -i d c >/dev/null && cmp t c && echo ok", "ok\n");
+    ecrit("s", "a  b \n");
+    ecrit("t", "a b\n");
+    verifie("diff -b", "diff -b s t && echo pareils", "pareils\n");
+    verifie("diff -r", "mkdir -p r1/s r2/s && echo 1 > r1/s/f && echo 2 > r2/s/f && echo > r1/seul; diff -r r1 r2; test $? = 1", "diff -r r1/s/f r2/s/f\n1c1\n< 1\n---\n> 2\nOnly in r1: seul\n");
+
     /* awk */
     ecrit("data", "pomme 3 2\npoire 5 1\npomme 2 2\n");
     verifie("awk somme", "awk '{s[$1] += $2 * $3} END {for (k in s) print k, s[k]}' data | sort", "poire 5\npomme 10\n");

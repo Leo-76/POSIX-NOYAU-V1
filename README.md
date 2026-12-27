@@ -41,7 +41,7 @@ Aucun émulateur ni code de shell repris : `user/bin/sh.c` s'exécute directemen
 | Essai | Contenu | Résultat au 26/12/2026 |
 |---|---|---|
 | `essais` (dans le noyau) | 74 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 74/74 |
-| `tests/shell.py` | 304 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 61 contrôles sur les nombres à virgule et l'horloge du processeur, et `essai_vi`, 146 contrôles sur `vi`, `ex`, terminfo et curses, et `essai_reseau`, 101 contrôles sur les prises, et `essai_base`, 41 contrôles sur `getopt`, `popen`, chaînes, nombres, dates et comptes, et `essai_c17`, 22 contrôles du compilateur, et `essai_devt`, 27 contrôles des outils de développement) et des utilitaires, 12 de l'édition de ligne | 316/316 (`-kernel` et ISO) |
+| `tests/shell.py` | 305 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 61 contrôles sur les nombres à virgule et l'horloge du processeur, et `essai_vi`, 146 contrôles sur `vi`, `ex`, terminfo et curses, et `essai_reseau`, 101 contrôles sur les prises, et `essai_base`, 41 contrôles sur `getopt`, `popen`, chaînes, nombres, dates et comptes, et `essai_c17`, 22 contrôles du compilateur, et `essai_devt`, 33 contrôles des outils de développement, et `essai_plus`, 32 contrôles) et des utilitaires, 12 de l'édition de ligne | 317/317 (`-kernel` et ISO) |
 | `tests/essais.py` | les 74, plus 24 contrôles du terminal, des travaux et du shell | 98/98 (`-kernel` et ISO) |
 | `tests/systeme.py` | `fc`, `crontab` et exécution par `cron` | 19/19 (`-kernel` et ISO) |
 | `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
@@ -91,6 +91,11 @@ Testé sous QEMU en émulation sur macOS uniquement. **Ni matériel réel, ni Pa
 - **Appels relatifs à un répertoire** : `openat`, `fstatat`, `mkdirat`, `mkfifoat`, `unlinkat`, `renameat`, `linkat`,
   `symlinkat`, `readlinkat`, `fchmodat`, `fchownat`, `faccessat`, `utimensat`, `futimens`, `fchdir`, `fdopendir`.
 - **Bibliothèque** : `getline`, `fmemopen`, `open_memstream`, `scandir`, `psiginfo`, `locale_t` et fonctions `_l`.
+- **C11 et divers** : `threads.h`, `stdatomic.h` (avec la chaîne croisée ; `c17` ne le compile pas), `uchar.h`,
+  `stdalign.h`, `stdnoreturn.h`, `endian.h` ; `iconv` (US-ASCII, ISO-8859-1, UTF-8, UTF-16, UTF-32), `strfmon`
+  (locale C), `ndbm.h` (format propre à ce système), `utmpx.h` (les programmes d'ouverture de session n'y
+  écrivent pas), `wordexp` (par `/bin/sh`), flux larges (un caractère vaut un octet). `diff` accepte `-b`, `-c`,
+  `-C`, `-e`, `-f`, `-r`, `-u`, `-U`. Le programme `essai_plus` essaie ces ajouts.
 - **Mutex robustes** : `EOWNERDEAD` quand le propriétaire disparaît, entre fils comme entre processus.
 - **Messages traduits** : `libintl.h` et fichiers `.mo`, choisis d'après `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` et `LANG`.
 - **Disque** : pilote IDE (mode programmé, disque maître du premier canal) et système de fichiers maison

@@ -3,7 +3,7 @@
 #include <spawn.h>
 
 #define OUVERTS 32                              /* descripteurs par processus dans ce noyau */
-enum { A_OUVRE, A_FERME, A_DOUBLE };
+enum { A_OUVRE, A_FERME, A_DOUBLE, A_VA, A_FVA };
 struct __action { int quoi, fd, de, drapeaux; mode_t mode; char *chemin; };
 
 int posix_spawn_file_actions_init(posix_spawn_file_actions_t *a) { a->v = NULL; a->n = a->cap = 0; return 0; }
@@ -31,6 +31,15 @@ int posix_spawn_file_actions_addopen(posix_spawn_file_actions_t *a, int fd, cons
     char *c = strdup(chemin);
     if (!c) return ENOMEM;
     return ajoute(a, (struct __action){ A_OUVRE, fd, -1, drapeaux, mode, c });
+}
+int posix_spawn_file_actions_addchdir(posix_spawn_file_actions_t *a, const char *chemin)
+{
+    char *c = strdup(chemin);
+    return c ? ajoute(a, (struct __action){ A_VA, -1, -1, 0, 0, c }) : ENOMEM;
+}
+int posix_spawn_file_actions_addfchdir(posix_spawn_file_actions_t *a, int fd)
+{
+    return correct(fd) ? ajoute(a, (struct __action){ A_FVA, fd, -1, 0, 0, NULL }) : EBADF;
 }
 int posix_spawn_file_actions_addclose(posix_spawn_file_actions_t *a, int fd)
 {
@@ -79,7 +88,9 @@ static int prepare(const posix_spawn_file_actions_t *a, const posix_spawnattr_t 
             if (n < 0) return errno;
             fcntl(n, F_SETFD, FD_CLOEXEC); close(*tube); *tube = n;
         }
-        if (x->quoi == A_FERME) close(x->fd);   /* deja ferme : ce n'est pas une erreur */
+        if (x->quoi == A_VA) { if (chdir(x->chemin)) return errno; }
+        else if (x->quoi == A_FVA) { if (fchdir(x->fd)) return errno; }
+        else if (x->quoi == A_FERME) close(x->fd);   /* deja ferme : ce n'est pas une erreur */
         else if (x->quoi == A_DOUBLE) {
             if (x->de == *tube) return EBADF;
             if (x->de == x->fd) { if (fcntl(x->fd, F_SETFD, 0) < 0) return errno; }

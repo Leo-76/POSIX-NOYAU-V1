@@ -105,4 +105,51 @@ int clock_getcpuclockid(pid_t, clockid_t *);
 void flockfile(FILE *), funlockfile(FILE *); int ftrylockfile(FILE *);
 int strcasecmp(const char *, const char *), strncasecmp(const char *, const char *, size_t);
 int ffs(int);
+/* complements */
+void _Exit(int) __attribute__((noreturn)); pid_t _Fork(void);
+int at_quick_exit(void (*)(void)); void quick_exit(int) __attribute__((noreturn));
+void *aligned_alloc(size_t, size_t), *reallocarray(void *, size_t, size_t);
+char *secure_getenv(const char *); int putenv(char *);
+long random(void); void srandom(unsigned); char *initstate(unsigned, char *, size_t), *setstate(char *);
+int rand_r(unsigned *);
+double drand48(void), erand48(unsigned short [3]); long lrand48(void), nrand48(unsigned short [3]), mrand48(void), jrand48(unsigned short [3]);
+void srand48(long), lcong48(unsigned short [7]); unsigned short *seed48(unsigned short [3]);
+long a64l(const char *); char *l64a(long);
+int mblen(const char *, size_t), mbtowc(__WCHAR_TYPE__ *, const char *, size_t), wctomb(char *, __WCHAR_TYPE__);
+size_t mbstowcs(__WCHAR_TYPE__ *, const char *, size_t), wcstombs(char *, const __WCHAR_TYPE__ *, size_t);
+void qsort_r(void *, size_t, size_t, int (*)(const void *, const void *, void *), void *);
+typedef struct { intmax_t quot, rem; } imaxdiv_t;
+intmax_t imaxabs(intmax_t), strtoimax(const char *, char **, int); imaxdiv_t imaxdiv(intmax_t, intmax_t);
+uintmax_t strtoumax(const char *, char **, int);
+void *memmem(const void *, size_t, const void *, size_t);
+int ffsl(long), ffsll(long long);
+int strerror_r(int, char *, size_t);
+#define SIG2STR_MAX 16
+int sig2str(int, char *), str2sig(const char *, int *);
+void swab(const void *, void *, ssize_t);
+#define TIME_UTC 1
+int timespec_get(struct timespec *, int);
+extern long timezone; extern int daylight, getdate_err;
+struct tm *getdate(const char *);
+int mkostemp(char *, int);
+#define _CS_PATH 0
+size_t confstr(int, char *, size_t);
+int getc_unlocked(FILE *), getchar_unlocked(void), putc_unlocked(int, FILE *), putchar_unlocked(int);
+int fseeko(FILE *, off_t, int); off_t ftello(FILE *);
+int vdprintf(int, const char *, va_list), vscanf(const char *, va_list), vfscanf(FILE *, const char *, va_list);
+#define F_ULOCK 0
+#define F_LOCK 1
+#define F_TLOCK 2
+#define F_TEST 3
+int lockf(int, int, off_t);
+long gethostid(void); pid_t tcgetsid(int); int ttyname_r(int, char *, size_t);
+long telldir(DIR *); void seekdir(DIR *, long);
+int readdir_r(DIR *, struct dirent *, struct dirent **);
+typedef unsigned short reclen_t;
+struct posix_dent { ino_t d_ino; reclen_t d_reclen; unsigned char d_type; char d_name[]; };
+enum { DT_UNKNOWN = 0, DT_FIFO = 1, DT_CHR = 2, DT_DIR = 4, DT_BLK = 6, DT_REG = 8, DT_LNK = 10, DT_SOCK = 12 };
+ssize_t posix_getdents(int, void *, size_t, int);
+int posix_close(int, int);
+#define POSIX_CLOSE_RESTART 1
+int utimes(const char *, const struct timeval [2]);
 #endif

@@ -232,42 +232,7 @@ static int fait_split(int ac, char **av)
     if (s) fclose(s);
     return erreur;
 }
-static void plage(int a, int b) { if (a == b) printf("%d", a); else printf("%d,%d", a, b); }
-static int fait_diff(int ac, char **av)
-{
-    if (ac != 3) { dprintf(2, "usage: diff fichier1 fichier2\n"); return 2; }
-    struct lignes a = { 0 }, b = { 0 };
-    lit_tout(&a, 2, av, 1); lit_tout(&b, 3, av, 2);
-    if (erreur) return 2;
-    int d = 0, fa = a.n, fb = b.n;
-    while (d < fa && d < fb && !strcmp(a.v[d], b.v[d])) d++;
-    while (fa > d && fb > d && !strcmp(a.v[fa - 1], b.v[fb - 1])) fa--, fb--;
-    int n = fa - d, m = fb - d;
-    if (!n && !m) return 0;
-    if ((long)(n + 1) * (m + 1) > 4000000) { dprintf(2, "diff: fichiers trop differents pour cette version\n"); return 2; }
-    int *t = calloc((size_t)(n + 1) * (m + 1), sizeof *t);       /* plus longue sous-suite commune */
-    if (!t) { echec("diff"); return 2; }
-#define T(i, j) t[(long)(i) * (m + 1) + (j)]
-    for (int x = n - 1; x >= 0; x--) for (int y = m - 1; y >= 0; y--)
-        T(x, y) = !strcmp(a.v[d + x], b.v[d + y]) ? T(x + 1, y + 1) + 1 : T(x + 1, y) >= T(x, y + 1) ? T(x + 1, y) : T(x, y + 1);
-    for (int x = 0, y = 0; x < n || y < m; ) {
-        if (x < n && y < m && !strcmp(a.v[d + x], b.v[d + y])) { x++; y++; continue; }
-        int x0 = x, y0 = y;
-        while (x < n || y < m) {
-            if (x < n && y < m && !strcmp(a.v[d + x], b.v[d + y])) break;
-            if (y >= m || (x < n && T(x + 1, y) >= T(x, y + 1))) x++; else y++;
-        }
-        if (x == x0) { printf("%da", d + x0); plage(d + y0 + 1, d + y); }
-        else if (y == y0) { plage(d + x0 + 1, d + x); printf("d%d", d + y0); }
-        else { plage(d + x0 + 1, d + x); putchar('c'); plage(d + y0 + 1, d + y); }
-        putchar('\n');
-        for (int k = x0; k < x; k++) printf("< %s\n", a.v[d + k]);
-        if (x > x0 && y > y0) puts("---");
-        for (int k = y0; k < y; k++) printf("> %s\n", b.v[d + k]);
-    }
-#undef T
-    return 1;
-}
+#include "diff.h"
 static int fait_ps(int ac, char **av)
 {
     int tous = 0, complet = 0;
