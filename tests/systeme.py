@@ -31,6 +31,12 @@ def essai(nom, envoi, motif, delai=8):
     return ok
 
 
+def essai_apres(commande, nom, envoi, motif):
+    """Laisse la commande demarrer avant de taper : sinon la frappe arrive avant le mode canonique."""
+    q.stdin.write(commande); q.stdin.flush(); time.sleep(2)
+    return essai(nom, envoi, motif)
+
+
 lit(20, b"OSP:/# ")
 res = [
     essai("(une commande a retrouver)", b"echo un-$((1+1))\n", b"\nun-2"),
@@ -50,7 +56,7 @@ res = [
     essai("stty erase # et kill @", b"stty erase '#' kill '@'\n", b"# "),
     essai("# efface au prompt", b"echo abx#c-$((1+1))\n", b"\nabc-2"),
     essai("@ annule la ligne", b"faux@echo ok-$((2+2))\n", b"\nok-4"),
-    essai("# efface en mode canonique", b"cat\nzzq#-fin\n\x04", b"\nzz-fin"),
+    essai_apres(b"cat\n", "# efface en mode canonique", b"zzq#-fin\n\x04", b"\nzz-fin"),
     essai("stty sane retablit", b"stty sane; stty -a\n", b"erase = 127; kill = 21"),
 ]
 q.kill()
