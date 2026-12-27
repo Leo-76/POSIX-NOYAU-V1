@@ -15,7 +15,10 @@ struct pilote {
     long (*ioctl)(int, u64);
     int positionnable;                                    /* lseek permis */
 };
-extern const struct pilote pilote_pci, pilote_clavier, pilote_sata, pilote_reseau, pilote_son;
+extern const struct pilote pilote_pci, pilote_clavier, pilote_sata, pilote_reseau, pilote_son, pilote_usb, pilote_souris;
+
+void usb_minuteur(void);                    /* a chaque tic d'horloge */
+void clavier_code(u8);                      /* un code de clavier PS/2 (dev/tty) */
 
 /* appels du reste du noyau */
 void pilotes_init(void);

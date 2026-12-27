@@ -40,3 +40,6 @@ static void touche(u8 sc)
     if (ctrl) c &= 31;
     tty_recoit(c);
 }
+
+/* meme traitement pour un clavier USB (dev/usb.c) */
+void clavier_code(u8 sc) { touche(sc); }

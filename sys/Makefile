@@ -6,7 +6,7 @@ KFLAGS = $(COMMUN) -iquote $(TOP)/include -iquote sys -iquote $(B)/k -mgeneral-r
 # /bin, dans l'ordre d'installation
 PROGS = init sh boite essais newgrp planif essai_if essai_fp vi essai_vi essai_reseau essai_base c17 essai_c17 \
         ar nm strip m4 patch make awk lex yacc cflow ctags cxref essai_devt essai_plus ipcs ipcrm essai_noyau \
-        sha256sum sha512sum chiffre passwd su login paquet essai_crypto trace psh pdp11 man tzsel ldate kbdmap base64 json ping bip essai_lib
+        sha256sum sha512sum chiffre passwd su login paquet essai_crypto trace psh pdp11 man tzsel ldate kbdmap base64 json ping bip souris essai_lib
 SOURCES_C17 = $(wildcard $(TOP)/tests/c17/*)
 SOURCES_DEVT = $(wildcard $(TOP)/tests/devt/*)
 SOURCES_SHARE = $(B)/share/zoneinfo/zones.tab \
@@ -15,7 +15,7 @@ ARCHIVES = $(addprefix $(B)/,libl.a liby.a libcodec.a libjson.a libini.a librese
 PAGES = $(wildcard $(TOP)/share/man/man1/*.1)
 ETC = $(addprefix $(TOP)/etc/,passwd group hosts networks protocols services motd aide shadow)
 # l'ordre des objets est celui de l'edition des liens
-KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o ipc.o trace.o entropie.o sha256.o fil.o sock.o ata.o disque.o etc.o binaires.o pilotes.o pci.o clavier.o sata.o reseau.o son.o ecran.o)
+KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o ipc.o trace.o entropie.o sha256.o fil.o sock.o ata.o disque.o etc.o binaires.o pilotes.o pci.o clavier.o sata.o reseau.o son.o ecran.o usb.o)
 
 vpath %.c kern vm fs net dev
 vpath %.S amd64
