@@ -414,6 +414,21 @@ v trace-ecran "$(trace true 2>&1 | grep -c 'execve("/bin/true"')" 1
 trace -o /tmp/t su -c 'cat /etc/motd' invite >/dev/null 2>&1
 v trace-set-uid "$(grep -c motd /tmp/t)" 1
 rm /tmp/t
+# psh, second shell
+v psh-c "$(psh -c 'echo un deux | wc -w')" 2
+v psh-calcul "$(psh -c 'x=6; echo $((x*7))')" 42
+v psh-boucle "$(psh -c 'for i in a b c; do printf %s $i; done')" abc
+v psh-fonction "$(psh -c 'f() { echo "<$1>"; }; f ok')" "<ok>"
+v psh-case "$(psh -c 'case abc.c in *.c) echo c;; *) echo x;; esac')" c
+printf 'cat <<FIN\nvaleur $((2+3))\nFIN\n' > /tmp/p.sh; v psh-script "$(psh /tmp/p.sh)" "valeur 5"
+v psh-statut "$(psh -c 'false'; echo $?)" 1
+# pdp11 : un programme PDP-11 de 0407 octets ecrit a la main (write "bonjour", puis exit)
+mkdir -p /tmp/v7/bin
+printf '\007\001\020\000\010\000\000\000\000\000\000\000\000\000\000\000' > /tmp/v7/bin/salut
+printf '\300\025\001\000\004\211\020\000\010\000\300\025\000\000\001\211bonjour\n' >> /tmp/v7/bin/salut
+v pdp11 "$(pdp11 /tmp/v7 /bin/salut)" bonjour
+pdp11 /tmp/v7 /bin/absent 2>/dev/null; v pdp11-absent $? 126
+rm /tmp/p.sh /tmp/v7/bin/salut
 essai_noyau; v noyau $? 0
 essai_noyau -c; v ipcs "$(ipcs -qms | grep -c 0x00004242)" 3
 ipcrm -Q 0x4242 -M 0x4242 -S 0x4242; v ipcrm "$?,$(ipcs | grep -c 0x0000)" 0,0

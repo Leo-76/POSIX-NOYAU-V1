@@ -1,3 +1,3 @@
 TOP = ..
-SUBDIR = boite sh
+SUBDIR = boite sh psh
 include $(TOP)/share/mk/bsd.subdir.mk

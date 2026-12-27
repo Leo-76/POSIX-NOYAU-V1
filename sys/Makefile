@@ -6,7 +6,7 @@ KFLAGS = $(COMMUN) -iquote $(TOP)/include -iquote sys -mgeneral-regs-only -mcmod
 # /bin, dans l'ordre d'installation
 PROGS = init sh boite essais newgrp planif essai_if essai_fp vi essai_vi essai_reseau essai_base c17 essai_c17 \
         ar nm strip m4 patch make awk lex yacc cflow ctags cxref essai_devt essai_plus ipcs ipcrm essai_noyau \
-        sha256sum sha512sum chiffre passwd su login paquet essai_crypto trace
+        sha256sum sha512sum chiffre passwd su login paquet essai_crypto trace psh pdp11
 SOURCES_C17 = $(wildcard $(TOP)/tests/c17/*)
 SOURCES_DEVT = $(wildcard $(TOP)/tests/devt/*)
 ARCHIVES = $(B)/libl.a $(B)/liby.a

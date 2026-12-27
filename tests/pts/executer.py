@@ -12,7 +12,7 @@ while reste and tour<25:
     lot=reste[:300]      # le noyau n'a que 512 inodes
     open(W+'/n.c','w').write('const int nb_tests=%d;\n'%len(lot))
     for s,o in ((I+'/lanceur.c','l.o'),(W+'/n.c','n.o')): sh('x86_64-elf-gcc',*CF,'-I'+R+'/include','-c',s,'-o',W+'/'+o)
-    sh('x86_64-elf-ld','-static','-s','--gc-sections','-z','max-page-size=0x1000','-T','lib/libc/user.ld','-o',W+'/init',B+'/u/crt0.o',W+'/l.o',W+'/n.o',B+'/u/base.o',B+'/u/flux.o',B+'/u/complements.o',B+'/u/fils.o',B+'/u/synchro.o',B+'/u/regex.o',B+'/u/spawn.o',B+'/u/divers.o',B+'/u/larges.o',B+'/u/messages.o',B+'/u/relatifs.o',B+'/u/nombres.o',B+'/u/terminfo.o',B+'/u/curses.o',B+'/u/reseau.o',B+'/u/courantes.o',B+'/u/libm.o',B+'/u/libm_env.o',B+'/u/libm_complexe.o',B+'/u/setjmp.o')
+    sh('x86_64-elf-ld','-static','-s','--gc-sections','-z','max-page-size=0x1000','-T','lib/libc/user.ld','-o',W+'/init',B+'/u/crt0.o',W+'/l.o',W+'/n.o',*[B+'/u/%s.o'%x for x in 'crt0 base flux complements fils synchro regex spawn divers larges messages relatifs nombres terminfo curses reseau courantes c11 conversions systemv libm libm_env libm_complexe setjmp'.split()[1:]])
     progs=[('init',W+'/init'),('sh',B+'/bin/sh'),('boite',B+'/bin/boite')]+[('t%d'%k,tests[i][1]) for k,i in enumerate(lot)]
     s='.section .rodata\n'+''.join('.balign 16\nd_%s: .incbin "%s"\nf_%s:\nn_%s: .asciz "%s"\n'%(n,f,n,n,n) for n,f in progs)
     s+='.balign 8\n.global binaires\nbinaires:\n'+''.join('.quad n_%s, d_%s, f_%s\n'%(n,n,n) for n,f in progs)+'.quad 0,0,0\n'

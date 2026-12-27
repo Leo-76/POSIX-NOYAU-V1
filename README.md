@@ -41,7 +41,7 @@ Aucun émulateur ni code de shell repris : `bin/sh/sh.c` s'exécute directement 
 | Essai | Contenu | Résultat au 26/12/2026 |
 |---|---|---|
 | `essais` (dans le noyau) | 74 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 74/74 |
-| `tests/shell.py` | 346 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 61 contrôles sur les nombres à virgule et l'horloge du processeur, et `essai_vi`, 146 contrôles sur `vi`, `ex`, terminfo et curses, et `essai_reseau`, 101 contrôles sur les prises, et `essai_base`, 41 contrôles sur `getopt`, `popen`, chaînes, nombres, dates et comptes, et `essai_c17`, 22 contrôles du compilateur, et `essai_devt`, 33 contrôles des outils de développement, et `essai_plus`, 33 contrôles, et `essai_noyau`, 83 contrôles du noyau, puis `ipcs` et `ipcrm`) et des utilitaires, 12 de l'édition de ligne | 358/358 (`-kernel` et ISO) |
+| `tests/shell.py` | 355 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 61 contrôles sur les nombres à virgule et l'horloge du processeur, et `essai_vi`, 146 contrôles sur `vi`, `ex`, terminfo et curses, et `essai_reseau`, 101 contrôles sur les prises, et `essai_base`, 41 contrôles sur `getopt`, `popen`, chaînes, nombres, dates et comptes, et `essai_c17`, 22 contrôles du compilateur, et `essai_devt`, 33 contrôles des outils de développement, et `essai_plus`, 33 contrôles, et `essai_noyau`, 83 contrôles du noyau, puis `ipcs` et `ipcrm`) et des utilitaires, 12 de l'édition de ligne | 367/367 (`-kernel` et ISO) |
 | `tests/essais.py` | les 74, plus 24 contrôles du terminal, des travaux et du shell | 98/98 (`-kernel` et ISO) |
 | `tests/securite.py` | `passwd`, `su`, `login` et `chiffre` sans `RDRAND` (aléa de repli) et avec (`--max`) | 28/28 et 25/25 (`-kernel` et ISO) |
 | `tests/systeme.py` | `fc`, `crontab` et exécution par `cron` | 19/19 (`-kernel` et ISO) |
@@ -124,6 +124,9 @@ Testé sous QEMU en émulation sur macOS uniquement. **Ni matériel réel, ni Pa
   `login`. Les comptes sont livrés verrouillés ; `passwd` et `chiffre -c` exigent `getentropy`. La console
   reste un shell root sans mot de passe.
 - **Paquets** : `paquet` (`packages/`), sans signature ni dépendances.
+- **psh** : un second shell, avec historique et complétion ; sans contrôle des travaux, ni `trap`, ni `alias`.
+- **pdp11** : émulateur du processeur PDP-11 qui exécute des programmes d'UNIX V7 (`pdp11 racine programme`).
+  Les programmes de la V7 ne sont **pas** fournis : sans eux il ne sert qu'à vos propres programmes PDP-11.
 - **Trace** : `trace commande` écrit les appels système de la commande et de ses fils ; une exécution set-uid
   l'arrête.
 - **Utilisateur** : mini libc, init, shell écrit de zéro (tubes, redirections, structures, fonctions, `$(...)`,
@@ -152,9 +155,9 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
 ## Organisation
 
     sys/            noyau : amd64 (démarrage, interruptions), kern, vm, fs, net, dev, sys (k.h)
-    bin/            sh, et boite qui réunit les utilitaires
+    bin/            sh, psh (second shell), et boite qui réunit les utilitaires
     sbin/           init
-    usr.bin/        newgrp, outils de développement, c17, vi, ipcs, ipcrm, sommes, passwd, su, login
+    usr.bin/        newgrp, outils de développement, c17, vi, ipcs, ipcrm, sommes, passwd, su, login, trace, pdp11
     usr.sbin/       planif (at, batch, crontab, cron)
     lib/            libc (avec crt0 et le script d'édition des liens), libm, libl, liby, libauth
     include/        en-têtes ; abi.h est partagé avec le noyau (numéros d'appels et de signaux, structures)
