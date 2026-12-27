@@ -192,3 +192,7 @@ leurs propres licences. POSIX est une marque de l'IEEE.
 ## Manuel
 
 `man nom` affiche la page d'une commande et `man -k mot` cherche dans les résumés. Les pages sont dans `share/man/man1` ; il y en a une pour chaque commande de `/bin` (hors programmes d'essai) et pour les commandes internes de `sh`.
+
+## Démarrage UEFI
+
+L'ISO démarre en BIOS et en UEFI. En UEFI le texte est dessiné par le noyau (`sys/dev/ecran.c`) avec sa propre police. Essayé dans QEMU seulement (`python3 tests/uefi.py`, 3/3), pas encore sur une vraie machine. Le clavier USB n'est pas piloté : sur un PC sans émulation PS/2, on voit l'écran mais on ne peut pas taper.

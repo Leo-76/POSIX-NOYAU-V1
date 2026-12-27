@@ -105,7 +105,7 @@ static inline u8 inb(u16 p) { u8 v; __asm__ volatile("inb %1,%0" : "=a"(v) : "Nd
 static inline void outw(u16 p, u16 v) { __asm__ volatile("outw %0,%1" :: "a"(v), "Nd"(p)); }
 
 /* mm.c */
-void mm_init(u64 debut, u64 fin);
+void mm_init(u64 debut, u64 fin), mm_ajoute(u64 debut, u64 fin);
 void *page_alloc(void); void page_free(void *); u64 pages_libres(void), pages_totales(void);
 void page_ref(void *);
 int vm_pose(u64 *, u64 va, u64 phys, int prot, int partage); void vm_retire(u64 *, u64 va); void vm_droits(u64 *, u64 va, int prot);
@@ -128,6 +128,8 @@ long fil_appel(long n, u64 a, u64 b, u64 d); void msr_fs(u64); void proc_exit(in
 void swtch(u64 *ancien, u64 nouveau);
 
 /* menu.c, tty.c */
+extern volatile u16 *ecran_texte; extern u64 pdpt_noyau[], ecran_pdpt_case, ecran_pdpt_valeur;
+void ecran_init(u32, const u32 *), ecran_rafraichit(void), ecran_curseur(u16);
 int menu_demarrage(void); void clavier_qwerty(void); time_t horloge_rtc(void);
 
 /* temps.c */
