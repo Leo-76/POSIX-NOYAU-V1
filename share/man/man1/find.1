@@ -1,0 +1,14 @@
+find - cherche des fichiers
+
+SYNOPSIS
+    find [-H|-L|-P] chemin... [-name motif] [-type c] [-print] [-exec cmd {}
+        ;]
+
+DESCRIPTION
+    Parcourt les chemins donnes. -name filtre le nom avec les jokers du
+    shell ; -type filtre le genre (f, d, l, c, p) ; -exec lance une commande
+    par fichier, {} etant remplace par son nom. Les autres criteres sont
+    refuses.
+
+VOIR AUSSI
+    ls, xargs

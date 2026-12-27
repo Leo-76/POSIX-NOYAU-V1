@@ -17,6 +17,7 @@ for f in "$@"; do
     "$top"/tests/c17/*) d=/usr/share/c17/${f#"$top"/tests/c17/};;
     "$top"/tests/devt/*) d=/usr/share/devt/${f#"$top"/tests/devt/};;
     *.a) d=/usr/lib/${f##*/};;
+    "$b"/share/*) d=/usr/share/${f#"$b"/share/};;
     *) d=/usr/lib/c17.o;;
     esac
     printf '.balign 16\ndf%s: .incbin "%s"\nff%s:\nnf%s: .asciz "%s"\n' $i "$f" $i $i "$d"

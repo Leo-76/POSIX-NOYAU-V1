@@ -1,0 +1,15 @@
+ldate - date et nombres selon un pays
+
+SYNOPSIS
+    ldate [-l locale] [-t secondes] [+format]
+    ldate [-l locale] -n nombre
+    ldate -a
+
+DESCRIPTION
+    Lit /usr/share/locale/nom.loc (fr_FR par defaut, ou $LC_TIME). Le format
+    reconnait %A %a %B %b %d %e %m %Y %H %M %S et %%. -n ecrit un nombre
+    avec les separateurs du pays ; -a liste les locales. Les autres
+    programmes restent en locale C.
+
+VOIR AUSSI
+    date, locale, tzsel

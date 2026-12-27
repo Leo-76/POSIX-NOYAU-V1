@@ -1,0 +1,7 @@
+jours=domenica,lunedi,martedi,mercoledi,giovedi,venerdi,sabato
+jours_courts=dom,lun,mar,mer,gio,ven,sab
+mois=gennaio,febbraio,marzo,aprile,maggio,giugno,luglio,agosto,settembre,ottobre,novembre,dicembre
+mois_courts=gen,feb,mar,apr,mag,giu,lug,ago,set,ott,nov,dic
+date=%A %e %B %Y %H:%M:%S
+decimale=,
+milliers=.

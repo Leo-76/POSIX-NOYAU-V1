@@ -1,4 +1,4 @@
-#define NDISQUE (NINODE - NRAM)
+#define NDISQUE NDISQUE_MAX
 #define BLOC_CARTE 1
 #define NB_CARTE 2                      /* 65536 blocs : 256 Mo au plus */
 #define BLOC_INODES (BLOC_CARTE + NB_CARTE)

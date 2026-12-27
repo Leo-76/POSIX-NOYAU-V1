@@ -1,0 +1,7 @@
+jours=Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday
+jours_courts=Sun,Mon,Tue,Wed,Thu,Fri,Sat
+mois=January,February,March,April,May,June,July,August,September,October,November,December
+mois_courts=Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec
+date=%A, %B %e, %Y %H:%M:%S
+decimale=.
+milliers=,

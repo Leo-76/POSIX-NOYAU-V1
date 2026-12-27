@@ -440,6 +440,6 @@ man 2>/dev/null; v man-usage $? 2
 v man-k "$(man -k repertoires | grep -c '^mkdir ')" 1
 man -k zzzz >/dev/null; v man-k-rien $? 1
 v man-deux "$(man pwd echo | grep -c SYNOPSIS)" 2
-n_pages=0; for p in /usr/share/man/man1/*.1; do c=${p##*/}; command -v ${c%.1} >/dev/null && n_pages=$((n_pages+1)); done
-v man-commandes $n_pages 21
+n_pages=0; for p in /usr/share/man/man1/*.1; do c=${p##*/}; command -v ${c%.1} >/dev/null || { echo sans commande: ${c%.1}; n_pages=$((n_pages+1)); }; done
+v man-commandes $n_pages 0
 echo "shell : $((n-e))/$n"

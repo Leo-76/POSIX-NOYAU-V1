@@ -47,8 +47,9 @@ static long systeme_etat(struct inode *ip, u64 u)
     s.f_bsize = s.f_frsize = PAGE; s.f_namemax = NAME_MAX; s.f_fsid = 1 + ip->disque;
     if (ip->disque) disque_etat(&s.f_blocks, &s.f_bfree, &s.f_files, &s.f_ffree);
     else {                      /* systeme en memoire : il partage la memoire libre avec les programmes */
-        s.f_blocks = pages_totales(); s.f_bfree = pages_libres(); s.f_files = NRAM;
-        for (int i = 0; i < NRAM; i++) s.f_ffree += !inode_numero(i + 1)->utilise;
+        s.f_blocks = pages_totales(); s.f_bfree = pages_libres(); s.f_files = NRAM + NRAM_SUP;
+        for (int i = 0; i < NINODE; i++)
+            if (i < NRAM || i >= NRAM + NDISQUE_MAX) s.f_ffree += !inode_numero(i + 1)->utilise;
     }
     s.f_bavail = s.f_bfree; s.f_favail = s.f_ffree;
     return copyout(u, &s, sizeof s);

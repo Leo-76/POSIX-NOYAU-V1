@@ -8,6 +8,7 @@ COMMANDES = bin sbin usr.bin usr.sbin secure packages tests
 all:
 	@$(MAKE) --no-print-directory -C lib
 	@$(MAKE) --no-print-directory LIBS_OK=1 commandes
+	@$(MAKE) --no-print-directory -C share
 	@$(MAKE) --no-print-directory -C sys
 	@$(MAKE) --no-print-directory -C stand
 commandes: $(COMMANDES)
@@ -26,6 +27,7 @@ test: all
 	python3 tests/sans_serie.py
 	python3 tests/disque.py
 	python3 tests/systeme.py
+	python3 tests/ajouts.py
 iso: all
 	@$(MAKE) --no-print-directory -C release
 clean:

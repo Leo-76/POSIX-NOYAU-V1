@@ -1,6 +1,7 @@
 struct inode *ialloc(u32 mode, int disque)
 {
-    for (int i = disque ? NRAM : 0; i < (disque ? NINODE : NRAM); i++) if (!inodes[i].utilise) {
+    int debut = disque ? NRAM : 0, fin = disque ? NRAM + NDISQUE_MAX : NINODE;
+    for (int i = debut; i < fin; i++) if (!inodes[i].utilise && (disque || i < NRAM || i >= NRAM + NDISQUE_MAX)) {
         struct inode *ip = &inodes[i];
         memset(ip, 0, sizeof *ip);
         ip->utilise = 1; ip->disque = disque; ip->ino = i + 1; ip->mode = mode;

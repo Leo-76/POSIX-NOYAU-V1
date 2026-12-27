@@ -10,7 +10,9 @@
 #define MMAP_BAS  0x48000000UL
 #define MMAP_HAUT 0x7f000000UL
 #define NRAM 512             /* inodes en memoire */
-#define NINODE (NRAM + 256)   /* puis ceux du disque */
+#define NDISQUE_MAX 256       /* puis ceux du disque */
+#define NRAM_SUP 512          /* puis d'autres en memoire : le format du disque depend de NRAM */
+#define NINODE (NRAM + NDISQUE_MAX + NRAM_SUP)
 #define NFILE 256
 #define KPILE 16384
 #define TAILLE_MAX (512 * PAGE)   /* plus gros fichier possible */

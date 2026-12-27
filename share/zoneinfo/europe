@@ -1,0 +1,27 @@
+# zone TZ ete(o/n) lieu ; TZ est le decalage d'hiver, "-" s'il n'est pas entier
+Europe/London GMT+0 o Royaume-Uni
+Europe/Dublin GMT+0 o Irlande
+Europe/Lisbon WET+0 o Portugal
+Atlantic/Reykjavik GMT+0 n Islande
+Europe/Paris CET-1 o France
+Europe/Brussels CET-1 o Belgique
+Europe/Amsterdam CET-1 o Pays-Bas
+Europe/Luxembourg CET-1 o Luxembourg
+Europe/Zurich CET-1 o Suisse
+Europe/Berlin CET-1 o Allemagne
+Europe/Madrid CET-1 o Espagne
+Europe/Rome CET-1 o Italie
+Europe/Vienna CET-1 o Autriche
+Europe/Stockholm CET-1 o Suede
+Europe/Oslo CET-1 o Norvege
+Europe/Copenhagen CET-1 o Danemark
+Europe/Warsaw CET-1 o Pologne
+Europe/Prague CET-1 o Tchequie
+Europe/Budapest CET-1 o Hongrie
+Europe/Athens EET-2 o Grece
+Europe/Helsinki EET-2 o Finlande
+Europe/Bucharest EET-2 o Roumanie
+Europe/Sofia EET-2 o Bulgarie
+Europe/Kyiv EET-2 o Ukraine
+Europe/Istanbul TRT-3 n Turquie
+Europe/Moscow MSK-3 n Russie (Moscou)

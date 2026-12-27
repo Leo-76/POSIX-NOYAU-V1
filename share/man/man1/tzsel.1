@@ -1,0 +1,14 @@
+tzsel - choisit un fuseau horaire
+
+SYNOPSIS
+    tzsel zone
+    tzsel -l [texte]
+
+DESCRIPTION
+    Cherche une zone comme Europe/Paris et ecrit TZ=valeur ; utiliser export
+    $(tzsel zone). -l liste les zones dont le nom contient le texte. La
+    bibliotheque ignore l'heure d'ete et les decalages non entiers : tzsel
+    refuse ces derniers et signale l'heure d'ete.
+
+VOIR AUSSI
+    date, ldate
