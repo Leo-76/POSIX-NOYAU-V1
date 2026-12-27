@@ -11,7 +11,11 @@ ENTETES = $(wildcard user/include/*.h user/include/*/*.h) include/abi.h
 SOURCES_C17 = $(wildcard tests/c17/*)
 # pour c17 : la bibliotheque en un seul objet, et les en-tetes
 BIBLIO = $(addprefix $(B)/u/,crt0.o libc.o libc2.o libc3.o libc4.o libc5.o libc6.o libc7.o libc8.o libc9.o libc10.o libc11.o libc12.o libc13.o libc14.o libc15.o libc16.o libm.o libm_env.o libm_complexe.o setjmp.o)
-PROGS = init sh boite essais newgrp planif essai_if essai_fp vi essai_vi essai_reseau essai_base c17 essai_c17
+# les outils de developpement, et les bibliotheques -l l et -l y
+DEVT = ar nm strip m4 patch make awk lex yacc cflow ctags cxref
+ARCHIVES = $(B)/libl.a $(B)/liby.a
+SOURCES_DEVT = $(wildcard tests/devt/*)
+PROGS = init sh boite essais newgrp planif essai_if essai_fp vi essai_vi essai_reseau essai_base c17 essai_c17 $(DEVT) essai_devt
 KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o fil.o sock.o ata.o disque.o binaires.o)
 
 all: $(B)/noyau.elf
@@ -23,8 +27,15 @@ $(B)/k/%.o: kernel/%.S | $(B)/k
 # la regle de user/bin en premier : le make 3.81 de macOS prend la premiere qui convient
 $(B)/u/bin/%.o: user/bin/%.c $(ENTETES) $(wildcard user/bin/*.h) | $(B)/u
 	$(CC) $(UFLAGS) -c $< -o $@
+$(B)/u/lib/%.o: user/lib/%.c $(ENTETES) | $(B)/u
+	mkdir -p $(B)/u/lib
+	$(CC) $(UFLAGS) -c $< -o $@
 $(B)/u/%.o: user/%.c $(ENTETES) | $(B)/u
 	$(CC) $(UFLAGS) -c $< -o $@
+$(B)/libl.a: $(B)/u/lib/l_main.o $(B)/u/lib/l_wrap.o
+	$(CROSS)ar rcs $@ $^
+$(B)/liby.a: $(B)/u/lib/y_main.o $(B)/u/lib/y_error.o
+	$(CROSS)ar rcs $@ $^
 $(B)/u/crt0.o: user/crt0.S | $(B)/u
 	$(CC) -c $< -o $@
 $(B)/u/setjmp.o: user/setjmp.S | $(B)/u
@@ -36,11 +47,11 @@ $(B)/bin/%: $(B)/u/crt0.o $(B)/u/bin/%.o $(B)/u/libc.o $(B)/u/libc2.o $(B)/u/lib
 $(B)/c17.o: $(BIBLIO)
 	$(LD) -r -o $@ $(BIBLIO)
 	$(CROSS)strip -g $@
-$(B)/k/binaires.o: $(addprefix $(B)/bin/,$(PROGS)) $(B)/c17.o $(ENTETES) $(SOURCES_C17) | $(B)/k
+$(B)/k/binaires.o: $(addprefix $(B)/bin/,$(PROGS)) $(B)/c17.o $(ARCHIVES) $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) | $(B)/k
 	{ echo '.section .rodata'; for p in $(PROGS); do printf '.balign 16\nd_%s: .incbin "$(B)/bin/%s"\nf_%s:\nn_%s: .asciz "%s"\n' $$p $$p $$p $$p $$p; done; \
 	  printf '.balign 8\n.global binaires\nbinaires:\n'; for p in $(PROGS); do echo ".quad n_$$p, d_$$p, f_$$p"; done; \
-	  i=0; for f in $(ENTETES) $(SOURCES_C17) $(B)/c17.o; do i=$$((i+1)); echo ".quad nf$$i, df$$i, ff$$i"; done; echo '.quad 0, 0, 0'; \
-	  i=0; for f in $(ENTETES) $(SOURCES_C17) $(B)/c17.o; do i=$$((i+1)); case $$f in user/include/*) d=/usr/include/$${f#user/include/};; include/*) d=/usr/include/$${f#include/};; tests/c17/*) d=/usr/share/c17/$${f#tests/c17/};; *) d=/usr/lib/c17.o;; esac; \
+	  i=0; for f in $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) $(ARCHIVES) $(B)/c17.o; do i=$$((i+1)); echo ".quad nf$$i, df$$i, ff$$i"; done; echo '.quad 0, 0, 0'; \
+	  i=0; for f in $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) $(ARCHIVES) $(B)/c17.o; do i=$$((i+1)); case $$f in user/include/*) d=/usr/include/$${f#user/include/};; include/*) d=/usr/include/$${f#include/};; tests/c17/*) d=/usr/share/c17/$${f#tests/c17/};; tests/devt/*) d=/usr/share/devt/$${f#tests/devt/};; *.a) d=/usr/lib/$${f##*/};; *) d=/usr/lib/c17.o;; esac; \
 	    printf '.balign 16\ndf%s: .incbin "%s"\nff%s:\nnf%s: .asciz "%s"\n' $$i $$f $$i $$i $$d; done; } > $(B)/k/binaires.S
 	$(CC) -c $(B)/k/binaires.S -o $@
 
@@ -70,4 +81,4 @@ iso: all
 clean:
 	rm -rf $(B)
 .PHONY: all run run-disque test iso clean
-.PRECIOUS: $(B)/u/bin/%.o $(B)/u/%.o
+.PRECIOUS: $(B)/u/bin/%.o $(B)/u/%.o $(B)/u/lib/%.o

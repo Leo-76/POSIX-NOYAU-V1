@@ -1691,10 +1691,12 @@ int main(int argc, char **argv)
     params = argv + 1; nparams = 0;
     int i = 1;
     const char *commandes = NULL;
+    int avec_c = 0;
     for (; i < argc && argv[i][0] == '-' && argv[i][1]; i++) {
-        if (!strcmp(argv[i], "-c")) { if (++i < argc && !strcmp(argv[i], "--")) i++; if (i < argc) commandes = argv[i++]; break; }
-        for (char *p = argv[i] + 1; *p; p++) { if (*p == 'e') opt_e = 1; else if (*p == 'x') opt_x = 1; else if (*p == 'u') opt_u = 1; else if (*p == 'C') opt_C = 1; else if (*p == 'n') opt_n = 1; else if (*p == 'f') opt_f = 1; }
+        if (!strcmp(argv[i], "--")) { i++; break; }
+        for (char *p = argv[i] + 1; *p; p++) { if (*p == 'c') avec_c = 1; else if (*p == 'e') opt_e = 1; else if (*p == 'x') opt_x = 1; else if (*p == 'u') opt_u = 1; else if (*p == 'C') opt_C = 1; else if (*p == 'n') opt_n = 1; else if (*p == 'f') opt_f = 1; }
     }
+    if (avec_c && i < argc) commandes = argv[i++];      /* -c peut etre groupe : sh -ec "..." */
     if (commandes) {
         if (i < argc) { nom0 = argv[i++]; params = argv + i; nparams = argc - i; }
         execute_texte(commandes);

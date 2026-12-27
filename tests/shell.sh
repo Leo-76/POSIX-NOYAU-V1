@@ -355,4 +355,5 @@ essai_vi >/tmp/vi.log 2>&1; v editeur $? 0; cat /tmp/vi.log; rm /tmp/vi.log
 essai_reseau >/tmp/res.log 2>&1; v reseau $? 0; cat /tmp/res.log; rm /tmp/res.log
 essai_base >/tmp/base.log 2>&1; v courantes $? 0; cat /tmp/base.log; rm /tmp/base.log
 essai_c17 >/tmp/c17.log 2>&1; v compilateur $? 0; cat /tmp/c17.log; rm /tmp/c17.log
+essai_devt >/tmp/devt.log 2>&1; v developpement $? 0; cat /tmp/devt.log; rm /tmp/devt.log
 echo "shell : $((n-e))/$n"

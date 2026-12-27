@@ -457,6 +457,7 @@ int isprint(int c) { return c >= 32 && c < 127; }
 int isgraph(int c) { return c > 32 && c < 127; }
 int iscntrl(int c) { return (c >= 0 && c < 32) || c == 127; }
 int ispunct(int c) { return isgraph(c) && !isalnum(c); }
+int isblank(int c) { return c == ' ' || c == '\t'; }
 int isxdigit(int c) { return isdigit(c) || ((c | 32) >= 'a' && (c | 32) <= 'f'); }
 int tolower(int c) { return isupper(c) ? c + 32 : c; }
 int toupper(int c) { return islower(c) ? c - 32 : c; }

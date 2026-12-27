@@ -1,11 +1,4 @@
 /* c17 : ecriture des objets ELF et edition des liens */
-typedef struct { unsigned char ident[16]; unsigned short type, machine; unsigned version; unsigned long entry, phoff, shoff; unsigned flags;
-    unsigned short ehsize, phentsize, phnum, shentsize, shnum, shstrndx; } Ehdr;
-typedef struct { unsigned name, type; unsigned long flags, addr, offset, size; unsigned link, info; unsigned long align, entsize; } Shdr;
-typedef struct { unsigned name; unsigned char info, other; unsigned short shndx; unsigned long value, size; } Esym;
-typedef struct { unsigned long offset, info; long addend; } Rela;
-typedef struct { unsigned type, flags; unsigned long offset, vaddr, paddr, filesz, memsz, align; } Phdr;
-
 static unsigned ajoute_chaine(Tampon *t, const char *s) { unsigned o = t->n; octets(t, s, strlen(s) + 1); return o; }
 
 /* l'objet en construction, au format ELF relogeable */
@@ -101,6 +94,18 @@ static Objet *lit_objet(const char *nom, unsigned char *d, size_t n, int bibliot
         else if (!bibliotheque && !g->o->bibliotheque && !faible && !ancien_faible) erreur_en(nom, 0, "definition multiple de %s", o->str + x->name);
     }
     return o;
+}
+static int reclame(Objet **objets, int n, const char *nom)
+{
+    Global *g = cherche_global(nom, 0);
+    if (g && g->e) return 0;
+    if (!strcmp(nom, "main")) return 1;
+    for (int i = 0; i < n; i++)
+        for (long k = 1; k < objets[i]->nsym; k++) {
+            Esym *x = &objets[i]->sym[k];
+            if (x->info >> 4 == 1 && !x->shndx && !strcmp(objets[i]->str + x->name, nom)) return 1;
+        }
+    return 0;
 }
 /* la section et le deplacement que designe un symbole ; 0 s'il n'est defini nulle part */
 static Section *resout(Objet *o, long i, unsigned long *val, int *absent)

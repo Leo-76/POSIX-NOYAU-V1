@@ -2,6 +2,7 @@
 #include <libc.h>
 #include <posix.h>
 #include <fcntl.h>
+#include "elf64.h"
 #include "c17_pp.h"
 #include "c17_cc.h"
 #include "c17_gen.h"
@@ -40,6 +41,34 @@ static void prepare_macros(void)
         definis_texte(e ? copie(d + 1, e - d - 1) : d + 1, e ? e + 1 : "1");
     }
 }
+/* prend dans une archive les membres qui definissent un symbole encore attendu */
+static int tire_archive(const char *nom, Objet **objets, int no, int max)
+{
+    size_t n;
+    unsigned char *d = lit_binaire(nom, &n);
+    Archive a = { 0 };
+    if (ar_decode(d, n, &a) <= 0) erreur_en(nom, 0, "archive illisible");
+    char *pris = zalloc(a.n);
+    for (int encore = 1; encore; ) {
+        encore = 0;
+        for (int k = 0; k < a.n; k++) {
+            Membre_ar *m = &a.m[k];
+            if (pris[k] || !elf_valide(m->d, m->taille) || ((Ehdr *)m->d)->type != 1) continue;
+            Sortie noms = { 0 };
+            unsigned nb = 0, cap = 0;
+            unsigned long *ou = NULL;
+            ar_symboles(m->d, m->taille, &noms, &nb, &ou, &cap, k);
+            const char *x = (char *)noms.p;
+            int utile = 0;
+            for (unsigned i = 0; i < nb && !utile; i++, x += strlen(x) + 1) utile = reclame(objets, no, x);
+            if (!utile) continue;
+            if (no >= max) erreur_en(nom, 0, "trop d'objets");
+            objets[no++] = lit_objet(m->nom, m->d, m->taille, 0);
+            pris[k] = 1; encore = 1;
+        }
+    }
+    return no;
+}
 /* un fichier source donne un objet (ou sa forme preprocessee) */
 static void compile(const char *nom, Tampon *objet, FILE *pre)
 {
@@ -71,30 +100,42 @@ static void usage(void)
 int main(int ac, char **av)
 {
     const char *sortie = NULL, *entrees[64];
-    int ne = 0, seulement_objet = 0, seulement_pre = 0;
+    int ne = 0, seulement_objet = 0, seulement_pre = 0, nL = 0;
+    const char *dL[17];
     for (int i = 1; i < ac; i++) {
         char *a = av[i];
         if (a[0] != '-' || !a[1]) { if (ne >= 64) usage(); entrees[ne++] = a; continue; }
         char o = a[1];
         if (strchr("cEgs", o) && !a[2]) { seulement_objet |= o == 'c'; seulement_pre |= o == 'E'; continue; }
-        if (o == 'O') continue;
+        if (o == 'O') { if (!a[2] && i + 1 < ac && isdigit((unsigned char)av[i + 1][0]) && !av[i + 1][1]) i++; continue; }
         if (!strchr("oDUIlLBG", o)) usage();
         const char *v = a[2] ? a + 2 : ++i < ac ? av[i] : NULL;
         if (!v) usage();
         if (o == 'o') sortie = v;
         else if (o == 'D' || o == 'U') { if (ndefs >= 128) usage(); char *d = zalloc(strlen(v) + 2); d[0] = o; strcpy(d + 1, v); defs[ndefs++] = d; }
         else if (o == 'I') { if (nchemins >= 15) usage(); chemins[nchemins++] = v; }
-        else if (o == 'l') {
-            if (strcmp(v, "c") && strcmp(v, "m") && strcmp(v, "pthread") && strcmp(v, "rt") && strcmp(v, "xnet")) { fprintf(stderr, "c17: bibliotheque inconnue : %s\n", v); return 1; }
-        }
+        else if (o == 'L') { if (nL >= 16) usage(); dL[nL++] = v; }
+        else if (o == 'l') { if (ne >= 64) usage(); entrees[ne++] = zalloc(strlen(v) + 3); strcpy((char *)entrees[ne - 1], "-l"); strcpy((char *)entrees[ne - 1] + 2, v); }
     }
     if (!ne || (sortie && (seulement_objet || seulement_pre) && ne > 1)) usage();
     chemins[nchemins++] = "/usr/include";
-    Objet *objets[66];
+    Objet *objets[512];
     int no = 0;
     for (int i = 0; i < ne; i++) {
         const char *nom = entrees[i];
+        if (!strncmp(nom, "-l", 2)) {               /* -lx : libx.a, sauf ce que porte la bibliotheque du systeme */
+            const char *v = nom + 2;
+            if (!strcmp(v, "c") || !strcmp(v, "m") || !strcmp(v, "pthread") || !strcmp(v, "rt") || !strcmp(v, "xnet") || seulement_objet || seulement_pre) continue;
+            char chemin[512];
+            int trouve = 0;
+            dL[nL] = "/usr/lib";
+            for (int k = 0; k <= nL && !trouve; k++) { snprintf(chemin, sizeof chemin, "%s/lib%s.a", dL[k], v); trouve = !access(chemin, R_OK); }
+            if (!trouve) { fprintf(stderr, "c17: bibliotheque inconnue : %s\n", v); return 1; }
+            no = tire_archive(copie(chemin, strlen(chemin)), objets, no, 510);
+            continue;
+        }
         size_t l = strlen(nom);
+        if (l > 2 && !strcmp(nom + l - 2, ".a")) { if (!seulement_objet && !seulement_pre) no = tire_archive(nom, objets, no, 510); continue; }
         int c = (l > 2 && !strcmp(nom + l - 2, ".c")) || !strcmp(nom, "-") || (l > 2 && !strcmp(nom + l - 2, ".i"));
         if (seulement_pre) {
             FILE *f = sortie ? fopen(sortie, "w") : stdout;

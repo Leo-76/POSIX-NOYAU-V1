@@ -33,7 +33,7 @@ int remove(const char *); char *tmpnam(char *);
 char *strtok(char *, const char *), *strncpy(char *, const char *, size_t), *strncat(char *, const char *, size_t), *strpbrk(const char *, const char *);
 size_t strspn(const char *, const char *), strcspn(const char *, const char *), strxfrm(char *, const char *, size_t);
 int strcoll(const char *, const char *); void *memchr(const void *, int, size_t);
-int islower(int), isupper(int), ispunct(int), isprint(int), isgraph(int), iscntrl(int), isxdigit(int), tolower(int), toupper(int);
+int islower(int), isupper(int), ispunct(int), isprint(int), isgraph(int), iscntrl(int), isxdigit(int), isblank(int), tolower(int), toupper(int);
 unsigned long strtoul(const char *, char **, int); long atol(const char *);
 int abs(int); long labs(long);
 typedef struct { int quot, rem; } div_t; typedef struct { long quot, rem; } ldiv_t;
