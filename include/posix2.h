@@ -16,6 +16,92 @@ typedef long intptr_t, intmax_t; typedef unsigned long uintptr_t, uintmax_t;
 #define UINT16_MAX 65535
 #define UINT32_MAX 4294967295U
 #define UINT64_MAX 18446744073709551615UL
+/* limites des entiers, constantes et formats de stdint.h et inttypes.h (modele LP64) */
+#define SIZE_MAX 18446744073709551615UL
+#define INTPTR_MAX INT64_MAX
+#define INTPTR_MIN INT64_MIN
+#define UINTPTR_MAX UINT64_MAX
+#define INTMAX_MAX INT64_MAX
+#define INTMAX_MIN INT64_MIN
+#define UINTMAX_MAX UINT64_MAX
+#define PTRDIFF_MAX INT64_MAX
+#define PTRDIFF_MIN INT64_MIN
+#define INT8_C(c) c
+#define INT16_C(c) c
+#define INT32_C(c) c
+#define INT64_C(c) c ## L
+#define UINT8_C(c) c
+#define UINT16_C(c) c
+#define UINT32_C(c) c ## U
+#define UINT64_C(c) c ## UL
+#define INTMAX_C(c) c ## L
+#define UINTMAX_C(c) c ## UL
+#define PRId8 "hh" "d"
+#define PRIi8 "hh" "i"
+#define PRIo8 "hh" "o"
+#define PRIu8 "hh" "u"
+#define PRIx8 "hh" "x"
+#define PRIX8 "hh" "X"
+#define SCNd8 "hh" "d"
+#define SCNi8 "hh" "i"
+#define SCNo8 "hh" "o"
+#define SCNu8 "hh" "u"
+#define SCNx8 "hh" "x"
+#define PRId16 "h" "d"
+#define PRIi16 "h" "i"
+#define PRIo16 "h" "o"
+#define PRIu16 "h" "u"
+#define PRIx16 "h" "x"
+#define PRIX16 "h" "X"
+#define SCNd16 "h" "d"
+#define SCNi16 "h" "i"
+#define SCNo16 "h" "o"
+#define SCNu16 "h" "u"
+#define SCNx16 "h" "x"
+#define PRId32 "" "d"
+#define PRIi32 "" "i"
+#define PRIo32 "" "o"
+#define PRIu32 "" "u"
+#define PRIx32 "" "x"
+#define PRIX32 "" "X"
+#define SCNd32 "" "d"
+#define SCNi32 "" "i"
+#define SCNo32 "" "o"
+#define SCNu32 "" "u"
+#define SCNx32 "" "x"
+#define PRId64 "l" "d"
+#define PRIi64 "l" "i"
+#define PRIo64 "l" "o"
+#define PRIu64 "l" "u"
+#define PRIx64 "l" "x"
+#define PRIX64 "l" "X"
+#define SCNd64 "l" "d"
+#define SCNi64 "l" "i"
+#define SCNo64 "l" "o"
+#define SCNu64 "l" "u"
+#define SCNx64 "l" "x"
+#define PRIdMAX "l" "d"
+#define PRIiMAX "l" "i"
+#define PRIoMAX "l" "o"
+#define PRIuMAX "l" "u"
+#define PRIxMAX "l" "x"
+#define PRIXMAX "l" "X"
+#define SCNdMAX "l" "d"
+#define SCNiMAX "l" "i"
+#define SCNoMAX "l" "o"
+#define SCNuMAX "l" "u"
+#define SCNxMAX "l" "x"
+#define PRIdPTR "l" "d"
+#define PRIiPTR "l" "i"
+#define PRIoPTR "l" "o"
+#define PRIuPTR "l" "u"
+#define PRIxPTR "l" "x"
+#define PRIXPTR "l" "X"
+#define SCNdPTR "l" "d"
+#define SCNiPTR "l" "i"
+#define SCNoPTR "l" "o"
+#define SCNuPTR "l" "u"
+#define SCNxPTR "l" "x"
 
 typedef int clockid_t; typedef int timer_t;
 #define CLOCK_REALTIME 0

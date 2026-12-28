@@ -11,3 +11,4 @@ Ce qui a change (decembre 2026)
 - commande man et premieres pages de manuel (share/man)
 - pages de manuel pour toutes les commandes de /bin
 - demarrage UEFI avec affichage graphique, essaye dans QEMU
+- macros PTHREAD_PROCESS_*, limites et formats de stdint.h et inttypes.h ; CLOCKS_PER_SEC vaut 1000000

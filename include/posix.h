@@ -49,7 +49,7 @@ struct tm { int tm_sec, tm_min, tm_hour, tm_mday, tm_mon, tm_year, tm_wday, tm_y
 struct tm *gmtime(const time_t *), *localtime(const time_t *); time_t mktime(struct tm *);
 double difftime(time_t, time_t); char *asctime(const struct tm *), *ctime(const time_t *); size_t strftime(char *, size_t, const char *, const struct tm *);
 void tzset(void); extern char *tzname[2]; clock_t clock(void);
-#define CLOCKS_PER_SEC CLK_TCK
+#define CLOCKS_PER_SEC 1000000L      /* valeur fixee par XSI */
 
 struct passwd { char *pw_name, *pw_passwd; uid_t pw_uid; gid_t pw_gid; char *pw_gecos, *pw_dir, *pw_shell; };
 struct group { char *gr_name, *gr_passwd; gid_t gr_gid; char **gr_mem; };
