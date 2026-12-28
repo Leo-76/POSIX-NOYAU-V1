@@ -17,17 +17,6 @@ python3 tests/clavier.py    # ISO + clavier PS/2 + captures d'écran
 make run-disque             # comme make run, avec un disque persistant (build/disque.img)
 ```
 
-## Le shell
-
-Ce que sait faire `sh` et la liste des utilitaires : [doc/shell.md](doc/shell.md).
-
-## Essais
-
-Les essais et leurs résultats : [doc/essais.md](doc/essais.md).
-
-## Ce qui est fait
-
-La liste détaillée est dans [doc/fait.md](doc/fait.md).
 
 ## Tâches différées
 
