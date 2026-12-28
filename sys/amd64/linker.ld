@@ -1,6 +1,6 @@
 ENTRY(_start)
 SECTIONS {
-    . = 1M;
+    . = 16M;
     .text : { KEEP(*(.multiboot)) *(.text*) }
     .rodata : { *(.rodata*) }
     .data : { *(.data*) }

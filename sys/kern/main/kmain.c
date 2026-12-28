@@ -7,8 +7,11 @@ static int menu_demande(u32 magie, const u32 *mbi)
     return 0;
 }
 
-/* les zones libres annoncees par le chargeur, au-dessus du noyau et sous 1 Go. La carte est copiee
-   d'abord : les pages rendues sont ecrites et pourraient la recouvrir. */
+/* les zones libres annoncees par le chargeur, sans le premier Mo ni le noyau, sous la fenetre des
+   registres (dev/pci.c). La carte est copiee d'abord : les pages rendues sont ecrites et pourraient
+   la recouvrir. Le noyau est charge a 16 Mo : en UEFI, le micrologiciel garde des zones vers 8 Mo. */
+#define RAM_MAX 0x3F000000UL
+#define NOYAU_DEBUT 0x1000000UL
 static void memoire_init(u32 magie, const u32 *mbi)
 {
     static struct { u64 debut, fin; } zones[64];
@@ -18,17 +21,23 @@ static void memoire_init(u32 magie, const u32 *mbi)
         for (; p < f && n < 64; p += *(const u32 *)p + 4) {
             u64 d = *(const u64 *)(p + 4), l = *(const u64 *)(p + 12), e = d + l;
             if (*(const u32 *)(p + 20) != 1) continue;
-            if (d < (u64)fin_noyau) d = (u64)fin_noyau;
-            if (e > (1UL << 30)) e = 1UL << 30;
-            if (e > d + 2 * PAGE) zones[n].debut = d, zones[n++].fin = e;
+            if (d < 0x100000) d = 0x100000;
+            if (e > RAM_MAX) e = RAM_MAX;
+            if (e > d) zones[n].debut = d, zones[n++].fin = e;
         }
     }
     if (!n) {
         u64 ram = 64UL << 20;
         if (magie == 0x2BADB002 && (mbi[0] & 1)) ram = 0x100000 + (u64)mbi[2] * 1024;
-        zones[n].debut = (u64)fin_noyau; zones[n++].fin = ram > (1UL << 30) ? 1UL << 30 : ram;
+        zones[n].debut = 0x100000; zones[n++].fin = ram > RAM_MAX ? RAM_MAX : ram;
     }
-    for (int i = 0; i < n; i++) mm_ajoute(zones[i].debut, zones[i].fin);
+    u64 noyau_fin = ((u64)fin_noyau + PAGE - 1) & ~(PAGE - 1);
+    for (int i = 0; i < n; i++) {
+        u64 d = zones[i].debut, e = zones[i].fin, avant = e < NOYAU_DEBUT ? e : NOYAU_DEBUT;
+        if (avant >= d + 2 * PAGE) mm_ajoute(d, avant);
+        if (d < noyau_fin) d = noyau_fin;
+        if (e >= d + 2 * PAGE) mm_ajoute(d, e);
+    }
 }
 
 void kmain(u32 magie, const u32 *mbi)
