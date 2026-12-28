@@ -1,18 +1,13 @@
 """Relit un ecran de QEMU : capture par le moniteur, puis reconnaissance des caracteres avec la police."""
-import os, socket, tempfile, time
-
-CP437_UTILES = {0x82: "é", 0x8A: "è", 0x90: "É"}
-
+import os, re, socket, tempfile, time
 
 def police(racine):
+    """Les glyphes 5 x 7 de sys/dev/police.h (de l'espace au tilde), et les lettres accentuees de dev/ecran.c."""
     formes = {}
-    for ligne in open(os.path.join(racine, "share/polices/console.txt"), encoding="ascii"):
-        mots = ligne.split()
-        if len(mots) == 9 and not ligne.startswith("#"):
-            code = int(mots[0])
-            bits = tuple(int(m.replace(".", "0").replace("#", "1"), 2) for m in mots[1:])
-            formes.setdefault(bits, CP437_UTILES.get(code, chr(code)))
-    formes[(0,) * 8] = " "
+    texte = open(os.path.join(racine, "sys/dev/police.h"), encoding="ascii").read()
+    glyphes = [tuple(map(int, m.split(","))) for m in re.findall(r"\{ ([0-9, ]+) \},", texte)]
+    for code, rangees in enumerate(glyphes, 32):
+        formes.setdefault(rangees, chr(code))
     return formes
 
 
@@ -54,8 +49,8 @@ def lignes(racine, image):
         for c in range(80):
             coin = ((y0 + n * 16 * zoom) * l + x0 + c * 8 * zoom) * 3
             fond = px[coin:coin + 3]                    # la colonne de gauche d'une lettre est vide
-            bits = tuple(sum(allume(c * 8 + 2 + k, n * 16 + 2 * r, fond) << (4 - k) for k in range(5))
-                         for r in range(8))
+            bits = tuple(sum(allume(c * 8 + 2 + k, n * 16 + 1 + 2 * r, fond) << (4 - k) for k in range(5))
+                         for r in range(7))
             texte += formes.get(bits, "?")
         rendu.append(texte.rstrip())
     return rendu

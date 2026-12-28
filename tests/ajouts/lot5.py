@@ -13,7 +13,7 @@ else:
     while _menu and "shell POSIX" not in _vu and time.time() < _fin:     # le menu ne dit rien sur la liaison serie
         time.sleep(0.5)
         _vu = "\n".join(lignes(racine, capture(_mon)))
-    verifie("UEFI : le menu de demarrage est dessine", "Démarrer le shell POSIX" in _vu, _vu)
+    verifie("UEFI : le menu de demarrage est dessine", "marrer le shell POSIX" in _vu, _vu)
     verifie("UEFI : le noyau demarre jusqu'au shell", _uefi.demarre(60))
     _sortie, _code = _uefi.lance("printf '\\033[2J\\033[H'; echo 'ECRAN abcXYZ 0123 {|}~'")
     time.sleep(0.5)

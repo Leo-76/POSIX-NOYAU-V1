@@ -2,7 +2,7 @@
 
 essai("man affiche une page", "man ls | cat", "ls - lister des fichiers", "SYNOPSIS", "OPTIONS")
 essai("man de deux pages", "man cd pwd | cat", "change de dossier", "repertoire courant")
-essai("man -k sans casse", "man -k ARCHIVE", "pax - archives", "ar - archives")
+essai("man -k sans casse", "man -k ARCHIVE", "pax - archiver des fichiers", "ar - gerer des archives")
 essai("man : page inconnue", "man nexistepas", "pas de page pour nexistepas", code=1)
 essai("une page pour chaque commande de /bin",
       "n=0; for f in /bin/*; do c=${f##*/}; case $c in essai*) continue;; esac; "

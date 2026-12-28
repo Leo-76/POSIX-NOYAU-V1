@@ -1,11 +1,9 @@
 /* Demarrage Multiboot 1 (QEMU -kernel ou GRUB) : mode protege 32 bits -> mode long.
    Le premier Go physique est projete a l'identique, en supervision seule. */
-.set FLAGS, 7                     /* modules alignes, carte memoire, mode video */
+.set FLAGS, 3
 .section .multiboot
 .align 4
 .long 0x1BADB002, FLAGS, -(0x1BADB002 + FLAGS)
-.long 0, 0, 0, 0, 0               /* adresses : inutiles pour un ELF */
-.long 0, 1024, 768, 32            /* image lineaire souhaitee */
 
 .section .bss
 .align 4096

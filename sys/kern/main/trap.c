@@ -20,6 +20,7 @@ void trap(struct cadre *c)
             }
             serie_irq();
             usb_minuteur();
+            if (tics % (HZ / 25 ? HZ / 25 : 1) == 0) ecran_rafraichit();
             if (tics % (HZ / 10) == 0) tty_minuteur();
         } else if (c->vec == 33) clavier_irq();
         else if (c->vec == 36) serie_irq();

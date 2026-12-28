@@ -52,8 +52,7 @@ static void defile(int de, int n)
 static void curseur(void)
 {
     u16 p = cy * COLS + (cx < COLS ? cx : COLS - 1);
-    ecran_curseur(cx < COLS ? cx : COLS - 1, cy);
-    outb(0x3D4, 14); outb(0x3D5, p >> 8); outb(0x3D4, 15); outb(0x3D5, p & 255);
+    ecran_curseur(p);
 }
 static void descend(void) { if (cy == bas) defile(haut, 1); else if (cy < LIGNES - 1) cy++; }
 static int borne(int v, int max) { return v < 0 ? 0 : v > max ? max : v; }

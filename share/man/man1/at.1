@@ -1,15 +1,7 @@
-at - execute plus tard
+at - lancer une commande plus tard
 
 SYNOPSIS
-    at [-m] [-f fichier] [-q file] heure [date] [+n unite]
-    at -t date
-    at -l [travail...]
-    at -r travail...
+    at [-m] [-f fichier] [-q file] -t date | heure [date] [+n unite]
 
 DESCRIPTION
-    Les commandes sont lues sur l'entree ou dans -f. Heures : now, noon,
-    midnight, 14:30, 2pm ; dates en anglais (tomorrow, jan 12, mon). La
-    sortie va dans /var/mail.
-
-VOIR AUSSI
-    batch, crontab
+    at -l liste les travaux, at -r les retire.

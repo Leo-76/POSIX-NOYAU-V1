@@ -3,7 +3,6 @@
 #include "k.h"
 #include "claviers.h"
 #include "pilote.h"
-#include "ecran.h"
 #include "tty/commande.c"
 #include "tty/vga_putc.c"
 #include "tty/console_putc.c"
