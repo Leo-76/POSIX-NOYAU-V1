@@ -9,7 +9,7 @@ MATTR(robust, robuste, v == PTHREAD_MUTEX_STALLED || v == PTHREAD_MUTEX_ROBUST)
 int pthread_mutex_init(pthread_mutex_t *m, const pthread_mutexattr_t *a)
 {
     if (a && !a->initialise) return EINVAL;
-    *m = (pthread_mutex_t){ 0, a ? a->type : 0, a ? a->pshared : 0, a ? a->protocole : 0, a ? a->plafond : 0, 0, 0 };
+    *m = (pthread_mutex_t){ 0, a ? a->type : 0, a ? a->pshared : 0, a ? a->protocole : 0, a ? a->plafond : 99, 0, 0 };   /* plafond par defaut : la plus haute priorite */
     m->robuste = a ? a->robuste : 0;
     return 0;
 }

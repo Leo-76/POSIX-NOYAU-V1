@@ -186,6 +186,8 @@ enum { _SC_THREADS = 200, _SC_MAPPED_FILES, _SC_SHARED_MEMORY_OBJECTS, _SC_MEMOR
        _SC_MQ_PRIO_MAX, _SC_AIO_MAX, _SC_AIO_LISTIO_MAX, _SC_AIO_PRIO_DELTA_MAX, _SC_THREAD_SAFE_FUNCTIONS,
        _SC_THREAD_ATTR_STACKADDR, _SC_THREAD_ATTR_STACKSIZE };
 #define _SC_PAGE_SIZE _SC_PAGESIZE
+#define _SC_NPROCESSORS_CONF 300   /* le noyau n'utilise qu'un processeur */
+#define _SC_NPROCESSORS_ONLN 301
 
 int clock_getcpuclockid(pid_t, clockid_t *);
 void flockfile(FILE *), funlockfile(FILE *); int ftrylockfile(FILE *);

@@ -9,6 +9,7 @@ long sysconf(int n)
     case _SC_TIMER_MAX: return TIMER_MAX;
     case _SC_DELAYTIMER_MAX: return DELAYTIMER_MAX;
     case _SC_PAGESIZE: return PAGE_TAILLE;
+    case _SC_NPROCESSORS_CONF: case _SC_NPROCESSORS_ONLN: return 1;
     case _SC_THREAD_STACK_MIN: return PTHREAD_STACK_MIN;
     case _SC_THREAD_THREADS_MAX: return PTHREAD_THREADS_MAX;
     case _SC_THREAD_KEYS_MAX: return PTHREAD_KEYS_MAX;

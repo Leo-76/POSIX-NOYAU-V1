@@ -13,7 +13,7 @@ char *strerror(int e)
     case EPROTOTYPE: return "type de prise inadapte"; case EPROTONOSUPPORT: return "protocole non gere"; case ENOPROTOOPT: return "option inconnue";
     case EDESTADDRREQ: return "destinataire manquant"; case EMSGSIZE: return "message trop long"; case EOPNOTSUPP: return "operation non geree";
     case EINVAL: return "argument invalide"; case ENOTEMPTY: return "dossier non vide"; case EPIPE: return "tube sans lecteur";
-    case ENOSPC: return "plus de place"; case ENAMETOOLONG: return "nom trop long"; case ENOTTY: return "pas un terminal"; case ELOOP: return "trop de liens symboliques";
+    case ENOSPC: return "plus de place"; case EFBIG: return "fichier trop grand"; case ENAMETOOLONG: return "nom trop long"; case ENOTTY: return "pas un terminal"; case ELOOP: return "trop de liens symboliques";
     }
     return "erreur";
 }
