@@ -490,6 +490,32 @@ v od-t "$(printf '\001\377' | od -An -t x1d1 | tr -s ' \n' ' ')" ' 01 ff 1 -1 '
 v od-jN "$(printf abcdef | od -Ad -j2 -N 3 -c | tr -s ' \n' ' ')" '0000002 c d e 0000005 '
 v od-rep "$(head -c 48 /dev/zero | od -Ax | tr -s ' \n' ' ')" '000000 000000 000000 000000 000000 000000 000000 000000 000000 * 000030 '
 v od-a "$(printf 'a \n' | od -An -ta | tr -s ' ')" ' a sp nl'
+# commandes SCCS
+mkdir /tmp/sc && cd /tmp/sc
+printf 'un %%I%% %%M%%\n' > a
+admin -ia s.a; v sccs-admin $? 0
+rm a; v sccs-get "$(get s.a; cat a)" "1.1
+un 1.1 a"
+chmod u+w a; rm -f a
+get -s -e s.a; v sccs-e "$(cat a)" 'un %I% %M%'
+get -s -e s.a 2>/dev/null; v sccs-reserve $? 1
+v sccs-sact "$(sact s.a | cut -d' ' -f1,2)" "1.1 1.2"
+echo deux >> a; v sccs-delta "$(delta -y'ajout de deux' s.a)" 1.2
+v sccs-prs "$(prs -d':I: :C:' s.a)" "1.2 ajout de deux"
+v sccs-r "$(get -s -p -r1.1 s.a)" "un 1.1 a"
+get -s -e s.a; unget -s s.a; v sccs-unget "$?,$(ls)" "0,s.a"
+rmdel -r1.2 s.a; v sccs-rmdel "$?,$(get -s -p s.a)" "0,un 1.1 a"
+val s.a; v sccs-val $? 0
+echo x > b; sccs admin -ib b; rm b; v sccs-face "$(sccs get -s -p b; ls SCCS)" "x
+s.b"
+# mailx
+printf 'bonjour\nDe rien\n' | mailx -s salut "$(id -un)"; echo autre | mailx -s deux "$(id -un)"
+mailx -e; v mailx-e $? 0
+v mailx-H "$(mailx -H | cut -c1-5,30- | wc -l | tr -d ' ')" 2
+v mailx-p "$(printf '1\nx\n' | mailx -N | grep -c -e rien -e bonjour)" 2
+printf 'd 1\ns 2 copie\nq\n' | mailx -N >/dev/null; v mailx-d "$(mailx -H | grep -c .),$(grep -c autre copie)" "1,1"
+printf 'd 1\nq\n' | mailx -N >/dev/null; mailx -e; v mailx-vide $? 1
+cd /; rm -rf /tmp/sc
 # iconv et gencat
 mkdir /tmp/ic && cd /tmp/ic
 printf 'caf\303\251' > u

@@ -1,0 +1,20 @@
+mailx - envoyer et lire le courrier
+
+SYNOPSIS
+    mailx [-s objet] nom...
+    mailx [-eHN] [-u nom]
+    mailx -f [-HN] [fichier]
+
+DESCRIPTION
+    Courrier entre utilisateurs de la machine, dans les boites de mail.
+    Avec des noms, envoie le texte lu sur l'entree. Sans nom, lit la boite.
+    Commandes : h (liste), un numero ou p (afficher), n (suivant), d (effacer),
+    u (reprendre), s [numero] fichier (copier), q (quitter), x (sans rien changer).
+
+OPTIONS
+    -s  objet du message
+    -e  seulement dire, par le statut, s'il y a du courrier
+    -H  seulement la liste des messages
+    -N  sans la liste au depart
+    -u  la boite d'un autre (root)
+    -f  un fichier au lieu de la boite, mbox par defaut
