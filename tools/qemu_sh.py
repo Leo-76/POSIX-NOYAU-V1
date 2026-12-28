@@ -46,7 +46,9 @@ class Machine:
         self.tape("%s; echo \"<$((%d+0)):$?>\"\n" % (commande, self.numero))
         if not self.attend(b"<%d:" % self.numero, delai):
             return "", -1
-        self.attend(b"# ", 5)
+        fin = time.time() + 5             # le code et l'invite peuvent arriver apres le marqueur
+        while time.time() < fin and not re.search(rb"<%d:\d+>[\s\S]*# " % self.numero, self.journal):
+            self.attend(b"\0jamais\0", 0.1)
         texte = self.journal.replace(b"\r", b"").decode("latin-1")
         texte = texte[texte.index("\n") + 1:]
         m = re.search(r"<%d:(\d+)>" % self.numero, texte)
