@@ -1,0 +1,79 @@
+{ print }
+@
+{ print NR, NF, $1, $NF, $(NF-1) }
+@
+$2 > 20 { s += $2; n++ } END { printf "%d %.3f %s\n", n, s/n, s }
+@
+/paris/ { print $1 } !/o/ { print "no-o", $0 }
+@
+NR==2, NR==3 { print "range", $0 } /bob/,/bob/ { print "one" }
+@
+{ count[$3]++ } END { for (c in count) n++; print n, count["paris"], count["lyon"], ("x" in count), length(count) }
+@
+BEGIN { x = "10"; y = "9"; print (x < y), (10 < 9), (x+0 < y+0), ("abc" < "abd") }
+@
+{ print ($2 < 100), ($1 == "bob"), $2 + 1, $2 * 2, $2 % 7, $2 ^ 2, -$2 }
+@
+BEGIN { print 1/3, 100, 1e6, 2^31, 17/4, -7%3, 1e20+1, 3.14159265; CONVFMT="%.2f"; x = 3.14159; s = x ""; print s, x; OFMT="%.3g"; print x }
+@
+BEGIN { print length("hello"), substr("hello",2,3), substr("hello",0,2), substr("hello",4), substr("hello",-1,3), index("hello","ll"), index("x","y") }
+@
+BEGIN { n = split("a,b,,c", a, ","); print n, a[1], a[3] "|", a[4]; n = split("  x  y ", b); print n, b[1], b[2]; n = split("a1b22c", c, /[0-9]+/); print n, c[2], c[3]; print split("", d, ","), split("abc", e, "") }
+@
+{ sub(/a/, "A"); print } 
+@
+{ gsub(/[aeiou]/, "<&>"); print; print gsub(/>/, "\\&", $1), $1 }
+@
+BEGIN { s = "aaa"; gsub(/a*/, "-", s); print s; t = "abc"; gsub(//, ".", t); print t; u = "hello"; sub(/l+/, "[&&]", u); print u }
+@
+BEGIN { if (match("foobar", /o+/)) print RSTART, RLENGTH; print match("x", /y/), RSTART, RLENGTH }
+@
+BEGIN { printf "%5d|%-5s|%05.1f|%x|%X|%o|%c%c|%%|%*d|%-*s|\n", 42, "ab", 3.14159, 255, 255, 8, 65, "hello", 6, 7, 4, "q"; s = sprintf("%.3s-%+d-%e", "abcdef", 5, 1234.5); print s }
+@
+BEGIN { print toupper("MiXed"), tolower("MiXed"), int(3.9), int(-3.9), sqrt(16), exp(0), log(1), atan2(0, -1), cos(0), sin(0) }
+@
+function fact(n) { return n <= 1 ? 1 : n * fact(n-1) }
+function fill(arr,   i) { for (i = 1; i <= 3; i++) arr[i] = i*i }
+function show(a, b) { return a "+" b }
+BEGIN { print fact(10); fill(sq); print sq[1], sq[2], sq[3]; print show(1), show("x", "y"); i = 99; fill(z); print i }
+@
+BEGIN { i = 0; while (i < 3) print i++; do print "d", ++i; while (i < 5); for (i = 0; i < 10; i++) { if (i == 2) continue; if (i == 4) break; print "f", i } }
+@
+BEGIN { a[1]; a[2]; a[3]; delete a[2]; for (k in a) n++; print n, (2 in a), (1 in a); delete a; n = 0; for (k in a) n++; print n }
+@
+BEGIN { a[1,2] = "x"; for (k in a) { split(k, p, SUBSEP); print p[1], p[2] } print ((1,2) in a), ((2,1) in a) }
+@
+{ $2 = $2 + 1; print; print $0, NF }
+@
+{ $6 = "new"; print; print NF } NR==1 { $0 = "p q r"; print $3, NF; NF = 2; print; OFS="-"; $1 = $1; print }
+@
+BEGIN { OFS = ":"; ORS = ";\n" } { print $1, $2 }
+@
+BEGIN { while ((getline line < "colon") > 0) { n++; print n, line } close("colon"); print (getline x < "nofile") }
+@
+BEGIN { "echo one two" | getline v; print v; "echo a b" | getline; print $2, NF; "printf '1\\n2\\n'" | getline q; print q }
+@
+NR==1 { getline; print "after", $0, NR; getline nxt; print "var", nxt, NR, $1 }
+@
+BEGIN { print "z\ny\nx" | "sort"; close("sort"); print "done"; printf "%s\n", "f" > "out"; print "g" >> "out"; close("out"); while ((getline l < "out") > 0) print l }
+@
+BEGIN { system("echo from-system"); print "after" }
+@
+NR==2 { next } { print } NR==3 { exit 4 } END { print "end", NR }
+@
+BEGIN { FS = ":" } { print NF, $1, $3 } END { print "x" }
+@
+BEGIN { x["b"]=1; print length(x), length(""), length(12345); $0 = "abc"; print length, length() }
+@
+{ print $1 ~ /^[a-c]/, $1 !~ "o" , $2 ~ $2 }
+@
+BEGIN { u; print u + 0, u "", (u == 0), (u == ""); a = b = 5; a += 2; b -= 1; a *= 3; b /= 2; print a, b, a++, a, --a }
+@
+BEGIN { print (1 ? "y" : "n"), (0 && 1), (1 || 0), !0, !"", !"0", "a" "b" 1 2, 1 " " -1 }
+@
+$0 == "" { blank++ } END { print blank, $1 }
+@
+BEGIN { print -2^2, 2^3^2, (-2)^2, !1 + 1, - - 3 }
+@
+BEGIN { printf("%s %s\n", "par", "en") ; print("a", "b"); print ("c") > "/dev/stdout"; if (1) { print "brace" } else print "no" }
+@

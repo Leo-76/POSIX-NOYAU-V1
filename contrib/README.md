@@ -1,5 +1,6 @@
 # contrib
 
-Place des logiciels ecrits par d'autres. Tout le code de V1 est ecrit pour ce systeme.
+Du code qui a sa propre construction et que V1 ne compile pas.
 
-V1 ne contient rien ici pour le moment.
+- `function-posix-17/` : des fonctions et des utilitaires de POSIX.1-2017 pour Linux x86-64, du même auteur
+  que V1, avec leurs essais (voir son README).
