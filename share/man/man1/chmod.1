@@ -1,7 +1,9 @@
-chmod - changer les droits
+chmod - changer les droits d'un fichier
 
 SYNOPSIS
-    chmod mode fichier...
+    chmod [-R] mode fichier...
 
 DESCRIPTION
-    Le mode est un nombre octal ; la forme en lettres n'est pas prise en charge.
+    Le mode est octal, ou fait de clauses [ugoa][+-=][rwxXst] (ou u, g, o pour
+    copier les droits d'une classe) separees par des virgules. -R descend dans les
+    repertoires sans toucher aux liens symboliques rencontres.

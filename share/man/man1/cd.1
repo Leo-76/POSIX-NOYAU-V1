@@ -1,11 +1,12 @@
 cd - change de dossier
 
 SYNOPSIS
-    cd [dossier|-]
+    cd [-L|-P] [repertoire|-]
 
 DESCRIPTION
-    Sans argument, va dans $HOME. Avec -, revient au dossier precedent et
-    l'affiche. Interne au shell.
+    Interne au shell. -L (defaut) garde les liens symboliques dans $PWD, -P donne
+    le chemin reel. Un nom relatif est cherche dans $CDPATH ; - revient au
+    repertoire precedent.
 
 VOIR AUSSI
     pwd

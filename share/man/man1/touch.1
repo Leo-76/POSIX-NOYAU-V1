@@ -1,7 +1,8 @@
-touch - dater ou creer un fichier
+touch - changer les dates d'un fichier
 
 SYNOPSIS
-    touch fichier...
+    touch [-acm] [-r fichier | -t [[SS]AA]MMJJhhmm[.ss] | -d AAAA-MM-JJThh:mm:ss[Z]] fichier...
 
 DESCRIPTION
-    Met les dates a l'heure courante, ou cree un fichier vide.
+    Cree le fichier au besoin (-c l'interdit). -a ne change que la date d'acces,
+    -m que celle de modification. -r reprend les dates d'un autre fichier.

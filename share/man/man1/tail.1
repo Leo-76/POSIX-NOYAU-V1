@@ -1,7 +1,7 @@
 tail - dernieres lignes d'un fichier
 
 SYNOPSIS
-    tail [-c octets | -n lignes] [fichier]
+    tail [-f] [-r] [-c octets | -n lignes] [fichier]
 
 DESCRIPTION
     Ecrit les 10 dernieres lignes. Avec +N, commence a la position N.
@@ -9,3 +9,5 @@ DESCRIPTION
 OPTIONS
     -n  nombre de lignes
     -c  nombre d'octets
+    -f  attendre la suite du fichier et l'ecrire
+    -r  ecrire les lignes de la derniere a la premiere

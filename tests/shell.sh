@@ -552,6 +552,48 @@ v rs-T "$(printf '1 2\n3 4\n' | rs -T | tr '\n' /)" "1  3/2  4/"
 v rs-C "$(printf 'a:b:c\n' | rs -c : -C , 1 3)" "a,b,c"
 v man-gnu "$(man tac | head -n 1 | cut -c1-3)" tac
 cd /; rm -r /tmp/g
+# options des commandes de fichiers
+mkdir /tmp/optf && cd /tmp/optf
+printf 'a\nb\nc\n' > f; mkdir -p d/e; printf 'x\n' > d/e/g
+chmod 600 f; chmod u+x,go=u f; v chmod-symb "$(stat -c %a f)" 777
+chmod a-wx,u+w f; v chmod-moins "$(stat -c %a f)" 644
+chmod -R go= d; v chmod-R "$(stat -c %a d/e) $(stat -c %a d/e/g)" "700 600"
+chmod -w f; v chmod-w "$(stat -c %a f)" 444; chmod 644 f
+chmod z f 2>/dev/null; v chmod-faux $? 2
+chown -R invite:invite d; v chown-R "$(stat -c %U:%G d/e/g)" invite:invite
+chgrp -R root d; v chgrp-R "$(stat -c %G d/e)" root
+mkfifo -m 600 t; v mkfifo-m "$(stat -c %A t)" prw-------
+mkdir -p r/s/t; rmdir -p r/s/t; [ -e r ]; v rmdir-p $? 1
+touch -c absent; [ -e absent ]; v touch-c $? 1
+touch -d 2001-02-03T04:05:06Z f; v touch-d "$(stat -c %Y f)" 981173106
+touch -t 200102030405.06 g; touch -r g f; v touch-tr "$(stat -c %y f)" "2001-02-03 04:05:06"
+touch -m -d 2002-01-01T00:00:00Z f; v touch-m "$(stat -c %Y f)/$(stat -c %X f)" "1009843200/$(stat -c %X g)"
+v env-i "$(env -i A=1 B=2 env | tr '\n' ' ')" "A=1 B=2 "
+v env-cmd "$(env Z=9 sh -c 'echo $Z')" 9
+env absent-cmd 2>/dev/null; v env-127 $? 127
+ln -s d/e l; cd l; v pwd-LP "$(/bin/pwd) $(/bin/pwd -P)" "/tmp/optf/l /tmp/optf/d/e"; cd /tmp/optf
+v du-a "$(du -a d | wc -l | tr -d ' ')" 3
+v du-s "$(du -s d | wc -l | tr -d ' ')" 1
+v du-k "$(du -k f | cut -f1)" 1
+printf 'z\n' | tee -i h k >/dev/null; v tee "$(cat h k | tr '\n' ' ')" "z z "
+v uniq-f "$(printf '1 a\n2 a\n3 b\n' | uniq -f 1 | tr '\n' ' ')" "1 a 3 b "
+v uniq-s "$(printf 'xa\nya\n' | uniq -c -s 1 | tr -d ' ')" 2xa
+printf 'abc' > c1; printf 'aXc' > c2; v cmp-l "$(cmp -l c1 c2)" "2 142 130"
+cmp -s c1 c2; v cmp-s $? 1
+v tail-r "$(tail -r f | tr '\n' ' ')" "c b a "
+v tail-rn "$(tail -r -n 2 f | tr '\n' ' ')" "c b "
+tail -f f > suivi & sleep 2; echo d >> f; sleep 3; kill $!; v tail-f "$(tr '\n' ' ' < suivi)" "a b c d "
+v cut-bn "$(echo abc | cut -n -b 2)" b
+v umask-S "$(umask 027; umask -S)" "u=rwx,g=rx,o="
+v umask-symb "$(umask 022; umask g+w; umask)" 0002
+cd /; rm -rf /tmp/optf
+mkdir -p /tmp/cdp/a/b; ln -s a/b /tmp/cdp/l; cd /tmp/cdp/l
+v cd-L "$(pwd) $(pwd -P) $PWD" "/tmp/cdp/l /tmp/cdp/a/b /tmp/cdp/l"
+cd ..; v cd-pointpoint "$(pwd)" /tmp/cdp
+cd -P l; v cd-P "$PWD" /tmp/cdp/a/b
+cd /; v cdpath "$(CDPATH=/tmp/cdp; cd a; pwd)" "/tmp/cdp/a
+/tmp/cdp/a"
+rm -rf /tmp/cdp
 # iconv et gencat
 mkdir /tmp/ic && cd /tmp/ic
 printf 'caf\303\251' > u

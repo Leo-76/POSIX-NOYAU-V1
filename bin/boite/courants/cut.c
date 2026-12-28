@@ -16,6 +16,7 @@ static int fait_cut(int ac, char **av)
     for (; i < ac && av[i][0] == '-' && av[i][1]; i++) {
         char o = av[i][1];
         if (o == 's') { s = 1; continue; }
+        if (!strcmp(av[i], "-n")) continue;       /* un octet est un caractere ici */
         const char *v = av[i][2] ? av[i] + 2 : ++i < ac ? av[i] : "";
         if (o == 'd') sep = *v; else if (o == 'f' || o == 'c' || o == 'b') mode = o, liste = v; else return 2;
     }

@@ -2,6 +2,8 @@
 #include <libc.h>
 #include "commun/outils.c"
 #include "courants.h"
+#include "base/mode.c"
+#include "base/chown.c"
 #include "base/echo.c"
 #include "base/cat.c"
 #include "base/pwd.c"
@@ -32,7 +34,9 @@ int main(int ac, char **av)
     if (EST("rmdir")) return fait_rmdir(ac, av);
     if (EST("mkfifo")) return fait_mkfifo(ac, av);
     if (EST("touch")) return fait_touch(ac, av);
-    if (EST("chmod") && ac > 2) return fait_chmod(ac, av);
+    if (EST("chmod")) return fait_chmod(ac, av);
+    if (EST("chown")) return fait_chown(ac, av, 0);
+    if (EST("chgrp")) return fait_chown(ac, av, 1);
     if (EST("head")) return fait_head(ac, av);
     if (EST("env")) return fait_env(ac, av);
     if (EST("uname")) return fait_uname(ac, av);

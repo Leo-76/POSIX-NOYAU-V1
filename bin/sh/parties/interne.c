@@ -3,16 +3,46 @@ static int interne(int ac, char **av)
     const char *c = av[0];
     if (!strcmp(c, ":") || !strcmp(c, "true")) return 0;
     if (!strcmp(c, "false")) return 1;
-    if (!strcmp(c, "cd")) {
-        const char *d = ac > 1 ? av[1] : lit_var("HOME");
+    if (!strcmp(c, "cd") || !strcmp(c, "pwd")) {
+        int physique = 0, i = 1;
+        for (; i < ac && av[i][0] == '-' && av[i][1]; i++) {
+            if (!strcmp(av[i], "--")) { i++; break; }
+            for (char *o = av[i] + 1; *o; o++) {
+                if (*o == 'P') physique = 1; else if (*o == 'L') physique = 0;
+                else if (*o != 'e') { dprintf(2, "%s: option inconnue\n", c); return 2; }
+            }
+        }
+        const char *p = lit_var("PWD");
+        int sur = p && *p == '/' && meme_repertoire(p, ".");     /* $PWD dit bien ou l'on est */
+        char avant[PATH_MAX], apres[PATH_MAX];
+        if (sur && !physique) snprintf(avant, sizeof avant, "%s", p);
+        else if (!getcwd(avant, sizeof avant)) avant[0] = 0;
+        if (*c == 'p') {
+            if (!*avant) { perror("pwd"); return 1; }
+            puts(avant);
+            return 0;
+        }
+        const char *d = i < ac ? av[i] : lit_var("HOME");
         int affiche = d && !strcmp(d, "-");
         if (affiche) d = lit_var("OLDPWD");
-        char avant[PATH_MAX], apres[PATH_MAX];
-        if (!getcwd(avant, sizeof avant)) avant[0] = 0;
-        if (chdir(d && *d ? d : "/")) { perror("cd"); return 1; }
+        if (!d || !*d) d = "/";
+        char cherche[PATH_MAX];
+        const char *chemins = lit_var("CDPATH");
+        if (chemins && *d != '/' && strcmp(d, ".") && strcmp(d, "..") && strncmp(d, "./", 2) && strncmp(d, "../", 3))
+            for (const char *q = chemins;; q++) {
+                int l = strcspn(q, ":");
+                struct stat st;
+                snprintf(cherche, sizeof cherche, "%.*s%s%s", l, q, l ? "/" : "./", d);
+                if (!stat(cherche, &st) && S_ISDIR(st.st_mode)) { d = cherche; affiche |= l != 0; break; }
+                q += l;
+                if (!*q) break;
+            }
+        if (!physique && *avant && chemin_logique(avant, d, apres, sizeof apres) && !chdir(apres)) { }
+        else if (chdir(d)) { perror("cd"); return 1; }
+        else if (!getcwd(apres, sizeof apres)) apres[0] = 0;
         pose_var("OLDPWD", avant, 0);
-        if (getcwd(apres, sizeof apres)) { pose_var("PWD", apres, 0); if (affiche) puts(apres); }
-    } else if (!strcmp(c, "pwd")) { char d[PATH_MAX]; if (!getcwd(d, sizeof d)) { perror("pwd"); return 1; } puts(d); }
+        if (*apres) { pose_var("PWD", apres, 1); if (affiche) puts(apres); }
+    }
     else if (!strcmp(c, "exit")) { if (interactif && !sous_shell) puts("exit"); quitte(ac > 1 ? atoi(av[1]) : statut); }
     else if (!strcmp(c, "export") || !strcmp(c, "readonly")) {
         int ro = c[0] == 'r', r = 0;
@@ -119,8 +149,30 @@ static int interne(int ac, char **av)
             if (s) disposition(s, !pieges[s] ? (interactif && s == SIGINT ? note : SIG_DFL) : *action ? note : SIG_IGN);
         }
     } else if (!strcmp(c, "umask")) {
-        if (ac > 1) umask(strtol(av[1], 0, 8));
-        else { mode_t m = umask(0); umask(m); printf("%03o\n", m); }
+        mode_t m = umask(0); umask(m);
+        int symbolique = ac > 1 && !strcmp(av[1], "-S"), i = 1 + symbolique;
+        if (i >= ac) {
+            if (!symbolique) printf("%04o\n", m);
+            else for (int k = 0; k < 3; k++) {
+                int d = ~m >> (6 - 3 * k) & 7;
+                printf("%c=%s%s%s%s", "ugo"[k], d & 4 ? "r" : "", d & 2 ? "w" : "", d & 1 ? "x" : "", k < 2 ? "," : "\n");
+            }
+        } else if (isdigit(*av[i])) umask(strtol(av[i], 0, 8));
+        else {                                  /* symbolique : porte sur les droits laisses */
+            int droits = ~m & 0777;
+            for (const char *p = av[i];;) {
+                int qui = 0;
+                for (; *p && strchr("ugoa", *p); p++) qui |= *p == 'u' ? 0700 : *p == 'g' ? 070 : *p == 'o' ? 7 : 0777;
+                if (!qui) qui = 0777;
+                if (!*p || !strchr("+-=", *p)) { dprintf(2, "sh: umask : mode invalide\n"); return 1; }
+                char op = *p++; int d = 0;
+                for (; *p && strchr("rwx", *p); p++) d |= *p == 'r' ? 0444 : *p == 'w' ? 0222 : 0111;
+                if (op == '+') droits |= d & qui; else if (op == '-') droits &= ~(d & qui); else droits = (droits & ~qui) | (d & qui);
+                if (!*p) break;
+                if (*p++ != ',') { dprintf(2, "sh: umask : mode invalide\n"); return 1; }
+            }
+            umask(~droits & 0777);
+        }
     } else if (!strcmp(c, "jobs")) {
         ramasse();
         for (int i = 0; i < NJ; i++) if (jobs[i].pgid) printf("[%d] %s  %s\n", i + 1, jobs[i].arrete ? "suspendu" : "en cours", jobs[i].cmd);

@@ -1,12 +1,8 @@
-uniq - lignes repetees
+uniq - retirer les lignes voisines identiques
 
 SYNOPSIS
-    uniq [-cdu] [entree [sortie]]
+    uniq [-c|-d|-u] [-f champs] [-s caracteres] [entree [sortie]]
 
 DESCRIPTION
-    Reunit les lignes identiques qui se suivent.
-
-OPTIONS
-    -c  compter les repetitions
-    -d  seulement les lignes repetees
-    -u  seulement les lignes uniques
+    -c compte, -d ne garde que les repetees, -u que les uniques. -f et -s ignorent
+    au debut des champs puis des caracteres pour comparer.

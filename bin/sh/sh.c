@@ -15,6 +15,7 @@
 #include "parties/test_primaire.c"
 #include "parties/lit_interne.c"
 #include "parties/lit_options.c"
+#include "parties/chemin.c"
 #include "parties/interne.c"
 #include "parties/commande_simple.c"
 #include "parties/lance.c"

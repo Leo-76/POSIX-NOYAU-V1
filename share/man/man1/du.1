@@ -1,7 +1,9 @@
 du - place occupee
 
 SYNOPSIS
-    du [-s] [-H|-L] [fichier...]
+    du [-a|-s] [-kx] [-H|-L] [fichier...]
 
 DESCRIPTION
-    Tailles en blocs de 512 octets.
+    Tailles en blocs de 512 octets, de 1024 avec -k. -a liste aussi les fichiers,
+    -s seulement les totaux, -x reste sur le meme systeme de fichiers, -H et -L
+    suivent les liens.

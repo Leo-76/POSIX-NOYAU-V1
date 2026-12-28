@@ -1,7 +1,7 @@
 cut - extraire des colonnes
 
 SYNOPSIS
-    cut -b liste | -c liste | -f liste [-d c] [-s] [fichier...]
+    cut -b liste [-n] | -c liste | -f liste [-d c] [-s] [fichier...]
 
 DESCRIPTION
     Ecrit les parties choisies de chaque ligne.
@@ -11,3 +11,4 @@ OPTIONS
     -f  champs
     -d  separateur de champs
     -s  ignorer les lignes sans separateur
+    -n  ne pas couper un caractere (sans effet : un octet par caractere)

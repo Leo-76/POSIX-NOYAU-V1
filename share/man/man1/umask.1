@@ -1,10 +1,9 @@
-umask - masque des droits
+umask - droits retires aux fichiers crees
 
 SYNOPSIS
-    umask [mode]
+    umask [-S] [mode]
 
 DESCRIPTION
-    Le masque est en octal. Interne au shell.
-
-VOIR AUSSI
-    chmod
+    Sans mode, affiche le masque ; -S donne les droits laisses (u=,g=,o=).
+    Le mode est le masque en octal, ou des clauses [ugoa][+-=][rwx] portant
+    sur les droits laisses.

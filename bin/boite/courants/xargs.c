@@ -1,17 +1,21 @@
-static long du_de(const char *chemin, int resume, int niveau)
+static int du_resume, du_tout, du_kilo, du_meme;
+static long du_de(const char *chemin, unsigned long dev, int niveau)
 {
     struct stat s;
     if (parc_etat(chemin, niveau, &s)) { echec(chemin); return 0; }
+    if (!niveau) dev = s.st_dev;
+    else if (du_meme && s.st_dev != dev) return 0;
     long blocs = (s.st_size + 511) / 512;
     if (S_ISDIR(s.st_mode) && parc_entre(chemin, niveau, &s)) {
         DIR *d = opendir(chemin); struct dirent *e;
         while (d && (e = readdir(d))) if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..")) {
             char p[PATH_MAX]; snprintf(p, sizeof p, "%s/%s", chemin, e->d_name);
-            blocs += du_de(p, resume, niveau + 1);
+            blocs += du_de(p, dev, niveau + 1);
         }
         if (d) closedir(d);
     }
-    if (!niveau || (!resume && S_ISDIR(s.st_mode))) printf("%ld\t%s\n", blocs, chemin);
+    if (!niveau || (!du_resume && (du_tout || S_ISDIR(s.st_mode))))
+        printf("%ld\t%s\n", du_kilo ? (blocs + 1) / 2 : blocs, chemin);
     return blocs;
 }
 

@@ -1,3 +1,5 @@
+static int usage(const char *texte);
+static char *valeur(char *o, int *i, int ac, char **av);
 static int erreur;
 static void echec(const char *s) { perror(s); erreur = 1; }
 static void copie_flux(int e, int s) { char b[4096]; ssize_t n; while ((n = read(e, b, sizeof b)) > 0) if (write(s, b, n) != n) { echec("ecriture"); break; } if (n < 0) echec("lecture"); }

@@ -75,21 +75,40 @@ static int fait_outil(const char *c, int ac, char **av)
     if (EST_("msgfmt")) return fait_msgfmt(ac, av);
     if (EST_("xgettext")) return fait_xgettext(ac, av);
     if (EST_("du")) {
-        int r = 0, i = 1;
-        for (; i < ac && av[i][0] == '-' && av[i][1]; i++)
+        static const char *u = "du [-a|-s] [-kx] [-H|-L] [fichier...]";
+        int i = 1;
+        for (; i < ac && av[i][0] == '-' && av[i][1]; i++) {
+            if (!strcmp(av[i], "--")) { i++; break; }
             for (char *o = av[i] + 1; *o; o++) {
-                if (*o == 's') r = 1; else if (*o == 'H') parc_suivre = 1; else if (*o == 'L') parc_suivre = 2;
-                else return usage("du [-s] [-H|-L] [fichier...]");
+                if (*o == 's') du_resume = 1; else if (*o == 'a') du_tout = 1; else if (*o == 'k') du_kilo = 1;
+                else if (*o == 'x') du_meme = 1; else if (*o == 'H') parc_suivre = 1; else if (*o == 'L') parc_suivre = 2;
+                else return usage(u);
             }
-        if (i == ac) du_de(".", r, 0);
-        for (; i < ac; i++) du_de(av[i], r, 0);
+        }
+        if (du_resume && du_tout) return usage(u);
+        if (i == ac) du_de(".", 0, 0);
+        for (; i < ac; i++) du_de(av[i], 0, 0);
         return erreur;
     }
     if (EST_("tee")) {
-        int a = ac > 1 && !strcmp(av[1], "-a"), n = 0, f[16];
-        for (int i = 1 + a; i < ac && n < 16; i++) { f[n] = open(av[i], O_WRONLY | O_CREAT | (a ? O_APPEND : O_TRUNC), 0666); if (f[n] < 0) echec(av[i]); else n++; }
-        char b[1024]; ssize_t r;
-        while ((r = read(0, b, sizeof b)) > 0) { write(1, b, r); for (int i = 0; i < n; i++) write(f[i], b, r); }
+        static const char *u = "tee [-ai] [fichier...]";
+        int i = 1, a = 0, n = 0, f[32];
+        for (; i < ac && av[i][0] == '-' && av[i][1]; i++) {
+            if (!strcmp(av[i], "--")) { i++; break; }
+            for (char *o = av[i] + 1; *o; o++) {
+                if (*o == 'a') a = 1; else if (*o == 'i') signal(SIGINT, SIG_IGN); else return usage(u);
+            }
+        }
+        for (; i < ac && n < 32; i++) {
+            f[n] = open(av[i], O_WRONLY | O_CREAT | (a ? O_APPEND : O_TRUNC), 0666);
+            if (f[n] < 0) echec(av[i]); else n++;
+        }
+        char b[4096]; ssize_t r;
+        while ((r = read(0, b, sizeof b)) > 0) {
+            if (write(1, b, r) != r) echec("tee");
+            for (int k = 0; k < n; k++) if (write(f[k], b, r) != r) echec("tee");
+        }
+        if (r < 0) echec("tee");
         return erreur;
     }
     if (EST_("seq")) {
@@ -122,7 +141,6 @@ static int fait_outil(const char *c, int ac, char **av)
         for (int i = 1; i < ac; i++) { char p[PATH_MAX]; snprintf(p, sizeof p, "/bin/%s", av[i]); if (!access(p, X_OK)) puts(p); else r = 1; }
         return r;
     }
-    if (EST_("chgrp")) return fait_chgrp(ac, av);
     if (EST_("comm")) return fait_comm(ac, av);
     if (EST_("join")) return fait_join(ac, av);
     if (EST_("paste")) return fait_paste(ac, av);
@@ -143,15 +161,5 @@ static int fait_outil(const char *c, int ac, char **av)
     if (EST_("stty")) return fait_stty(ac, av);
     if (EST_("logname")) return fait_logname();
     if (EST_("sync")) { sync(); return 0; }
-    if (EST_("chown") && ac > 2) {
-        int h = !strcmp(av[1], "-h");
-        if (h) av++, ac--;
-        if (ac < 3) return usage("chown [-h] proprietaire[:groupe] fichier...");
-        char *g = strchr(av[1], ':'); if (g) *g++ = 0;
-        struct passwd *pw = getpwnam(av[1]); uid_t u = pw ? pw->pw_uid : (uid_t)atoi(av[1]);
-        struct group *gr = g ? getgrnam(g) : 0; gid_t gid = !g ? (gid_t)-1 : gr ? gr->gr_gid : (gid_t)atoi(g);
-        for (int i = 2; i < ac; i++) if (h ? lchown(av[i], u, gid) : chown(av[i], u, gid)) echec(av[i]);
-        return erreur;
-    }
     return -1;
 }

@@ -1,7 +1,8 @@
-chown - changer le proprietaire
+chown - changer le proprietaire d'un fichier
 
 SYNOPSIS
-    chown [-h] proprietaire[:groupe] fichier...
+    chown [-h] [-R [-H|-L|-P]] proprietaire[:groupe] fichier...
 
 DESCRIPTION
-    -h agit sur le lien.
+    -h change le lien lui-meme. -R descend dans les repertoires : -P (defaut) ne
+    suit aucun lien, -H ceux donnes en operandes, -L tous.

@@ -1,7 +1,8 @@
-cmp - comparer deux fichiers
+cmp - comparer deux fichiers octet par octet
 
 SYNOPSIS
-    cmp [-s] fichier1 fichier2
+    cmp [-l|-s] fichier1 fichier2
 
 DESCRIPTION
-    -s ne donne que le statut.
+    -l liste chaque octet different (position, valeurs en octal), -s n'ecrit rien :
+    seul le code de retour compte.
