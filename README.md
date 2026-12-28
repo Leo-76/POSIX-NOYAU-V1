@@ -2,6 +2,8 @@
 
 Noyau x86_64 pédagogique, écrit en C, qui offre à ses programmes les appels POSIX de base :
 processus, fils d'exécution, mémoire partagée, fichiers, tubes, signaux, terminal. Il démarre sous QEMU jusqu'à un shell.
+Il a aussi une petite pile IP (éteinte au démarrage, `ifconfig up`), ses outils de développement (`c17`, `as`, `ld`,
+`make`...), des pilotes simples et des jeux.
 
 ## Construire et lancer
 
@@ -36,9 +38,18 @@ Aucun émulateur ni code de shell repris : `bin/sh/sh.c` s'exécute directement 
 - nouveautés de POSIX.1-2024 : `readlink`, `realpath`, `timeout`, `gettext`, `ngettext`, `msgfmt`, `xgettext` ;
   `ln -s`, `mkdir -p -m`.
 
+## Autres commandes
+
+- à la manière d'UNIX V7 : `banner`, `rev`, `col`, `cb`, `look`, `lorder`, `ptx`, `deroff`, `roff`, `nroff`, `typo`,
+  `diff3`, `egrep`, `fgrep`, `factor`, `primes`, `sum`, `size`, `units`, `dc`, `bas`, `cc`, `wall`, `write`, `who`,
+  `mail`, `quot`, `calendar`, `tar`, `crypt`, `graph`, `plot`, `spline`
+- développement : `c17`, `as`, `ld`, `make`, `lex`, `yacc`, `awk`, `m4`, `patch`, `ar`, `nm`, `strip`
+- réseau : `ifconfig`, `nc`, `ping`
+- jeux : `jeux` en donne la liste (`chess`, `checkers`, `backgammon`, `reversi`, `grotte`...)
+
 ## Essais
 
-| Essai | Contenu | Résultat au 26/12/2026 |
+| Essai | Contenu | Résultat au 28/12/2026 |
 |---|---|---|
 | `essais` (dans le noyau) | 74 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 74/74 |
 | `tests/shell.py` | 364 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 61 contrôles sur les nombres à virgule et l'horloge du processeur, et `essai_vi`, 146 contrôles sur `vi`, `ex`, terminfo et curses, et `essai_reseau`, 101 contrôles sur les prises, et `essai_base`, 41 contrôles sur `getopt`, `popen`, chaînes, nombres, dates et comptes, et `essai_c17`, 22 contrôles du compilateur, et `essai_devt`, 33 contrôles des outils de développement, et `essai_plus`, 33 contrôles, et `essai_noyau`, 83 contrôles du noyau, puis `ipcs` et `ipcrm`) et des utilitaires, 12 de l'édition de ligne | 376/376 (`-kernel` et ISO) |
@@ -48,8 +59,12 @@ Aucun émulateur ni code de shell repris : `bin/sh/sh.c` s'exécute directement 
 | `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
 | `tests/clavier.py` | démarrage de l'ISO et saisie au clavier AZERTY | 3/3 |
 | `tests/sans_serie.py` | démarrage sans port série (cas de Parallels) | 1/1 |
+| `tests/ajouts.py` | bibliothèques, matériel, commandes V7, jeux, réseau (avec pertes de paquets), `as` et `ld` | 150/150 (`-kernel` et ISO) |
+| `tests/uefi.py` | démarrage UEFI et affichage graphique | 3/3 |
 
-Testé sous QEMU en émulation sur macOS uniquement. **Ni matériel réel, ni Parallels, ni VirtualBox.**
+`tests/clavier.py` et `tests/securite.py --max` n'ont pas été relancés le 28/12 : leurs chiffres sont ceux du 26/12.
+
+Testé sous QEMU en émulation seulement (macOS et Linux). **Ni matériel réel, ni Parallels, ni VirtualBox.**
 
 ## Ce qui est fait
 
@@ -57,8 +72,7 @@ La liste détaillée est dans [FAIT.md](FAIT.md).
 
 ## Tâches différées
 
-Un démon `cron`, lancé par init, exécute les travaux de `at`, `batch` et `crontab`. Il n'y a pas de courrier : la
-sortie des travaux est ajoutée à `/var/mail/<utilisateur>`. `batch` lance au plus tôt (la charge n'est pas
+Un démon `cron`, lancé par init, exécute les travaux de `at`, `batch` et `crontab`. La sortie des travaux n'est pas envoyée par `mail` : elle est ajoutée à `/var/mail/<utilisateur>`. `batch` lance au plus tôt (la charge n'est pas
 mesurée) ; les fichiers `at.allow`, `at.deny`, `cron.allow` et `cron.deny` ne sont pas lus.
 
 Projet d'apprentissage, incomplet.
@@ -68,12 +82,15 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
 
 ## Organisation
 
-    sys/            noyau : amd64 (démarrage, interruptions), kern, vm, fs, net, dev, sys (k.h)
+    sys/            noyau : amd64 (démarrage, interruptions), kern, vm, fs, net, netinet, dev, sys (k.h)
     bin/            sh, psh (second shell), et boite qui réunit les utilitaires
     sbin/           init
-    usr.bin/        newgrp, outils de développement, c17, vi, ipcs, ipcrm, sommes, passwd, su, login, trace, pdp11
+    usr.bin/        newgrp, outils de développement, c17, as, ld, vi, réseau, commandes à la manière de la V7, pdp11...
+    games/          jeux sur terminal
+    share/          pages de manuel, fuseaux horaires, locales, claviers
     usr.sbin/       planif (at, batch, crontab, cron)
-    lib/            libc (avec crt0 et le script d'édition des liens), libm, libl, liby, libauth
+    lib/            libc (avec crt0 et le script d'édition des liens), libm, libl, liby, libauth, libcodec, libjson,
+                    libini, libreseau, libson, libv7
     include/        en-têtes ; abi.h est partagé avec le noyau (numéros d'appels et de signaux, structures)
     etc/            fichiers installés dans /etc au démarrage
     stand/          configuration du chargeur de démarrage

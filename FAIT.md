@@ -121,6 +121,11 @@ Essayé aussi dans Parallels (Intel, BIOS, sans port série) : démarrage et 59/
 `arithmetic`, `moo`, `hangman`, `anagram`, `bj`, `quiz`, `fortune`, `maze`, `bcd`, `ppt`, `fish`, `ttt`,
 `cubic`, `reversi`, `checkers`, `backgammon`, `chess`, et `grotte`, un jeu de caverne original.
 
+## Assembleur et éditeur de liens
+
+`as` (x86_64, syntaxe AT&T, sous-ensemble) et `ld` (ELF64 statique, archives). `ld` lie les objets de `as` et de
+`c17 -c`. `c17` n'a pas été modifié et garde son propre éditeur de liens.
+
 ## Réseau (`sys/netinet/`)
 
 ARP, IPv4, ICMP (réponse au ping), UDP et TCP, avec les commandes `ifconfig` et `nc`.
@@ -131,7 +136,7 @@ segments arrivés dans le désordre, pas de noms de domaine, essayée sous QEMU 
 
 ## Ce qui n'est pas fait
 
-- De la V7 : assembleur `as` et éditeur de liens `ld`, débogueur `adb`, `uucp` et `cu`, Fortran et Ratfor,
+- De la V7 : débogueur `adb`, `uucp` et `cu`, Fortran et Ratfor,
   composition (`troff`, `eqn`, `tbl`), `refer`, `spell`, comptabilité, outils de réparation des disques,
   pilotes PDP-11.
 - Matériel : Wi-Fi, Bluetooth, NVMe, accélération 3D.
