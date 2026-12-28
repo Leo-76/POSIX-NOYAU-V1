@@ -51,8 +51,9 @@ static void installe(void)
         { "/bin/outils7", "banner rev col cb look lorder ptx deroff roff nroff factor primes sum size units dc wall write who mail quot calendar cc egrep fgrep tar crypt diff3 graph plot spline typo bas " },
         { "/bin/jeux", "arithmetic moo hangman anagram bj quiz fortune maze bcd ppt fish grotte ttt cubic reversi checkers backgammon chess " },
         { "/bin/disques", "mkfs mount umount mknod icheck dcheck ncheck clri dump restor " },
-        { "/bin/compta", "accton sa ac last pstat iostat " } };
-    for (int i = 0; i < 4; i++)
+        { "/bin/compta", "accton sa ac last pstat iostat " },
+        { "/bin/texte", "spell tbl eqn troff refer " } };
+    for (int i = 0; i < 5; i++)
         for (const char *p = v7[i].noms; *p; p++) {
             char chemin[PATH_MAX] = "/bin/"; int n = 5;
             while (*p != ' ') chemin[n++] = *p++;
