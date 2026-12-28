@@ -17,7 +17,7 @@ enum {
     SYS_chmod=90, SYS_fchmod=91, SYS_chown=92, SYS_umask=95, SYS_gettimeofday=96, SYS_times=100, SYS_getuid=102,
     SYS_getgid=104, SYS_setuid=105, SYS_setgid=106, SYS_geteuid=107, SYS_getegid=108, SYS_setpgid=109,
     SYS_getppid=110, SYS_getpgrp=111, SYS_setsid=112, SYS_getpgid=121, SYS_getsid=124,
-    SYS_sigpending=127, SYS_sigsuspend=130, SYS_utime=132, SYS_mknod=133, SYS_sync=162, SYS_getgroups=115, SYS_setgroups=116, SYS_getdents=217,
+    SYS_sigpending=127, SYS_sigsuspend=130, SYS_utime=132, SYS_mknod=133, SYS_mount=165, SYS_umount=166, SYS_sync=162, SYS_getgroups=115, SYS_setgroups=116, SYS_getdents=217,
     SYS_select=23, SYS_sched_yield=24, SYS_sigtimedwait=128, SYS_sigqueue=129, SYS_sigaltstack=131,
     SYS_sched_setparam=142, SYS_sched_getparam=143, SYS_sched_setscheduler=144, SYS_sched_getscheduler=145,
     SYS_sched_get_priority_max=146, SYS_sched_get_priority_min=147, SYS_sched_rr_get_interval=148,

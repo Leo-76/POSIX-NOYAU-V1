@@ -1,0 +1,12 @@
+dump - sauvegarde une arborescence
+
+SYNOPSIS
+    dump [-0..-9] [-u] archive dossier
+
+DESCRIPTION
+    Le niveau 0 sauve tout ; le niveau n sauve ce qui a change depuis la
+    derniere sauvegarde de niveau inferieur notee dans /etc/dumpdates.
+    -u note cette sauvegarde. Les suppressions ne sont pas enregistrees.
+
+VOIR AUSSI
+    restor, tar

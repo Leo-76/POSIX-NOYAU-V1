@@ -178,6 +178,7 @@ int disque_present(struct inode *, u64 page); int disque_lit(struct inode *, u64
 void disque_tronque(struct inode *, u64);
 void disque_etat(u64 *blocs, u64 *libres, u64 *inodes, u64 *inodes_libres);
 void fs_monte_disque(void);
+int fs_disque_monte(void); long fs_monte(void); long fs_demonte(void); void disque_demonte(void);
 
 /* file.c */
 long sys_open(const char *, int, u32); long sys_close(int); long sys_read(int, u64, u64); long sys_write(int, u64, u64);

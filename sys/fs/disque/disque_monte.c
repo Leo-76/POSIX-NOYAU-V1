@@ -29,7 +29,7 @@ struct inode *disque_monte(void)
     if (blocs < BLOC_DONNEES + 8) return NULL;
     u8 *b0 = page_alloc();
     table = (struct inode_disque *)table_mem;
-    for (int i = 0; i < NB_CARTE; i++) carte[i] = page_alloc();
+    for (int i = 0; i < NB_CARTE; i++) if (!carte[i]) carte[i] = page_alloc();
     if (!b0 || !carte[1] || lit(0, b0)) return NULL;
     struct super *s = (struct super *)b0;
     if (memcmp(s->magie, "OSPFS01", 8)) {
@@ -53,4 +53,20 @@ struct inode *disque_monte(void)
     }
     kprintf("[noyau] disque monte sur /disque (%u Mo)\n", nblocs / 256);
     return inode_numero(NRAM + 1);
+}
+
+/* oublie le disque : tout est deja ecrit, il ne reste qu'a rendre la memoire */
+void disque_demonte(void)
+{
+    disque_sync();
+    for (int n = 0; n < NDISQUE; n++) {
+        struct inode *ip = inode_numero(NRAM + n + 1);
+        if (ip->pages) {
+            for (int p = 0; p < 512; p++) if (ip->pages[p]) page_free((void *)ip->pages[p]);
+            page_free(ip->pages);
+        }
+        if (indirects[n]) page_free(indirects[n]), indirects[n] = NULL;
+        memset(ip, 0, sizeof *ip);
+    }
+    nblocs = 0;
 }

@@ -265,6 +265,8 @@ static long appel(struct cadre *c)
     case SYS_mkdir: { CHEMIN(p, a); return fs_mkdir(p, b & 07777 & ~cur->umask); }
     case SYS_rmdir: { CHEMIN(p, a); return fs_rmdir(p); }
     case SYS_unlink: { CHEMIN(p, a); return fs_unlink(p); }
+    case SYS_mount: return cur->euid ? -EPERM : fs_monte();
+    case SYS_umount: return cur->euid ? -EPERM : fs_demonte();
     case SYS_mknod: {
         CHEMIN(p, a);
         if (!S_ISFIFO(b) && !S_ISREG(b) && !S_ISCHR(b)) return -EINVAL;
