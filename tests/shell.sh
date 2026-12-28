@@ -646,6 +646,10 @@ echo x | xargs false; v xargs-123 $? 123
 echo x | xargs absent 2>/dev/null; v xargs-127 $? 127
 v xargs-t "$(echo z | xargs -t echo 2>&1 >/dev/null)" "echo z"
 cd /; rm -rf /tmp/njx
+# dmesg : le tampon de messages du noyau
+v dmesg "$(dmesg | grep -c '\[noyau\] POSIX-NOYAU x86_64')" 1
+dmesg -x 2>/dev/null; v dmesg-usage $? 1
+v dmesg-c "$(dmesg -c >/dev/null; dmesg | wc -c | tr -d ' ')" 0
 # iconv et gencat
 mkdir /tmp/ic && cd /tmp/ic
 printf 'caf\303\251' > u

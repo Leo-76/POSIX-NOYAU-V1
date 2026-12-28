@@ -32,6 +32,8 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
 ## Organisation
 
     sys/            noyau : amd64 (démarrage, interruptions), kern, vm, fs, net, netinet, dev, sys (k.h)
+    sys/bsd/        code noyau à la manière de BSD, écrit ici (voir son README) ; V1 n'est compatible
+                    binaire ni avec BSD, ni avec XNU, ni avec GNU Mach
     bin/            sh, psh (second shell), et boite qui réunit les utilitaires
     sbin/           init
     usr.bin/        newgrp, outils de développement, c17, as, ld, vi, réseau, commandes à la manière de la V7, pdp11...
