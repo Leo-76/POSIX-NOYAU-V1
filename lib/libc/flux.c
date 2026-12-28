@@ -1,6 +1,7 @@
 /* Flux, chaines, utilitaires, temps, comptes, configuration */
 #include <libc.h>
 #include <pthread.h>
+#include <wchar.h>
 #include "flux/flockfile.c"
 #include "flux/funlockfile.c"
 #include "flux/ftrylockfile.c"
@@ -24,6 +25,7 @@
 #include "flux/freopen.c"
 #include "flux/fmemopen.c"
 #include "flux/open_memstream.c"
+#include "flux/open_wmemstream.c"
 #include "flux/fileno.c"
 #include "flux/feof.c"
 #include "flux/ferror.c"
@@ -86,6 +88,7 @@
 #include "flux/gmtime.c"
 #include "flux/localtime.c"
 #include "flux/mktime.c"
+#include "flux/timegm.c"
 #include "flux/strftime.c"
 #include "flux/asctime.c"
 #include "flux/ctime.c"

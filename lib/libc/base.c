@@ -73,6 +73,7 @@
 #include "base/sigdelset.c"
 #include "base/sigismember.c"
 #include "base/tcgetwinsize.c"
+#include "base/posix_devctl.c"
 #include "base/tcsetwinsize.c"
 #include "base/tcgetattr.c"
 #include "base/tcsetattr.c"

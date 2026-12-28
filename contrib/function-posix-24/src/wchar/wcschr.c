@@ -1,0 +1,12 @@
+/* wcschr - POSIX.1-2024, <wchar.h> */
+#include "px_wchar.h"
+
+wchar_t *px_wcschr(const wchar_t *s, wchar_t c)
+{
+    for (;; s++) {
+        if (*s == c)
+            return (wchar_t *)s;
+        if (*s == 0)
+            return NULL;
+    }
+}

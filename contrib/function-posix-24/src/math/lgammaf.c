@@ -1,0 +1,14 @@
+/* lgammaf - POSIX.1-2024, <math.h> */
+#include "px_math.h"
+#include <errno.h>
+#include <math.h>
+#include "core.h"
+
+float px_lgammaf(float x)
+{
+    float r = (float)px_k_lgamma(x, px_signgam_location());
+
+    if (isinf(r) && isfinite(x))
+        errno = ERANGE;
+    return r;
+}

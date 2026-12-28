@@ -11,10 +11,12 @@ static void mem_rend(struct memoire *m)
 {
     if (m->rend) *m->rend = m->d, *m->rend_taille = m->pos < m->len ? m->pos : m->len;
 }
+#include "ecrit_large.c"
 static ssize_t es_ecrit(FILE *f, const void *s, size_t n)
 {
     struct memoire *m = f->m;
     if (!m) return write(f->fd, s, n);
+    if (m->large) return ecrit_large(m, s, n);
     if (m->ajout) m->pos = m->len;
     if (m->grandit) {
         if (m->pos + n + 1 > m->cap) {

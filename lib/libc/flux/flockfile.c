@@ -2,7 +2,7 @@
 struct FILE { int fd, mode, tampon, erreur, fin, retour, ouvert, ecriture; char *b; size_t taille, n, pos; char interne[BUFSIZ];
     struct memoire *m; };
 /* flux en memoire (fd = -1) : fmemopen travaille dans un tampon fixe, open_memstream dans un tampon qui grandit */
-struct memoire { char *d; size_t cap, len, pos; char **rend; size_t *rend_taille; int grandit, ajout, a_liberer; };
+struct memoire { char *d; size_t cap, len, pos; char **rend; size_t *rend_taille; int grandit, ajout, a_liberer, large; };
 #define LIT 1
 #define ECRIT 2
 static struct FILE flux[FOPEN_MAX] = {

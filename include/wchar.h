@@ -8,6 +8,7 @@ typedef struct { int inutilise; } mbstate_t;
 #define WCHAR_MIN (-__WCHAR_MAX__ - 1)
 #define WCHAR_MAX __WCHAR_MAX__
 wint_t btowc(int); int wctob(wint_t); int mbsinit(const mbstate_t *);
+FILE *open_wmemstream(wchar_t **, size_t *);
 size_t mbrtowc(wchar_t *, const char *, size_t, mbstate_t *), wcrtomb(char *, wchar_t, mbstate_t *), mbrlen(const char *, size_t, mbstate_t *);
 size_t mbsrtowcs(wchar_t *, const char **, size_t, mbstate_t *), wcsrtombs(char *, const wchar_t **, size_t, mbstate_t *);
 size_t wcslen(const wchar_t *), wcsnlen(const wchar_t *, size_t), wcsspn(const wchar_t *, const wchar_t *), wcscspn(const wchar_t *, const wchar_t *);

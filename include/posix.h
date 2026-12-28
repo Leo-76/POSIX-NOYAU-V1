@@ -46,7 +46,7 @@ int rand(void); void srand(unsigned); void abort(void) __attribute__((noreturn))
 #define EXIT_FAILURE 1
 
 struct tm { int tm_sec, tm_min, tm_hour, tm_mday, tm_mon, tm_year, tm_wday, tm_yday, tm_isdst; };
-struct tm *gmtime(const time_t *), *localtime(const time_t *); time_t mktime(struct tm *);
+struct tm *gmtime(const time_t *), *localtime(const time_t *); time_t mktime(struct tm *); time_t timegm(struct tm *);
 double difftime(time_t, time_t); char *asctime(const struct tm *), *ctime(const time_t *); size_t strftime(char *, size_t, const char *, const struct tm *);
 void tzset(void); extern char *tzname[2]; clock_t clock(void);
 #define CLOCKS_PER_SEC 1000000L      /* valeur fixee par XSI */
@@ -91,7 +91,7 @@ typedef struct __locale *locale_t;
 #define LC_MESSAGES_MASK (1 << LC_MESSAGES)
 #define LC_ALL_MASK (LC_COLLATE_MASK | LC_CTYPE_MASK | LC_MONETARY_MASK | LC_NUMERIC_MASK | LC_TIME_MASK | LC_MESSAGES_MASK)
 #define LC_GLOBAL_LOCALE ((locale_t)-1)
-locale_t newlocale(int, const char *, locale_t), duplocale(locale_t), uselocale(locale_t); void freelocale(locale_t);
+locale_t newlocale(int, const char *, locale_t), duplocale(locale_t), uselocale(locale_t); void freelocale(locale_t); const char *getlocalename_l(int, locale_t);
 int isalnum_l(int, locale_t), isalpha_l(int, locale_t), isblank_l(int, locale_t), iscntrl_l(int, locale_t), isdigit_l(int, locale_t);
 int isgraph_l(int, locale_t), islower_l(int, locale_t), isprint_l(int, locale_t), ispunct_l(int, locale_t), isspace_l(int, locale_t);
 int isupper_l(int, locale_t), isxdigit_l(int, locale_t), tolower_l(int, locale_t), toupper_l(int, locale_t);

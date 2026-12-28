@@ -42,7 +42,8 @@
 - **Liens symboliques** : au plus 8 par résolution (`ELOOP`), en mémoire comme sur `/disque`.
 - **Appels relatifs à un répertoire** : `openat`, `fstatat`, `mkdirat`, `mkfifoat`, `unlinkat`, `renameat`, `linkat`,
   `symlinkat`, `readlinkat`, `fchmodat`, `fchownat`, `faccessat`, `utimensat`, `futimens`, `fchdir`, `fdopendir`.
-- **Bibliothèque** : `getline`, `fmemopen`, `open_memstream`, `scandir`, `psiginfo`, `locale_t` et fonctions `_l`.
+- **Bibliothèque** : `getline`, `fmemopen`, `open_memstream`, `scandir`, `psiginfo`, `locale_t` et fonctions `_l`, `timegm`, `open_wmemstream`, `getlocalename_l`, les `gettext_l` et
+  `posix_devctl`.
 - **C11 et divers** : `threads.h`, `stdatomic.h` (avec la chaîne croisée ; `c17` ne le compile pas), `uchar.h`,
   `stdalign.h`, `stdnoreturn.h`, `endian.h` ; `iconv` (US-ASCII, ISO-8859-1, UTF-8, UTF-16, UTF-32), `strfmon`
   (locale C), `ndbm.h` (format propre à ce système), `utmpx.h` (les programmes d'ouverture de session n'y

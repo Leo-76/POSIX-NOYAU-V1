@@ -2,6 +2,10 @@
 #include <libc.h>
 #include <posix.h>
 #include <fcntl.h>
+#include <wchar.h>
+#include <locale.h>
+#include <libintl.h>
+#include <devctl.h>
 
 static int fautes, nombre;
 #define V(c) do { nombre++; if (!(c)) { printf("ECHEC essai_base ligne %d (errno %d)\n", __LINE__, errno); fautes++; } } while (0)
@@ -96,6 +100,25 @@ static void comptes(void)
     V(getgrgid_r(0, &g, b, sizeof b, &q) == 0 && q && g.gr_gid == 0 && getgrnam_r(g.gr_name, &g, b + 256, 256, &q) == 0 && q);
     V(getgrnam_r("aucun", &g, b, sizeof b, &q) == 0 && !q);
 }
+static void ajoutees(void)
+{
+    struct tm t = { .tm_year = 70, .tm_mon = 0, .tm_mday = 2, .tm_sec = 61 };
+    V(timegm(&t) == 86461 && t.tm_min == 1 && t.tm_sec == 1);
+    wchar_t *w = 0; size_t n = 0;
+    FILE *f = open_wmemstream(&w, &n);
+    V(f);
+    for (int i = 0; i < 100; i++) fputc('a' + i % 26, f);
+    V(!fflush(f) && n == 100 && w[0] == 'a' && w[99] == 'a' + 99 % 26 && w[100] == 0);
+    V(!fseek(f, 1, SEEK_SET) && fputc(0xe9, f) != EOF && !fclose(f) && w[1] == 0xe9 && n == 2);
+    free(w);
+    locale_t l = newlocale(LC_ALL_MASK, "C", (locale_t)0);
+    V(!strcmp(getlocalename_l(LC_TIME, l), "C") && !getlocalename_l(99, l));
+    V(!strcmp(gettext_l("un", l), "un") && !strcmp(dgettext_l("d", "un", l), "un") && !strcmp(dcgettext_l("d", "un", LC_MESSAGES, l), "un"));
+    V(!strcmp(ngettext_l("un", "des", 2, l), "des") && !strcmp(dngettext_l("d", "un", "des", 1, l), "un") && !strcmp(dcngettext_l("d", "un", "des", 0, LC_MESSAGES, l), "des"));
+    freelocale(l);
+    errno = 0;
+    V(posix_devctl(-1, 0, 0, 0, 0) == EBADF && errno == 0);
+}
 int main(void)
 {
     alarm(60);
@@ -105,6 +128,7 @@ int main(void)
     chaines();
     dates();
     comptes();
+    ajoutees();
     printf("essai_base : %d/%d\n", nombre - fautes, nombre);
     return fautes != 0;
 }

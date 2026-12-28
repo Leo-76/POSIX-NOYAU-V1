@@ -61,3 +61,4 @@
 #include "relatifs/strerror_l.c"
 #include "relatifs/strftime_l.c"
 #include "relatifs/nl_langinfo_l.c"
+#include "relatifs/getlocalename_l.c"
