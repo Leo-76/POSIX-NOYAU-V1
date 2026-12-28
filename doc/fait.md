@@ -1,6 +1,6 @@
 # Ce qui est fait
 
-État au 28 décembre 2026. Construction, essais et limites générales : [README.md](README.md).
+État au 28 décembre 2026. Construction, essais et limites générales : [README.md](../README.md).
 
 ## Le système
 
