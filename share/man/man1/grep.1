@@ -1,7 +1,7 @@
 grep - chercher des lignes
 
 SYNOPSIS
-    grep [-EFivcnqlx] [-e motif] [motif] [fichier...]
+    grep [-E|-F] [-c|-l|-q] [-insvx] [-e motif] [-f fichier] [motif] [fichier...]
 
 DESCRIPTION
     Ecrit les lignes qui contiennent le motif.
@@ -17,3 +17,5 @@ OPTIONS
     -q  aucune sortie, seulement le statut
     -x  la ligne entiere
     -e  donner le motif
+    -f  lire les motifs dans un fichier, un par ligne
+    -s  taire les fichiers illisibles
