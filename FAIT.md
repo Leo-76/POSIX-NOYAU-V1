@@ -147,6 +147,12 @@ symboles. `adb` n'a pas de désassembleur. `lint` lit les mots du source : ni pr
 `spell` (dictionnaire français de quelques milliers de mots, sans accents, dans `share/dict/`), `tbl`, `eqn`,
 `troff` (PostScript en Courier, sans macros) et `refer`. Ce sont des sous-ensembles écrits ici.
 
+## Liaisons et leçons
+
+`/dev/tty01` (second port série) et `cu`. `uucp` copie un fichier entre deux machines par TCP, vers le dossier
+public que sert `uucpd` : ce n'est pas le protocole UUCP, et il n'y a ni authentification ni chiffrement.
+`learn` a des leçons écrites ici sur les fichiers et les tubes (`share/learn/`).
+
 ## Réseau (`sys/netinet/`)
 
 ARP, IPv4, ICMP (réponse au ping), UDP et TCP, avec les commandes `ifconfig` et `nc`.
@@ -157,7 +163,7 @@ segments arrivés dans le désordre, pas de noms de domaine, essayée sous QEMU 
 
 ## Ce qui n'est pas fait
 
-- De la V7 : `uucp` et `cu`, Fortran et Ratfor,
+- De la V7 : Fortran et Ratfor,
   pilotes PDP-11.
 - Matériel : Wi-Fi, Bluetooth, NVMe, accélération 3D.
 
