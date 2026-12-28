@@ -1,4 +1,4 @@
-/* catalogues de messages : aucun n'est pris en charge, catgets rend le texte par defaut */
+/* catalogues de messages produits par gencat */
 #ifndef NL_TYPES_H
 #define NL_TYPES_H
 typedef long nl_catd;

@@ -1,0 +1,16 @@
+iconv - convertir d'un jeu de caracteres a un autre
+
+SYNOPSIS
+    iconv [-cs] -f de -t vers [fichier...] | iconv -l
+
+DESCRIPTION
+    Ecrit les fichiers, ou l'entree, convertis d'un jeu a l'autre.
+    Jeux connus : ASCII, LATIN1, UTF-8, UTF-16 et UTF-32 (LE ou BE).
+    Un caractere absent du jeu d'arrivee devient ?.
+
+OPTIONS
+    -f  jeu de depart
+    -t  jeu d'arrivee
+    -c  omettre les caracteres qui ne passent pas
+    -s  ne pas signaler les sequences invalides
+    -l  lister les jeux

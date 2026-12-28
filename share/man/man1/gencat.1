@@ -1,0 +1,11 @@
+gencat - fabriquer un catalogue de messages
+
+SYNOPSIS
+    gencat catalogue fichier...
+
+DESCRIPTION
+    Ajoute ou remplace des messages dans un catalogue, lu ensuite par catopen et catgets.
+    Une ligne "numero texte" definit un message ; un numero seul le supprime.
+    $set n choisit le jeu, $delset n en supprime un, $quote c entoure les textes,
+    une ligne commencant par "$ " est un commentaire et un \ final prolonge la ligne.
+    Le format du catalogue est propre a ce systeme.

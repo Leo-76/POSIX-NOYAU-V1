@@ -75,6 +75,13 @@ static void i_larges(void)
     VRAI(iswalpha(L'a') && !iswalpha(L'1') && towupper(L'a') == L'A' && iswctype(L' ', wctype("space")) && towctrans(L'A', wctrans("tolower")) == L'a');
     wcsncpy(w, L"abc", 6); VRAI(!w[5] && wcswidth(w, 6) == 3);
     VRAI(catopen("x", 0) == (nl_catd)-1 && !strcmp(catgets((nl_catd)-1, NL_SETD, 1, "defaut"), "defaut"));
+    FILE *cs = fopen("/tmp/cat.src", "w");
+    VRAI(cs); fputs("$set 3\n7 sept\n", cs); fclose(cs);
+    VRAI(!system("gencat /tmp/cat.bin /tmp/cat.src"));
+    nl_catd cd = catopen("/tmp/cat.bin", 0);
+    VRAI(cd != (nl_catd)-1 && !strcmp(catgets(cd, 3, 7, "non"), "sept") && !strcmp(catgets(cd, 3, 8, "non"), "non") && errno == ENOMSG);
+    VRAI(!catclose(cd));
+    unlink("/tmp/cat.src"); unlink("/tmp/cat.bin");
     VRAI(fmtmsg(MM_PRINT, "a:b", MM_INFO, "essai", "rien", "a:b:1") == MM_OK);
     VRAI(ulimit(UL_GETFSIZE) == 131072);
     struct tm t = { .tm_year = 126, .tm_mon = 11, .tm_mday = 31, .tm_wday = 4, .tm_yday = 364, .tm_hour = 13, .tm_min = 5 };

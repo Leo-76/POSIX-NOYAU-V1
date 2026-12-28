@@ -484,4 +484,23 @@ v ls-C "$(ls -C l)" "aa  bb  cc"
 v ls-x "$(COLUMNS=8 ls -x l | tr '\n' ' ')" "aa  bb cc "
 v ls-s "$(ls -s l/aa)" "0 l/aa"
 cd /; rm -rf /tmp/o
+# od
+v od-o2 "$(printf AB | od | head -1 | tr -s ' ')" '0000000 041101'
+v od-t "$(printf '\001\377' | od -An -t x1d1 | tr -s ' \n' ' ')" ' 01 ff 1 -1 '
+v od-jN "$(printf abcdef | od -Ad -j2 -N 3 -c | tr -s ' \n' ' ')" '0000002 c d e 0000005 '
+v od-rep "$(head -c 48 /dev/zero | od -Ax | tr -s ' \n' ' ')" '000000 000000 000000 000000 000000 000000 000000 000000 000000 * 000030 '
+v od-a "$(printf 'a \n' | od -An -ta | tr -s ' ')" ' a sp nl'
+# iconv et gencat
+mkdir /tmp/ic && cd /tmp/ic
+printf 'caf\303\251' > u
+v iconv-l1 "$(iconv -f UTF-8 -t LATIN1 u | od -An -tx1 | tr -d ' \n')" 636166e9
+v iconv-rt "$(iconv -f UTF-8 -t UTF-16LE u | iconv -f UTF-16LE -t UTF-8)" "$(cat u)"
+v iconv-q "$(iconv -f UTF-8 -t ASCII u)" 'caf?'
+v iconv-c "$(iconv -c -f UTF-8 -t ASCII u)" caf
+printf '\377' | iconv -s -f UTF-8 -t UTF-8; v iconv-faux $? 1
+printf '$set 2\n$quote "\n1 "bon\\tjour"\n2 adieu\n' > m
+gencat c.cat m; v gencat $? 0
+printf '$set 2\n2\n3 encore \\\nsuite\n' > m2; gencat c.cat m2
+v gencat-maj "$(gencat - m m2 | wc -c)" "$(wc -c < c.cat)"
+cd /; rm -rf /tmp/ic
 echo "shell : $((n-e))/$n"
