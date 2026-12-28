@@ -116,4 +116,11 @@ int alphasort(const struct dirent **, const struct dirent **);
 size_t strnlen(const char *, size_t); char *stpcpy(char *, const char *), *stpncpy(char *, const char *, size_t);
 void *memccpy(void *, const void *, int, size_t); int getsubopt(char **, char *const *, char **); char *mkdtemp(char *);
 char *strsignal(int); void psignal(int, const char *), psiginfo(const siginfo_t *, const char *);
+#define _toupper(c) ((c) - 'a' + 'A')     /* l'argument doit etre une minuscule */
+#define _tolower(c) ((c) - 'A' + 'a')     /* l'argument doit etre une majuscule */
+int toascii(int);
+char *tempnam(const char *, const char *);
+int siginterrupt(int, int);
+#define _setjmp(e) setjmp(e)
+#define _longjmp(e, v) longjmp(e, v)
 #endif

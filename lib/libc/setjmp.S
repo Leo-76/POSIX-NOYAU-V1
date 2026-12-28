@@ -28,3 +28,9 @@ longjmp:
     mov 40(%rdi), %r15
     mov 48(%rdi), %rsp
     jmp *56(%rdi)
+
+/* _setjmp et _longjmp ne touchent pas au masque des signaux, comme setjmp et longjmp ici */
+.global _setjmp
+.set _setjmp, setjmp
+.global _longjmp
+.set _longjmp, longjmp

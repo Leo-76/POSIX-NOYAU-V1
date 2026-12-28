@@ -45,3 +45,7 @@
 #include "complements/sched_setparam.c"
 #include "complements/sched_setscheduler.c"
 #include "complements/sched_rr_get_interval.c"
+#include "complements/ioctl.c"
+#include "complements/toascii.c"
+#include "complements/tempnam.c"
+#include "complements/siginterrupt.c"

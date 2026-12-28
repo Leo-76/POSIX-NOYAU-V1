@@ -6,6 +6,8 @@
 #include <v7.h>
 #include <mp.h>
 #include <dbm.h>
+#include <setjmp.h>
+#include <sys/ioctl.h>
 
 static int total, bons;
 static void v(const char *nom, int ok)
@@ -164,8 +166,31 @@ static void essais_v7(void)
     v("dbm : efface", !delete(cle) && !fetch(cle).dptr);
     dbmclose();
 }
+static int saute(void)
+{
+    static jmp_buf ici;
+    int r = _setjmp(ici);
+    if (!r) _longjmp(ici, 7);
+    return r;
+}
+static void essais_posix(void)
+{
+    v("toascii", toascii(0xc1) == 0x41 && _toupper('q') == 'Q' && _tolower('Q') == 'q');
+    v("_setjmp", saute() == 7);
+    char *t = tempnam("/tmp", "essai");
+    v("tempnam", t && !strncmp(t, "/tmp/essai", 10) && access(t, F_OK));
+    free(t);
+    struct sigaction a;
+    v("siginterrupt", !siginterrupt(SIGUSR1, 0) && !sigaction(SIGUSR1, NULL, &a) && (a.sa_flags & SA_RESTART));
+    v("siginterrupt oui", !siginterrupt(SIGUSR1, 1) && !sigaction(SIGUSR1, NULL, &a) && !(a.sa_flags & SA_RESTART));
+    int fd = open("/dev/null", O_RDONLY);
+    errno = 0;
+    v("ioctl", ioctl(fd, 0x9999, 0) == -1 && errno);
+    close(fd);
+}
 int main(void)
 {
+    essais_posix();
     codages();
     essais_json();
     essais_ini();

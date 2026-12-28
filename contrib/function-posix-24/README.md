@@ -98,5 +98,5 @@ Le code est dans `src/`, les en-têtes publics dans `include/px_*.h`.
 
 La plupart des programmes comparent les résultats à ceux de la libc. Là où la libc n'a pas
 d'équivalent ou s'écarte de la norme, les valeurs attendues sont écrites dans le test.
-Un résultat sans échec ne prouve pas la conformité : ces tests ne sont pas une suite de
-certification.
+Un résultat sans échec ne garantit rien au-delà des cas essayés : ces tests
+ne sont pas une suite de certification.
