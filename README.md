@@ -34,8 +34,8 @@ make run-disque             # comme make run, avec un disque persistant (build/d
 - disques : `mkfs`, `mount`, `umount`, `mknod`, `icheck`, `dcheck`, `ncheck`, `clri`, `dump`, `restor`
 - jeux : `jeux` en donne la liste (`chess`, `checkers`, `backgammon`, `reversi`, `grotte`...)
 
-La liste détaillée est dans [doc/fait.md](doc/fait.md), le shell dans [doc/shell.md](doc/shell.md) et les
-résultats des essais dans [doc/essais.md](doc/essais.md).
+La liste détaillée est dans [docs/fait.md](docs/fait.md), le shell dans [docs/shell.md](docs/shell.md) et les
+résultats des essais dans [docs/essais.md](docs/essais.md).
 
 ## Tâches différées
 
@@ -62,7 +62,7 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
     include/        en-têtes ; abi.h est partagé avec le noyau (numéros d'appels et de signaux, structures)
     etc/            fichiers installés dans /etc au démarrage
     stand/          configuration du chargeur de démarrage
-    doc/            ce qui est fait, le shell, les essais
+    docs/           ce qui est fait, le shell, les essais
     share/mk/       règles communes de construction
     release/        fabrication de l'ISO
     tools/          scripts de construction
