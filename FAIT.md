@@ -137,6 +137,11 @@ Essayé aussi dans Parallels (Intel, BIOS, sans port série) : démarrage et 59/
 Appel `acct` : un enregistrement par processus terminé. `accton`, `sa`, `ac`, `last`, et `pstat`, `iostat` pour
 l'état du noyau. `ac` et `last` ne voient que les sessions finies pendant que la comptabilité est allumée.
 
+## Mise au point
+
+Appel `ptrace` (pour `adb`) et relevé de profil à chaque tic (pour `prof`). `ld` écrit désormais la table des
+symboles. `adb` n'a pas de désassembleur. `lint` lit les mots du source : ni préprocesseur ni vérification des types.
+
 ## Réseau (`sys/netinet/`)
 
 ARP, IPv4, ICMP (réponse au ping), UDP et TCP, avec les commandes `ifconfig` et `nc`.
@@ -147,7 +152,7 @@ segments arrivés dans le désordre, pas de noms de domaine, essayée sous QEMU 
 
 ## Ce qui n'est pas fait
 
-- De la V7 : débogueur `adb`, `uucp` et `cu`, Fortran et Ratfor,
+- De la V7 : `uucp` et `cu`, Fortran et Ratfor,
   composition (`troff`, `eqn`, `tbl`), `refer`, `spell`, pilotes PDP-11.
 - Matériel : Wi-Fi, Bluetooth, NVMe, accélération 3D.
 

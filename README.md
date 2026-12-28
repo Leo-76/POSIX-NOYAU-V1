@@ -46,6 +46,7 @@ Aucun émulateur ni code de shell repris : `bin/sh/sh.c` s'exécute directement 
 - développement : `c17`, `as`, `ld`, `make`, `lex`, `yacc`, `awk`, `m4`, `patch`, `ar`, `nm`, `strip`
 - réseau : `ifconfig`, `nc`, `ping`
 - comptabilité et état : `accton`, `sa`, `ac`, `last`, `pstat`, `iostat`
+- mise au point : `adb` (points d'arrêt, pas à pas, sans désassembleur), `prof`, `lint`
 - disques : `mkfs`, `mount`, `umount`, `mknod`, `icheck`, `dcheck`, `ncheck`, `clri`, `dump`, `restor`
 - jeux : `jeux` en donne la liste (`chess`, `checkers`, `backgammon`, `reversi`, `grotte`...)
 
@@ -61,7 +62,7 @@ Aucun émulateur ni code de shell repris : `bin/sh/sh.c` s'exécute directement 
 | `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
 | `tests/clavier.py` | démarrage de l'ISO et saisie au clavier AZERTY | 3/3 |
 | `tests/sans_serie.py` | démarrage sans port série (cas de Parallels) | 1/1 |
-| `tests/ajouts.py` | bibliothèques, matériel, commandes V7, jeux, réseau (avec pertes de paquets), `as`, `ld`, disques et comptabilité | 187/187 (`-kernel` et ISO) |
+| `tests/ajouts.py` | bibliothèques, matériel, commandes V7, jeux, réseau (avec pertes de paquets), `as`, `ld`, disques, comptabilité et mise au point | 194/194 (`-kernel` et ISO) |
 | `tests/uefi.py` | démarrage UEFI et affichage graphique | 3/3 |
 
 `tests/clavier.py` et `tests/securite.py --max` n'ont pas été relancés le 28/12 : leurs chiffres sont ceux du 26/12.
