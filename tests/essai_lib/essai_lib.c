@@ -1,8 +1,11 @@
-/* essais des bibliotheques libcodec, libjson et libini, dans le noyau */
+/* essais des bibliotheques libcodec, libjson, libini et libv7, dans le noyau */
 #include <libc.h>
 #include <codec.h>
 #include <ini.h>
 #include <json.h>
+#include <v7.h>
+#include <mp.h>
+#include <dbm.h>
 
 static int total, bons;
 static void v(const char *nom, int ok)
@@ -95,11 +98,78 @@ static void essais_ini(void)
     v("ini : fichier absent", ini_cherche(chemin, "", "a", val, sizeof val) == -1);
 }
 
+static int vaut(MINT *a, const char *s)
+{
+    char *t = mtos(a);
+    int ok = !strcmp(t, s);
+    free(t);
+    return ok;
+}
+static void essais_v7(void)
+{
+    /* references obtenues avec le crypt() de la machine qui construit */
+    v("crypt 1", !strcmp(crypt("password", "ab"), "abJnggxhB/yWI"));
+    v("crypt 2", !strcmp(crypt("secret", "Zz"), "ZzU3r240Q6iws"));
+    int point, neg;
+    v("ecvt", !strcmp(ecvt(-3.14159, 4, &point, &neg), "3142") && point == 1 && neg);
+    v("fcvt", !strcmp(fcvt(12.345678, 2, &point, &neg), "1235") && point == 2 && !neg);
+    char t[64];
+    v("gcvt", !strcmp(gcvt(0.5, 3, t), "0.5"));
+    long l[2] = { 0x123456, -2 }, r[2];
+    char trois[6];
+    ltol3(trois, l, 2);
+    l3tol(r, trois, 2);
+    v("l3tol et ltol3", r[0] == 0x123456 && r[1] == 0xfffffe);
+    FILE *f = fopen("/tmp/mot", "w");
+    putw(-12345, f);
+    fclose(f);
+    f = fopen("/tmp/mot", "r");
+    v("putw et getw", getw(f) == -12345 && getw(f) == EOF);
+    fclose(f);
+    v("index et rindex", index("abcb", 'b')[1] == 'c' && !rindex("abcb", 'b')[1]);
+    struct timeb tb;
+    v("ftime", !ftime(&tb) && tb.time > 0 && tb.millitm < 1000);
+
+    MINT *a = stom("123456789012345678901234567890"), *b = stom("-987654321"), *c = itom(0), *q = itom(0), *reste = itom(0);
+    madd(a, b, c);
+    v("mp : somme", vaut(c, "123456789012345678900246913569"));
+    mult(a, b, c);
+    v("mp : produit", vaut(c, "-121932631124828532112482853211126352690"));
+    mdiv(c, b, q, reste);
+    v("mp : quotient", !mcmp(q, a) && vaut(reste, "0"));
+    mdiv(a, b, q, reste);
+    mult(q, b, c);
+    madd(c, reste, c);
+    v("mp : division avec reste", !mcmp(c, a));
+    MINT *deux = itom(2), *cent = itom(100), *m = itom(1000007);
+    rpow(deux, 100, c);
+    v("mp : puissance", vaut(c, "1267650600228229401496703205376"));
+    msqrt(c, q, reste);
+    v("mp : racine", vaut(q, "1125899906842624") && vaut(reste, "0"));
+    mpow(deux, cent, m, c);
+    MINT *d = itom(0);
+    rpow(deux, 100, d);
+    mdiv(d, m, q, reste);
+    v("mp : puissance modulaire", !mcmp(c, reste));
+    MINT *x = itom(462), *y = itom(1071);
+    gcd(x, y, c);
+    v("mp : pgcd", vaut(c, "21"));
+
+    v("dbm : ouverture", !dbminit("/tmp/essaidbm"));
+    datum cle = { "nom", 3 }, val = { "valeur", 6 };
+    v("dbm : range", !store(cle, val));
+    datum lu = fetch(cle);
+    v("dbm : relit", lu.dsize == 6 && !memcmp(lu.dptr, "valeur", 6));
+    v("dbm : premiere cle", firstkey().dsize == 3);
+    v("dbm : efface", !delete(cle) && !fetch(cle).dptr);
+    dbmclose();
+}
 int main(void)
 {
     codages();
     essais_json();
     essais_ini();
+    essais_v7();
     printf("bibliotheques : %d/%d\n", bons, total);
     return bons != total;
 }
