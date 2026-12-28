@@ -126,6 +126,12 @@ Essayé aussi dans Parallels (Intel, BIOS, sans port série) : démarrage et 59/
 `as` (x86_64, syntaxe AT&T, sous-ensemble) et `ld` (ELF64 statique, archives). `ld` lie les objets de `as` et de
 `c17 -c`. `c17` n'a pas été modifié et garde son propre éditeur de liens.
 
+## Disques
+
+`/dev/disque` donne le disque IDE brut (écriture refusée tant qu'il est monté) ; appels `mount` et `umount` pour
+`/disque`. `mkfs`, `mount`, `umount`, `mknod`, `icheck`, `dcheck`, `ncheck`, `clri`, et `dump`/`restor` par niveaux
+(les suppressions de fichiers ne sont pas enregistrées).
+
 ## Réseau (`sys/netinet/`)
 
 ARP, IPv4, ICMP (réponse au ping), UDP et TCP, avec les commandes `ifconfig` et `nc`.
@@ -137,8 +143,7 @@ segments arrivés dans le désordre, pas de noms de domaine, essayée sous QEMU 
 ## Ce qui n'est pas fait
 
 - De la V7 : débogueur `adb`, `uucp` et `cu`, Fortran et Ratfor,
-  composition (`troff`, `eqn`, `tbl`), `refer`, `spell`, comptabilité, outils de réparation des disques,
-  pilotes PDP-11.
+  composition (`troff`, `eqn`, `tbl`), `refer`, `spell`, comptabilité, pilotes PDP-11.
 - Matériel : Wi-Fi, Bluetooth, NVMe, accélération 3D.
 
 ## Essayer
