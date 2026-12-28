@@ -132,6 +132,11 @@ Essayé aussi dans Parallels (Intel, BIOS, sans port série) : démarrage et 59/
 `/disque`. `mkfs`, `mount`, `umount`, `mknod`, `icheck`, `dcheck`, `ncheck`, `clri`, et `dump`/`restor` par niveaux
 (les suppressions de fichiers ne sont pas enregistrées).
 
+## Comptabilité
+
+Appel `acct` : un enregistrement par processus terminé. `accton`, `sa`, `ac`, `last`, et `pstat`, `iostat` pour
+l'état du noyau. `ac` et `last` ne voient que les sessions finies pendant que la comptabilité est allumée.
+
 ## Réseau (`sys/netinet/`)
 
 ARP, IPv4, ICMP (réponse au ping), UDP et TCP, avec les commandes `ifconfig` et `nc`.
@@ -143,7 +148,7 @@ segments arrivés dans le désordre, pas de noms de domaine, essayée sous QEMU 
 ## Ce qui n'est pas fait
 
 - De la V7 : débogueur `adb`, `uucp` et `cu`, Fortran et Ratfor,
-  composition (`troff`, `eqn`, `tbl`), `refer`, `spell`, comptabilité, pilotes PDP-11.
+  composition (`troff`, `eqn`, `tbl`), `refer`, `spell`, pilotes PDP-11.
 - Matériel : Wi-Fi, Bluetooth, NVMe, accélération 3D.
 
 ## Essayer
