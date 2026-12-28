@@ -53,8 +53,9 @@ static void installe(void)
         { "/bin/disques", "mkfs mount umount mknod icheck dcheck ncheck clri dump restor " },
         { "/bin/compta", "accton sa ac last pstat iostat " },
         { "/bin/texte", "spell tbl eqn troff refer " },
-        { "/bin/liaison", "cu uucp uucpd learn " } };
-    for (int i = 0; i < 6; i++)
+        { "/bin/liaison", "cu uucp uucpd learn " },
+        { "/bin/f77", "ratfor " } };
+    for (int i = 0; i < 7; i++)
         for (const char *p = v7[i].noms; *p; p++) {
             char chemin[PATH_MAX] = "/bin/"; int n = 5;
             while (*p != ' ') chemin[n++] = *p++;
