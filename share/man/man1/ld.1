@@ -1,0 +1,13 @@
+ld - edition des liens
+
+SYNOPSIS
+    ld [-o sortie] [-e entree] [-L dossier] [-l nom] fichier ...
+
+DESCRIPTION
+    Lie des objets ELF64 (de as ou de c17 -c) et des archives en un programme
+    statique. -l nom cherche libnom.a dans les dossiers -L puis /usr/lib.
+    /usr/lib/c17.o contient la bibliotheque C et le demarrage : le donner
+    pour un programme en C.
+
+VOIR AUSSI
+    as, c17, ar
