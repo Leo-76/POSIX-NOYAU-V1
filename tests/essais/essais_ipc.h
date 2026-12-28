@@ -76,7 +76,7 @@ static void i_larges(void)
     wcsncpy(w, L"abc", 6); VRAI(!w[5] && wcswidth(w, 6) == 3);
     VRAI(catopen("x", 0) == (nl_catd)-1 && !strcmp(catgets((nl_catd)-1, NL_SETD, 1, "defaut"), "defaut"));
     VRAI(fmtmsg(MM_PRINT, "a:b", MM_INFO, "essai", "rien", "a:b:1") == MM_OK);
-    VRAI(ulimit(UL_GETFSIZE) == 4096);
+    VRAI(ulimit(UL_GETFSIZE) == 131072);
     struct tm t = { .tm_year = 126, .tm_mon = 11, .tm_mday = 31, .tm_wday = 4, .tm_yday = 364, .tm_hour = 13, .tm_min = 5 };
     char h[80];
     VRAI(strftime(h, sizeof h, "%C %EC %Od %D %F %h %u %r %R %T %G-%V %g", &t));

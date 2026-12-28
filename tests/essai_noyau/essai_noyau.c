@@ -6,6 +6,11 @@
 #include <sys/msg.h>
 #include <sys/sem.h>
 #include <sys/shm.h>
+#include <sys/time.h>
+#include <pthread.h>
+#include <signal.h>
+#include <fcntl.h>
+#include <string.h>
 #include <sys/wait.h>
 
 static int total, echecs;
@@ -306,6 +311,47 @@ static int cree(void)
     int q = msgget(0x4242, IPC_CREAT | 0640), h = shmget(0x4242, 5000, IPC_CREAT | 0600);
     return q < 0 || msgsnd(q, &m, 3, 0) || h < 0 || shmat(h, NULL, 0) == (void *)-1 || semget(0x4242, 2, IPC_CREAT | 0644) < 0;
 }
+static volatile int reveils, virtuels;
+static void sonne(int s) { if (s == SIGALRM) reveils++; else virtuels++; }
+static void minuteries(void)
+{
+    struct itimerval v = { { 0, 20000 }, { 0, 20000 } }, lu, zero = { { 0, 0 }, { 0, 0 } };
+    signal(SIGALRM, sonne); signal(SIGVTALRM, sonne);
+    V(!setitimer(ITIMER_REAL, &v, NULL));
+    V(!getitimer(ITIMER_REAL, &lu) && lu.it_interval.tv_usec == 20000 && lu.it_value.tv_usec <= 20000);
+    while (reveils < 3) pause();
+    V(!setitimer(ITIMER_REAL, &zero, &lu) && lu.it_interval.tv_usec == 20000);
+    V(!setitimer(ITIMER_VIRTUAL, &v, NULL));
+    for (volatile long k = 0; virtuels < 2 && k < 2000000000L; k++) ;
+    V(virtuels >= 2);
+    V(!setitimer(ITIMER_VIRTUAL, &zero, NULL));
+    V(setitimer(7, &v, NULL) == -1 && errno == EINVAL);
+    signal(SIGALRM, SIG_DFL); signal(SIGVTALRM, SIG_DFL);
+}
+static sigset_t vu_par_le_fil;
+static void *regarde(void *a) { pthread_sigmask(SIG_SETMASK, NULL, &vu_par_le_fil); return a; }
+static void masque_des_fils(void)
+{
+    sigset_t m, avant;
+    pthread_t f;
+    sigemptyset(&m); sigaddset(&m, SIGUSR1); sigaddset(&m, SIGUSR2);
+    V(!pthread_sigmask(SIG_SETMASK, &m, &avant));
+    V(!pthread_create(&f, NULL, regarde, NULL) && !pthread_join(f, NULL));
+    V(sigismember(&vu_par_le_fil, SIGUSR1) == 1 && sigismember(&vu_par_le_fil, SIGUSR2) == 1);
+    pthread_sigmask(SIG_SETMASK, &avant, NULL);
+}
+/* un fichier de 5 Mo : au-dela d'un seul niveau d'index */
+static void grand_fichier(void)
+{
+    static char bloc[4096], lu[4096];
+    int f = open("/tmp/grand", O_RDWR | O_CREAT | O_TRUNC, 0600), k;
+    V(f >= 0);
+    for (k = 0; k < 1280; k++) { memset(bloc, k & 127, sizeof bloc); if (write(f, bloc, sizeof bloc) != sizeof bloc) break; }
+    V(k == 1280);
+    V(lseek(f, 1100 * 4096L, SEEK_SET) >= 0 && read(f, lu, sizeof lu) == sizeof lu && lu[0] == (1100 & 127));
+    V(!ftruncate(f, 4096) && !ftruncate(f, 3 << 20) && lseek(f, 2 << 20, SEEK_SET) >= 0 && read(f, lu, 1) == 1 && !lu[0]);
+    close(f); unlink("/tmp/grand");
+}
 int main(int argc, char **argv)
 {
     if (argc > 1) return !strcmp(argv[1], "-c") ? cree() : 2;
@@ -316,6 +362,9 @@ int main(int argc, char **argv)
     semaphores();
     partage();
     pseudo_terminaux();
+    minuteries();
+    masque_des_fils();
+    grand_fichier();
     printf("essai_noyau : %d/%d\n", total - echecs, total);
     return echecs != 0;
 }

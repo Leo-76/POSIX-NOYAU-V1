@@ -7,11 +7,22 @@ void trap(struct cadre *c)
         outb(0x20, 0x20);
         if (c->vec == 32) {
             tics++;
-            if (cur) { if (user) cur->utime++; else cur->stime++; moi->temps++; }
+            if (cur) {
+                if (user) cur->utime++; else cur->stime++;
+                moi->temps++;
+                for (int k = 0; k < 2; k++)        /* VIRTUAL : mode programme seul ; PROF : les deux */
+                    if (cur->it_reste[k] && (k || user) && !--cur->it_reste[k]) {
+                        cur->it_reste[k] = cur->it_periode[k];
+                        signal_envoie(cur, k ? SIGPROF : SIGVTALRM);
+                    }
+            }
             for (int i = 0; i < NPROC; i++) {
                 struct proc *p = &procs[i];
                 if (p->etat == LIBRE) continue;
-                if (p->alarme && tics >= p->alarme) { p->alarme = 0; signal_envoie(p, SIGALRM); }
+                if (p->alarme && tics >= p->alarme) {
+                    p->alarme = p->alarme_periode ? p->alarme + p->alarme_periode : 0;
+                    signal_envoie(p, SIGALRM);
+                }
                 temps_tic(p);
             }
             for (int i = 0; i < NFIL; i++) {

@@ -15,7 +15,7 @@
 #define NINODE (NRAM + NDISQUE_MAX + NRAM_SUP)
 #define NFILE 256
 #define KPILE 16384
-#define TAILLE_MAX (512 * PAGE)   /* plus gros fichier possible */
+#define TAILLE_MAX (64UL << 20)   /* plus gros fichier en memoire ; 2 Mo sur /disque */
 #define HZ 100
 #define USER_BASE 0x40000000UL
 #define USER_TOP  0x80000000UL
@@ -34,7 +34,7 @@ struct cadre {
 struct inode {
     u32 ino, mode, uid, gid, nlink, refs, rdev;
     u64 size; time_t atime, mtime, ctime;
-    u64 *pages;                 /* une page de 512 adresses : fichiers de 2 Mo au plus */
+    u64 *pages;                 /* 512 pages d'index de 512 adresses de pages */
     struct pipe *pipe;          /* FIFO ouverte */
     u8 utilise, disque;
 };
@@ -56,7 +56,9 @@ struct proc {
     u64 brk_debut, brk;
     struct region regions[NREGION];
     struct sigaction act[NSIG]; u64 pending;
-    u64 alarme;                 /* en tics ; 0 = aucune */
+    u64 alarme;                 /* echeance d'alarm et d'ITIMER_REAL en tics ; 0 = aucune */
+    u64 alarme_periode;
+    u64 it_reste[2], it_periode[2];  /* ITIMER_VIRTUAL et ITIMER_PROF, en tics du processeur */
     siginfo_t info[NSIG];       /* signaux ordinaires en attente */
     siginfo_t file[SIGQUEUE_MAX]; int nfile;    /* signaux temps reel, dans l'ordre */
     struct minuteur { u8 pris, absolu; int clock, notifie, signo, perdus; union sigval valeur; u64 fin, periode; } minuteurs[TIMER_MAX];

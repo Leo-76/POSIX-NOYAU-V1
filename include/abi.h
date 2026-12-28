@@ -11,7 +11,7 @@ typedef int pid_t; typedef unsigned int uid_t, gid_t, mode_t; typedef unsigned l
 enum {
     SYS_read=0, SYS_write=1, SYS_open=2, SYS_close=3, SYS_poll=7, SYS_stat=4, SYS_fstat=5, SYS_lseek=8, SYS_pread=17, SYS_pwrite=18, SYS_brk=12,
     SYS_sigaction=13, SYS_sigprocmask=14, SYS_sigreturn=15, SYS_ioctl=16, SYS_access=21, SYS_pipe=22,
-    SYS_dup=32, SYS_dup2=33, SYS_pause=34, SYS_nanosleep=35, SYS_alarm=37, SYS_getpid=39, SYS_fork=57,
+    SYS_dup=32, SYS_dup2=33, SYS_pause=34, SYS_nanosleep=35, SYS_getitimer=36, SYS_setitimer=38, SYS_alarm=37, SYS_getpid=39, SYS_fork=57,
     SYS_execve=59, SYS_exit=60, SYS_wait4=61, SYS_kill=62, SYS_uname=63, SYS_fcntl=72, SYS_ftruncate=77,
     SYS_getcwd=79, SYS_chdir=80, SYS_rename=82, SYS_mkdir=83, SYS_rmdir=84, SYS_link=86, SYS_unlink=87,
     SYS_chmod=90, SYS_fchmod=91, SYS_chown=92, SYS_umask=95, SYS_gettimeofday=96, SYS_times=100, SYS_getuid=102,

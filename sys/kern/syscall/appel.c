@@ -224,9 +224,31 @@ static long appel(struct cadre *c)
         }
         return 0;
     }
+    case SYS_getitimer: case SYS_setitimer: {
+        /* struct itimerval : intervalle puis valeur, chacun en secondes et microsecondes */
+        if (a > 2) return -EINVAL;
+        u64 neuf[4] = { 0 }, ancien[4];
+        if (c->rax == SYS_setitimer && b) {
+            if (copyin(neuf, b, sizeof neuf)) return -EFAULT;
+            if (neuf[1] >= 1000000 || neuf[3] >= 1000000 || neuf[0] > 100000000 || neuf[2] > 100000000) return -EINVAL;
+        }
+        u64 reste = a == 0 ? (cur->alarme > tics ? cur->alarme - tics : 0) : cur->it_reste[a - 1];
+        u64 periode = a == 0 ? cur->alarme_periode : cur->it_periode[a - 1];
+        ancien[0] = periode / HZ; ancien[1] = periode % HZ * (1000000 / HZ);
+        ancien[2] = reste / HZ; ancien[3] = reste % HZ * (1000000 / HZ);
+        u64 sortie = c->rax == SYS_getitimer ? b : d;
+        if (sortie && copyout(sortie, ancien, sizeof ancien)) return -EFAULT;
+        if (c->rax == SYS_setitimer && b) {
+            u64 p = neuf[0] * HZ + (neuf[1] + 1000000 / HZ - 1) / (1000000 / HZ);
+            u64 v = neuf[2] * HZ + (neuf[3] + 1000000 / HZ - 1) / (1000000 / HZ);
+            if (a == 0) cur->alarme = v ? tics + v : 0, cur->alarme_periode = v ? p : 0;
+            else cur->it_reste[a - 1] = v, cur->it_periode[a - 1] = v ? p : 0;
+        }
+        return 0;
+    }
     case SYS_alarm: {
         long reste = cur->alarme > tics ? (long)((cur->alarme - tics + HZ - 1) / HZ) : 0;
-        cur->alarme = a ? tics + a * HZ : 0;
+        cur->alarme = a ? tics + a * HZ : 0; cur->alarme_periode = 0;
         return reste;
     }
     case SYS_getpid: return cur->pid;

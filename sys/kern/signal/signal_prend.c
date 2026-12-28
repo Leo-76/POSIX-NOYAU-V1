@@ -4,7 +4,7 @@ int signal_prend(struct fil *t, int s, siginfo_t *i)
     struct proc *p = t->p;
     memset(i, 0, sizeof *i); i->si_signo = s;
     if (t->pending & BIT(s)) {                  /* signal adresse a ce fil */
-        t->pending &= ~BIT(s); i->si_code = SI_TKILL; i->si_pid = p->pid; i->si_uid = p->uid;
+        t->pending &= ~BIT(s); i->si_code = SI_USER; i->si_pid = p->pid; i->si_uid = p->uid;
         return s;
     }
     if (s < SIGRTMIN) { *i = p->info[s]; i->si_signo = s; p->pending &= ~BIT(s); return s; }
