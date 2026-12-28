@@ -445,4 +445,43 @@ n_cmd=0; for p in /usr/share/man/man1/*.1; do c=${p##*/}; command -v ${c%.1} >/d
 v man-commandes $n_cmd 0
 sans=; for p in /bin/*; do c=${p##*/}; case $c in essai*|'[') ;; *) [ -f /usr/share/man/man1/$c.1 ] || sans="$sans $c";; esac; done
 v man-toutes "$sans" ""
+# options de cat, head, rm, grep, sort, sed, ls
+mkdir /tmp/o && cd /tmp/o
+printf 'a1\nb2\nc3\nd4\n' > f; printf 'x\n' > g
+v cat-u "$(cat -u g - <g | tr '\n' ' ')" "x x "
+v head-c "$(head -c 4 f | tr '\n' ' ')" "a1 b"
+v head-2 "$(head -n 1 f g | tr '\n' ' ')" "==> f <== a1  ==> g <== x "
+mkdir d; rm -d d; v rm-d "$?,$(ls | tr '\n' ' ')" "0,f g "
+v rm-v "$(touch h; rm -v h)" "h supprime"
+v grep-ee "$(grep -e a -e c f | tr '\n' ' ')" "a1 c3 "
+printf 'b\nd\n' > m; v grep-f "$(grep -f m f | tr '\n' ' ')" "b2 d4 "
+v grep-Fi "$(grep -Fi B2 f)" b2
+grep -s a absent; v grep-s $? 2
+printf 'z:10\ny:9\nx:10\n' > s
+v sort-k "$(sort -t : -k 2n -k 1,1 s | tr '\n' ' ')" "y:9 x:10 z:10 "
+v sort-kr "$(sort -t: -k2,2nr -k1 s | tr '\n' ' ')" "x:10 z:10 y:9 "
+v sort-c "$(sort -C s; echo $?; sort -C f; echo $?)" "1
+0"
+v sort-d "$(printf 'b\n-c\n-a\n' | sort -d | tr '\n' ' ')" "-a b -c "
+v sed-N "$(sed 'N;s/\n/+/' f | tr '\n' ' ')" "a1+b2 c3+d4 "
+v sed-G "$(sed -n '1!G;h;$p' f | tr '\n' ' ')" "d4 c3 b2 a1 "
+v sed-bloc "$(sed -n '2,3{
+s/^/>/
+p
+}' f | tr '\n' ' ')" ">b2 >c3 "
+v sed-t "$(echo aaa | sed -e ':x' -e 's/a/b/' -e 'tx')" bbb
+v sed-b "$(sed '/b/b
+s/^/-/' f | tr '\n' ' ')" "-a1 b2 -c3 -d4 "
+printf 's/a/A/\n$d\n' > sc; v sed-f "$(sed -f sc f | tr '\n' ' ')" "A1 b2 c3 "
+v sed-c "$(sed '2,3c\
+Z' f | tr '\n' ' ')" "a1 Z d4 "
+v sed-PD "$(sed '$!N;P;D' f | tr '\n' ' ')" "a1 b2 c3 d4 "
+v sed-l "$(printf 'a\tb\n' | sed -n l)" 'a\tb$'
+v sed-wr "$(sed -n '1w w' f; sed '1r w' g | tr '\n' ' ')" "x a1 "
+mkdir l && touch l/aa l/bb l/cc
+v ls-m "$(ls -m l)" "aa, bb, cc"
+v ls-C "$(ls -C l)" "aa  bb  cc"
+v ls-x "$(COLUMNS=8 ls -x l | tr '\n' ' ')" "aa  bb cc "
+v ls-s "$(ls -s l/aa)" "0 l/aa"
+cd /; rm -rf /tmp/o
 echo "shell : $((n-e))/$n"

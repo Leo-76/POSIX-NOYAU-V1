@@ -1,13 +1,15 @@
 sed - modifier un flux de texte
 
 SYNOPSIS
-    sed [-nE] [-e script] [script] [fichier...]
+    sed [-En] script | [-e script] [-f fichier] [fichier...]
 
 DESCRIPTION
     Applique le script a chaque ligne. Adresses : numero, $, /motif/, intervalle, ! .
-    Commandes : s d p q = y a i c n.
+    Commandes : { } a b c d D g G h H i l n N p P q r s t w x y : = #.
+    Drapeaux de s : nombre, g, i, p, w fichier.
 
 OPTIONS
     -n  ne rien ecrire sans p
     -E  expressions regulieres etendues
     -e  ajouter un morceau de script
+    -f  lire le script dans un fichier

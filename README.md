@@ -19,25 +19,6 @@ python3 tests/clavier.py    # ISO + clavier PS/2 + captures d'écran
 make run-disque             # comme make run, avec un disque persistant (build/disque.img)
 ```
 
-## Le shell
-
-Aucun émulateur ni code de shell repris : `bin/sh/sh.c` s'exécute directement sur le noyau.
-
-- `if`, `while`, `until`, `for`, `case`, `{ }`, `( )`, fonctions, `local`, `return`, `break`, `continue`
-- `$(...)`, `$((...))`, `${v:-m}` `${v%m}` `${v##m}` `${#v}`, `"$@"`, documents en ligne
-- `ulimit -f`, `hash`, `fc`
-- `test` / `[`, `read`, `printf`, `trap`, `shift`, `eval`, `.`, `getopts`, `alias`, `times`, `set -e -u -x -f -C -a -n -o`
-- flèches, historique, recherche Ctrl-R, complétion par Tab, Ctrl-A E U K C D
-- utilitaires (options usuelles seulement) : `sort`, `uniq`, `cut`, `tr`, `head`, `tail`, `nl`, `grep`, `sed`, `expr`,
-  `find`, `xargs`, `cmp`, `od`, `date`, `du`, `tee`, `seq`, `basename`, `dirname`, `which`, `sync`, `chown`,
-  `chgrp`, `comm`, `join`, `paste`, `split`, `tty`, `cksum`, `dd`, `diff` (format normal seulement), `ps` ; `ls`, `cp`, `rm` et `mv` avec les options de POSIX les plus courantes, `fold`, `cal`, `logname`, `nohup`, `more`, `stty`,
-  `file`, `pathchk`, `getconf`, `time`, `uuencode`, `uudecode`, `strings`, `tsort`, `expand`, `unexpand`, `asa`, `logger`, `locale`, `mesg`, `kill`, `printf`, `pr`,
-  `ed`, `bc`, `pax` (archives ustar), `link`, `unlink`, `what`, `csplit`, `compress`, `uncompress`, `zcat`,
-  `id`, `df`, `nice`, `renice`, `fuser`, `newgrp`, `at`, `batch`, `crontab`
-- `vi`, `view` et `ex` (écrits pour ce système) ; `tput`, `tabs`, `tic`, `infocmp`, `untic`
-- nouveautés de POSIX.1-2024 : `readlink`, `realpath`, `timeout`, `gettext`, `ngettext`, `msgfmt`, `xgettext` ;
-  `ln -s`, `mkdir -p -m`.
-
 ## Autres commandes
 
 - à la manière d'UNIX V7 : `banner`, `rev`, `col`, `cb`, `look`, `lorder`, `ptx`, `deroff`, `roff`, `nroff`, `typo`,
@@ -53,28 +34,8 @@ Aucun émulateur ni code de shell repris : `bin/sh/sh.c` s'exécute directement 
 - disques : `mkfs`, `mount`, `umount`, `mknod`, `icheck`, `dcheck`, `ncheck`, `clri`, `dump`, `restor`
 - jeux : `jeux` en donne la liste (`chess`, `checkers`, `backgammon`, `reversi`, `grotte`...)
 
-## Essais
-
-| Essai | Contenu | Résultat au 28/12/2026 |
-|---|---|---|
-| `essais` (dans le noyau) | 74 essais : processus, fichiers, tubes, signaux, mémoire, fils, sémaphores, messages, aio | 74/74 |
-| `tests/shell.py` | 364 essais du shell (dont les programmes `essai_if`, 65 contrôles, et `essai_fp`, 61 contrôles sur les nombres à virgule et l'horloge du processeur, et `essai_vi`, 146 contrôles sur `vi`, `ex`, terminfo et curses, et `essai_reseau`, 101 contrôles sur les prises, et `essai_base`, 41 contrôles sur `getopt`, `popen`, chaînes, nombres, dates et comptes, et `essai_c17`, 22 contrôles du compilateur, et `essai_devt`, 33 contrôles des outils de développement, et `essai_plus`, 33 contrôles, et `essai_noyau`, 83 contrôles du noyau, puis `ipcs` et `ipcrm`) et des utilitaires, 12 de l'édition de ligne | 376/376 (`-kernel` et ISO) |
-| `tests/essais.py` | les 74, plus 24 contrôles du terminal, des travaux et du shell | 98/98 (`-kernel` et ISO) |
-| `tests/securite.py` | `passwd`, `su`, `login` et `chiffre` sans `RDRAND` (aléa de repli) et avec (`--max`) | 28/28 et 25/25 (`-kernel` et ISO) |
-| `tests/systeme.py` | `fc`, `crontab` et exécution par `cron` | 19/19 (`-kernel` et ISO) |
-| `tests/disque.py` | écriture, redémarrage, relecture ; disque inconnu laissé intact | 7/7 (`-kernel` et ISO) |
-| `tests/clavier.py` | démarrage de l'ISO et saisie au clavier AZERTY | 3/3 |
-| `tests/sans_serie.py` | démarrage sans port série (cas de Parallels) | 1/1 |
-| `tests/ajouts.py` | bibliothèques, matériel, commandes V7, jeux, réseau (avec pertes de paquets), `as`, `ld`, disques, comptabilité, mise au point, documents, liaisons et Fortran | 231/231 (`-kernel` et ISO) |
-| `tests/uefi.py` | démarrage UEFI et affichage graphique | 3/3 |
-
-`tests/clavier.py` et `tests/securite.py --max` n'ont pas été relancés le 28/12 : leurs chiffres sont ceux du 26/12.
-
-Testé sous QEMU en émulation seulement (macOS et Linux). **Ni matériel réel, ni Parallels, ni VirtualBox.**
-
-## Ce qui est fait
-
-La liste détaillée est dans [FAIT.md](FAIT.md).
+La liste détaillée est dans [doc/fait.md](doc/fait.md), le shell dans [doc/shell.md](doc/shell.md) et les
+résultats des essais dans [doc/essais.md](doc/essais.md).
 
 ## Tâches différées
 
@@ -100,6 +61,7 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
     include/        en-têtes ; abi.h est partagé avec le noyau (numéros d'appels et de signaux, structures)
     etc/            fichiers installés dans /etc au démarrage
     stand/          configuration du chargeur de démarrage
+    doc/            ce qui est fait, le shell, les essais
     share/mk/       règles communes de construction
     release/        fabrication de l'ISO
     tools/          scripts de construction
