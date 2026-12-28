@@ -117,6 +117,8 @@ struct flock { short l_type, l_whence; off_t l_start, l_len; pid_t l_pid; };
 #define S_ISLNK(m) (((m)&S_IFMT)==S_IFLNK)
 #define SYMLOOP_MAX 8
 #define S_ISCHR(m) (((m)&S_IFMT)==S_IFCHR)
+#define S_IFBLK 0060000
+#define S_ISBLK(m) (((m)&S_IFMT)==S_IFBLK)
 #define S_ISFIFO(m) (((m)&S_IFMT)==S_IFIFO)
 
 struct stat {

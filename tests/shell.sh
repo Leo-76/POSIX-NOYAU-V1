@@ -516,6 +516,42 @@ v mailx-p "$(printf '1\nx\n' | mailx -N | grep -c -e rien -e bonjour)" 2
 printf 'd 1\ns 2 copie\nq\n' | mailx -N >/dev/null; v mailx-d "$(mailx -H | grep -c .),$(grep -c autre copie)" "1,1"
 printf 'd 1\nq\n' | mailx -N >/dev/null; mailx -e; v mailx-vide $? 1
 cd /; rm -rf /tmp/sc
+# gnu, xnu et bsd
+mkdir /tmp/g && cd /tmp/g
+printf 'a\nb\nc\n' > f; printf '1\n2\n' > g
+v tac "$(tac f | tr '\n' ' ')" "c b a "
+v tac-s "$(printf 'x:y:z:' | tac -s :)" "z:y:x:"
+v tac-b "$(printf ':x:y' | tac -b -s :)" ":y:x"
+v shuf "$(shuf f | sort | tr '\n' ' ')" "a b c "
+v shuf-n "$(shuf -i 5-9 -n 3 | wc -l | tr -d ' ')" 3
+v shuf-e "$(shuf -e seul)" seul
+v shuf-r "$(shuf -r -n 4 -e k | tr -d '\n')" kkkk
+chmod 640 f
+v stat "$(stat -c '%n %s %a %A %U %F' f)" "f 6 640 -rw-r----- root fichier ordinaire"
+ln -s f l; v stat-l "$(stat -c %F l)/$(stat -L -c %s l)" "lien symbolique/6"
+stat absent 2>/dev/null; v stat-absent $? 1
+v sw_vers "$(sw_vers -productName) $(sw_vers | wc -l | tr -d ' ')" "POSIX-NOYAU 3"
+v sysctl "$(sysctl -n kern.ostype hw.pagesize | tr '\n' ' ')" "POSIX-NOYAU 4096 "
+v sysctl-a "$(sysctl -a | grep -c '^vm\.page')" 2
+sysctl kern.ostype=x 2>/dev/null; v sysctl-ecrit $? 1
+v vm_stat "$(vm_stat | grep -c '^Pages ')" 3
+v jot "$(jot 4 | tr '\n' ' ')" "1 2 3 4 "
+v jot-bornes "$(jot -s , 5 0 1)" "0,0,0,0,1"
+v jot-prec "$(jot -s , -p 2 5 0 1)" "0.00,0.25,0.50,0.75,1.00"
+v jot-pas "$(jot -s ' ' - 10 2 -4)" "10 6 2"
+v jot-mot "$(jot -b o 3 | tr -d '\n')" ooo
+v jot-car "$(jot -c -s '' 3 65)" ABC
+v jot-w "$(jot -w 'f%03d' -s ' ' 2 7)" "f007 f008"
+jot -w '%s' 2 2>/dev/null; v jot-format $? 1
+v jot-hasard "$(jot -r 20 3 3 | uniq)" 3
+v lam "$(lam f -s - g | tr '\n' ' ')" "a-1 b-2 c- "
+v lam-p "$(lam -p 2 g -s '|' f | tr '\n' ' ')" " 1|a  2|b   |c "
+v rs "$(jot 6 | rs 2 3 | tr '\n' /)" "1  2  3/4  5  6/"
+v rs-t "$(jot 6 | rs -t 2 3 | tr '\n' /)" "1  3  5/2  4  6/"
+v rs-T "$(printf '1 2\n3 4\n' | rs -T | tr '\n' /)" "1  3/2  4/"
+v rs-C "$(printf 'a:b:c\n' | rs -c : -C , 1 3)" "a,b,c"
+v man-gnu "$(man tac | head -n 1 | cut -c1-3)" tac
+cd /; rm -r /tmp/g
 # iconv et gencat
 mkdir /tmp/ic && cd /tmp/ic
 printf 'caf\303\251' > u

@@ -15,3 +15,4 @@ Ce qui a change (decembre 2026)
 - options ajoutees a cat, head, rm, grep, sort, sed et ls
 - iconv et gencat (catalogues de messages), od avec ses options
 - commandes SCCS (admin, get, delta, unget, sact, prs, rmdel, val, sccs) et mailx
+- gnu/, xnu/ et bsd/ : tac, shuf, stat, sw_vers, sysctl, vm_stat, jot, lam, rs

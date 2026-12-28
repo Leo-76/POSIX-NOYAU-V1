@@ -34,10 +34,10 @@ tape(b"cat > /tmp/t.sh <<'FINTEST'\n")
 for ligne in open(os.path.join(racine, "tests/shell.sh"), "rb").read().split(b"\n"):
     tape(ligne + b"\n"); lit(0.15)
 tape(b"FINTEST\n"); lit(2); j = b""
-tape(b"sh /tmp/t.sh\n"); lit(120, b"shell : "); lit(1)
+tape(b"sh /tmp/t.sh\n"); lit(300, b"shell : "); lit(1)
 texte = j.decode(errors="replace").replace("\r", "")
 print("\n".join(l for l in texte.split("\n") if "ECHEC" in l or "shell :" in l or "sh:" in l))
-bon = "shell : 420/420" in texte
+bon = "shell : 451/451" in texte
 res = [
     essai("fleche haut : rappelle la ligne", b"echo un-$((1+1))\n", b"\nun-2"),
     essai("... et l'execute", b"\x1b[A\n", b"\nun-2"),

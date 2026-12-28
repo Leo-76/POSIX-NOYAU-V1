@@ -1,0 +1,10 @@
+sysctl - lire des valeurs du noyau
+
+SYNOPSIS
+    sysctl [-n] -a | nom...
+
+DESCRIPTION
+    Noms : kern.ostype, kern.osrelease, kern.version, kern.hostname,
+    kern.num_files, hw.machine, hw.ncpu, hw.pagesize, hw.memsize, vm.page_count,
+    vm.page_free_count, vfs.num_vnodes. -n n'ecrit que la valeur.
+    Le noyau ne permet de modifier aucune de ces valeurs.

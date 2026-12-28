@@ -53,6 +53,7 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
     bin/            sh, psh (second shell), et boite qui réunit les utilitaires
     sbin/           init
     usr.bin/        newgrp, outils de développement, c17, as, ld, vi, réseau, commandes à la manière de la V7, pdp11...
+    gnu/ xnu/ bsd/  commandes à la manière de GNU, de Darwin et de BSD (code à nous)
     games/          jeux sur terminal
     share/          pages de manuel, fuseaux horaires, locales, claviers
     usr.sbin/       planif (at, batch, crontab, cron)

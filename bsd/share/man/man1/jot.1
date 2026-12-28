@@ -1,0 +1,11 @@
+jot - ecrire une suite de valeurs
+
+SYNOPSIS
+    jot [-cnr] [-b mot] [-p precision] [-s sep] [-w format] nombre [debut [fin [pas]]]
+
+DESCRIPTION
+    Ecrit nombre valeurs de debut a fin. Un tiret garde la valeur par defaut
+    (100, 1, 100, 1) ; avec - pour nombre, il se deduit des bornes et du pas, et
+    0 donne une suite sans fin. -r au hasard entre les bornes, -c en caracteres,
+    -b repete un mot, -w format a la printf avec une seule conversion, -s
+    separateur, -n sans fin de ligne finale, -p decimales.
