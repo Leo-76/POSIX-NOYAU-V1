@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Essais des ajouts (manuel, donnees de share/, outils, bibliotheques, pilotes), dans le noyau sous QEMU.
 Usage : python3 tests/ajouts.py [--iso build/posix-noyau.iso]"""
-import os, re, subprocess, sys, time
+import os, re, socket, subprocess, sys, tempfile, threading, time
 
 racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(racine, "tools"))
@@ -26,12 +26,22 @@ def essai(nom, commande, *attendus, code=0, delai=30):
     verifie(nom, rendu == code and all(a in sortie for a in attendus), "%d %s" % (rendu, sortie))
 
 
+def _ecrit(chemin, texte):
+    """Ecrit un fichier dans la machine, ligne par ligne (sans apostrophes)."""
+    machine.lance("rm -f %s" % chemin)
+    for ligne in texte.split("\n"):
+        machine.lance("printf '%%s\\n' '%s' >>%s" % (ligne, chemin))
+
+
 def outil(nom, *args, **kw):
     """Lance un outil de tools/ sur la machine qui construit."""
     return subprocess.run([sys.executable, os.path.join(racine, "tools", nom), *args], capture_output=True, text=True, **kw)
 
 
 exec(open(os.path.join(racine, "tests/ajouts/hote.py")).read())
+# COM2, pour cu : une prise locale que l'essai tient
+_serie2 = os.path.join(tempfile.mkdtemp(prefix="serie2."), "com2")
+options_qemu += ["-serial", "unix:%s,server=on,wait=off" % _serie2]
 machine = Machine(iso, options_qemu)
 if not machine.demarre():
     print("ECHEC demarrage")

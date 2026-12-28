@@ -10,6 +10,7 @@ static void tables_init(void)
     gdt[6] = b >> 32;
     struct { u16 l; u64 a; } __attribute__((packed)) g = { sizeof gdt - 1, (u64)gdt }, i = { sizeof idt - 1, (u64)idt };
     for (int n = 0; n < 48; n++) porte(n, vecteurs[n], 0);
+    porte(3, vecteurs[3], 3);          /* int3 : les points d'arret d'adb */
     porte(128, vecteurs[48], 3);
     __asm__ volatile("lgdt %0; lidt %1; ltr %w2" :: "m"(g), "m"(i), "r"((u16)0x28));
 }

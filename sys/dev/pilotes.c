@@ -2,7 +2,8 @@
 #include "pilote.h"
 
 static const struct pilote *const pilotes[] = { &pilote_pci, &pilote_clavier, &pilote_sata, &pilote_reseau, &pilote_son,
-    &pilote_usb, &pilote_souris };       /* la souris apres le bus, qui la trouve */
+    &pilote_usb, &pilote_souris, &pilote_disque,
+    &pilote_serie };       /* la souris apres le bus, qui la trouve */
 #define NB (sizeof pilotes / sizeof *pilotes)
 static u8 present[NB];
 

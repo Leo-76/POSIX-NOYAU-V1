@@ -1,0 +1,17 @@
+f77 - compilateur Fortran (sous-ensemble de Fortran 77)
+
+SYNOPSIS
+    f77 [-S] [-o sortie] fichier.f|fichier.r ...
+
+DESCRIPTION
+    Traduit en assembleur puis appelle as et ld ; a.out par defaut, -S garde
+    l'assembleur.
+    Traite : PROGRAM, SUBROUTINE, FUNCTION ; INTEGER, REAL, DOUBLE PRECISION,
+    LOGICAL, CHARACTER*n ; DIMENSION (3 au plus), PARAMETER, DATA, COMMON ;
+    DO, DO WHILE, IF, GOTO ; PRINT, WRITE(*,..), READ(*,*), FORMAT (i a f e d
+    x / et textes) ; les fonctions usuelles.
+    Differences : entiers sur 64 bits, REAL en double precision, les blancs
+    separent les mots. Pas de COMPLEX, de fichiers, de sous-chaines ni de //.
+
+VOIR AUSSI
+    ratfor, as, ld, c17

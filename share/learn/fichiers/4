@@ -1,0 +1,5 @@
+Les dossiers.
+mkdir cree un dossier. cp fichier dossier/ y range une copie.
+Cree le dossier archives et mets-y une copie de notes.
+#prepare echo "trois pommes" >notes; rm -rf archives
+#verif cmp -s notes archives/notes

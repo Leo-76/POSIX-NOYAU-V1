@@ -2,6 +2,8 @@
 
 Noyau x86_64 pédagogique, écrit en C, qui offre à ses programmes les appels POSIX de base :
 processus, fils d'exécution, mémoire partagée, fichiers, tubes, signaux, terminal. Il démarre sous QEMU jusqu'à un shell.
+Il a aussi une petite pile IP (éteinte au démarrage, `ifconfig up`), ses outils de développement (`c17`, `as`, `ld`,
+`make`...), des pilotes simples et des jeux.
 
 ## Construire et lancer
 
@@ -17,11 +19,27 @@ python3 tests/clavier.py    # ISO + clavier PS/2 + captures d'écran
 make run-disque             # comme make run, avec un disque persistant (build/disque.img)
 ```
 
+## Autres commandes
+
+- à la manière d'UNIX V7 : `banner`, `rev`, `col`, `cb`, `look`, `lorder`, `ptx`, `deroff`, `roff`, `nroff`, `typo`,
+  `diff3`, `egrep`, `fgrep`, `factor`, `primes`, `sum`, `size`, `units`, `dc`, `bas`, `cc`, `wall`, `write`, `who`,
+  `mail`, `quot`, `calendar`, `tar`, `crypt`, `graph`, `plot`, `spline`
+- développement : `c17`, `as`, `ld`, `make`, `lex`, `yacc`, `awk`, `m4`, `patch`, `ar`, `nm`, `strip`
+- réseau : `ifconfig`, `nc`, `ping`
+- comptabilité et état : `accton`, `sa`, `ac`, `last`, `pstat`, `iostat`
+- mise au point : `adb` (points d'arrêt, pas à pas, sans désassembleur), `prof`, `lint`
+- documents : `spell`, `tbl`, `eqn`, `troff` (PostScript), `refer`, avec `nroff` et `deroff`
+- liaisons et leçons : `cu` (second port série), `uucp` et `uucpd`, `learn`
+- Fortran : `f77` (un sous-ensemble de Fortran 77, par `as` et `ld`) et `ratfor`
+- disques : `mkfs`, `mount`, `umount`, `mknod`, `icheck`, `dcheck`, `ncheck`, `clri`, `dump`, `restor`
+- jeux : `jeux` en donne la liste (`chess`, `checkers`, `backgammon`, `reversi`, `grotte`...)
+
+La liste détaillée est dans [doc/fait.md](doc/fait.md), le shell dans [doc/shell.md](doc/shell.md) et les
+résultats des essais dans [doc/essais.md](doc/essais.md).
 
 ## Tâches différées
 
-Un démon `cron`, lancé par init, exécute les travaux de `at`, `batch` et `crontab`. Il n'y a pas de courrier : la
-sortie des travaux est ajoutée à `/var/mail/<utilisateur>`. `batch` lance au plus tôt (la charge n'est pas
+Un démon `cron`, lancé par init, exécute les travaux de `at`, `batch` et `crontab`. La sortie des travaux n'est pas envoyée par `mail` : elle est ajoutée à `/var/mail/<utilisateur>`. `batch` lance au plus tôt (la charge n'est pas
 mesurée) ; les fichiers `at.allow`, `at.deny`, `cron.allow` et `cron.deny` ne sont pas lus.
 
 Projet d'apprentissage, incomplet.
@@ -31,12 +49,15 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
 
 ## Organisation
 
-    sys/            noyau : amd64 (démarrage, interruptions), kern, vm, fs, net, dev, sys (k.h)
+    sys/            noyau : amd64 (démarrage, interruptions), kern, vm, fs, net, netinet, dev, sys (k.h)
     bin/            sh, psh (second shell), et boite qui réunit les utilitaires
     sbin/           init
-    usr.bin/        newgrp, outils de développement, c17, vi, ipcs, ipcrm, sommes, passwd, su, login, trace, pdp11
+    usr.bin/        newgrp, outils de développement, c17, as, ld, vi, réseau, commandes à la manière de la V7, pdp11...
+    games/          jeux sur terminal
+    share/          pages de manuel, fuseaux horaires, locales, claviers
     usr.sbin/       planif (at, batch, crontab, cron)
-    lib/            libc (avec crt0 et le script d'édition des liens), libm, libl, liby, libauth
+    lib/            libc (avec crt0 et le script d'édition des liens), libm, libl, liby, libauth, libcodec, libjson,
+                    libini, libreseau, libson, libv7
     include/        en-têtes ; abi.h est partagé avec le noyau (numéros d'appels et de signaux, structures)
     etc/            fichiers installés dans /etc au démarrage
     stand/          configuration du chargeur de démarrage

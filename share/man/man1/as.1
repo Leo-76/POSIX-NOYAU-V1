@@ -1,0 +1,14 @@
+as - assembleur x86_64
+
+SYNOPSIS
+    as [-o sortie] [fichier ...]
+
+DESCRIPTION
+    Traduit de l'assembleur en syntaxe AT&T en un objet ELF64 (a.out par
+    defaut). Instructions entieres usuelles, virgule flottante scalaire SSE2,
+    directives .text .data .bss .section .globl .weak .byte .word .long .quad
+    .ascii .asciz .zero .align .set .comm et etiquettes numeriques. C'est un
+    sous-ensemble : une instruction inconnue arrete l'assemblage.
+
+VOIR AUSSI
+    ld, c17, nm

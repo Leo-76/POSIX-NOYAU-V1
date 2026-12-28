@@ -1,0 +1,5 @@
+Renommer un fichier.
+mv change le nom d un fichier.
+Le fichier brouillon doit s appeler lettre.
+#prepare echo "cher ami" >brouillon; rm -f lettre
+#verif test -f lettre && test ! -e brouillon

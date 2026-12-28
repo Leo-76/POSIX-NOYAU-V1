@@ -121,6 +121,44 @@ Essayé aussi dans Parallels (Intel, BIOS, sans port série) : démarrage et 59/
 `arithmetic`, `moo`, `hangman`, `anagram`, `bj`, `quiz`, `fortune`, `maze`, `bcd`, `ppt`, `fish`, `ttt`,
 `cubic`, `reversi`, `checkers`, `backgammon`, `chess`, et `grotte`, un jeu de caverne original.
 
+## Assembleur et éditeur de liens
+
+`as` (x86_64, syntaxe AT&T, sous-ensemble) et `ld` (ELF64 statique, archives). `ld` lie les objets de `as` et de
+`c17 -c`. `c17` n'a pas été modifié et garde son propre éditeur de liens.
+
+## Disques
+
+`/dev/disque` donne le disque IDE brut (écriture refusée tant qu'il est monté) ; appels `mount` et `umount` pour
+`/disque`. `mkfs`, `mount`, `umount`, `mknod`, `icheck`, `dcheck`, `ncheck`, `clri`, et `dump`/`restor` par niveaux
+(les suppressions de fichiers ne sont pas enregistrées).
+
+## Comptabilité
+
+Appel `acct` : un enregistrement par processus terminé. `accton`, `sa`, `ac`, `last`, et `pstat`, `iostat` pour
+l'état du noyau. `ac` et `last` ne voient que les sessions finies pendant que la comptabilité est allumée.
+
+## Mise au point
+
+Appel `ptrace` (pour `adb`) et relevé de profil à chaque tic (pour `prof`). `ld` écrit désormais la table des
+symboles. `adb` n'a pas de désassembleur. `lint` lit les mots du source : ni préprocesseur ni vérification des types.
+
+## Documents
+
+`spell` (dictionnaire français de quelques milliers de mots, sans accents, dans `share/dict/`), `tbl`, `eqn`,
+`troff` (PostScript en Courier, sans macros) et `refer`. Ce sont des sous-ensembles écrits ici.
+
+## Liaisons et leçons
+
+`/dev/tty01` (second port série) et `cu`. `uucp` copie un fichier entre deux machines par TCP, vers le dossier
+public que sert `uucpd` : ce n'est pas le protocole UUCP, et il n'y a ni authentification ni chiffrement.
+`learn` a des leçons écrites ici sur les fichiers et les tubes (`share/learn/`).
+
+## Fortran
+
+`f77` traduit un sous-ensemble de Fortran 77 en assembleur, assemblé par `as` et lié par `ld` ; `ratfor` produit
+ce Fortran. Les entiers sont sur 64 bits, `REAL` est en double précision, les blancs séparent les mots. Pas de
+`COMPLEX`, de fichiers, de sous-chaînes ni de `//`.
+
 ## Réseau (`sys/netinet/`)
 
 ARP, IPv4, ICMP (réponse au ping), UDP et TCP, avec les commandes `ifconfig` et `nc`.
@@ -131,9 +169,7 @@ segments arrivés dans le désordre, pas de noms de domaine, essayée sous QEMU 
 
 ## Ce qui n'est pas fait
 
-- De la V7 : assembleur `as` et éditeur de liens `ld`, débogueur `adb`, `uucp` et `cu`, Fortran et Ratfor,
-  composition (`troff`, `eqn`, `tbl`), `refer`, `spell`, comptabilité, outils de réparation des disques,
-  pilotes PDP-11.
+- De la V7 : les pilotes PDP-11 (aucune machine pour les essayer).
 - Matériel : Wi-Fi, Bluetooth, NVMe, accélération 3D.
 
 ## Essayer

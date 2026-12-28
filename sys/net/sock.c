@@ -17,3 +17,11 @@
 #include "../netinet/ip.c"
 #include "../netinet/udp.c"
 #include "../netinet/tcp.c"
+
+u32 nb_prises(unsigned long *max)
+{
+    u32 n = 0;
+    for (int i = 0; i < NSOCK; i++) n += socks[i].utilise;
+    *max = NSOCK;
+    return n;
+}

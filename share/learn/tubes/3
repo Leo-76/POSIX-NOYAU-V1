@@ -1,0 +1,5 @@
+Ajouter a la fin.
+> remplace le contenu d un fichier, >> ajoute a la fin.
+Ajoute une ligne contenant lundi au fichier agenda sans effacer le reste.
+#prepare echo dimanche >agenda
+#verif test "$(cat agenda)" = "$(printf "dimanche\nlundi")"

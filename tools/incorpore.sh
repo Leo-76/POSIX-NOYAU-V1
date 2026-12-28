@@ -16,7 +16,7 @@ for f in "$@"; do
     "$top"/share/man/*) d=/usr/share/man/${f#"$top"/share/man/};;
     "$top"/tests/c17/*) d=/usr/share/c17/${f#"$top"/tests/c17/};;
     "$top"/tests/devt/*) d=/usr/share/devt/${f#"$top"/tests/devt/};;
-    *.a) d=/usr/lib/${f##*/};;
+    *.a|*/f77.o) d=/usr/lib/${f##*/};;
     "$b"/share/*) d=/usr/share/${f#"$b"/share/};;
     *) d=/usr/lib/c17.o;;
     esac

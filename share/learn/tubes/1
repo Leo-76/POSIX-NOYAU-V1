@@ -1,0 +1,5 @@
+Compter des lignes.
+Un tube | donne la sortie d une commande a la suivante. wc -l compte les lignes.
+Mets dans le fichier nombre le nombre de lignes de liste contenant pomme.
+#prepare printf "pomme\npoire\npomme verte\n" >liste; rm -f nombre
+#verif test $(cat nombre 2>/dev/null) = 2

@@ -287,6 +287,8 @@ static long appel(struct cadre *c)
     case SYS_mkdir: { CHEMIN(p, a); return fs_mkdir(p, b & 07777 & ~cur->umask); }
     case SYS_rmdir: { CHEMIN(p, a); return fs_rmdir(p); }
     case SYS_unlink: { CHEMIN(p, a); return fs_unlink(p); }
+    case SYS_mount: return cur->euid ? -EPERM : fs_monte();
+    case SYS_umount: return cur->euid ? -EPERM : fs_demonte();
     case SYS_mknod: {
         CHEMIN(p, a);
         if (!S_ISFIFO(b) && !S_ISREG(b) && !S_ISCHR(b)) return -EINVAL;
@@ -506,6 +508,14 @@ static long appel(struct cadre *c)
         return n;
     }
     case SYS_trace: return sys_trace((int)a);
+    case SYS_acct: return compta_pose(a);
+    case SYS_ptrace: return ptrace_appel((int)(a & 255), (int)(a >> 8), b, d);   /* a : demande + 256 * pid */
+    case SYS_prof: return prof_pose(a);
+    case SYS_etat: {
+        struct etat_machine e;
+        compta_etat(&e);
+        return copyout(a, &e, sizeof e) ? -EFAULT : 0;
+    }
     case SYS_meminfo: {
         struct meminfo m = { pages_libres(), pages_totales(), 0, fs_nb_inodes(), nb_fichiers() };
         for (int i = 0; i < NPROC; i++) m.procs += procs[i].etat != LIBRE;
