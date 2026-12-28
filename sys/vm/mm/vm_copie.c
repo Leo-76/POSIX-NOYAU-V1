@@ -13,6 +13,7 @@ int vm_copie(u64 *dst, u64 *src)
             if (!p) return -ENOMEM;
             memcpy(p, ADR(pt[j]), PAGE);
             *e = (u64)p | (pt[j] & 0xFFF);
+            vm_compteurs.copies++;
         }
     }
     return 0;

@@ -535,7 +535,8 @@ v sysctl "$(sysctl -n kern.ostype hw.pagesize | tr '\n' ' ')" "POSIX-NOYAU 4096 
 v sysctl-a "$(sysctl -a | grep -c '^vm\.page')" 2
 sysctl kern.ostype=x 2>/dev/null; v sysctl-ecrit $? 1
 sysctl kern.absent 2>/dev/null; v sysctl-absent $? 1
-v vm_stat "$(vm_stat | grep -c '^Pages ')" 3
+v vm_stat "$(vm_stat | grep -c '^Pages ')" 7
+a=$(vm_stat | grep fork | tr -dc 0-9); ( true ) ; b=$(vm_stat | grep fork | tr -dc 0-9); [ $b -gt $a ]; v vm_stat-copies $? 0
 v jot "$(jot 4 | tr '\n' ' ')" "1 2 3 4 "
 v jot-bornes "$(jot -s , 5 0 1)" "0,0,0,0,1"
 v jot-prec "$(jot -s , -p 2 5 0 1)" "0.00,0.25,0.50,0.75,1.00"

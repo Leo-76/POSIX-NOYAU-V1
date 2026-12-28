@@ -24,7 +24,7 @@ enum {
     SYS_timer_create=222, SYS_timer_settime=223, SYS_timer_gettime=224, SYS_timer_getoverrun=225, SYS_timer_delete=226,
     SYS_clock_settime=227, SYS_clock_gettime=228, SYS_clock_getres=229,
     SYS_mmap=9, SYS_mprotect=10, SYS_munmap=11, SYS_msync=26, SYS_mlock=149, SYS_gettid=186, SYS_tkill=200, SYS_futex=202,
-    SYS_meminfo=500, SYS_arret=501, SYS_fil_cree=502, SYS_fil_fin=503, SYS_fil_tls=504, SYS_fil_sched=505, SYS_fil_temps=506, SYS_setreuid_effectif=507, SYS_procliste=508, SYS_trace=510, SYS_etat=511, SYS_prof=512, SYS_msgbuf=513, SYS_sysctl=514,
+    SYS_meminfo=500, SYS_arret=501, SYS_fil_cree=502, SYS_fil_fin=503, SYS_fil_tls=504, SYS_fil_sched=505, SYS_fil_temps=506, SYS_setreuid_effectif=507, SYS_procliste=508, SYS_trace=510, SYS_etat=511, SYS_prof=512, SYS_msgbuf=513, SYS_sysctl=514, SYS_host_info=515,
     SYS_fichiers=509, SYS_getrlimit=97, SYS_statvfs=137, SYS_getpriority=140, SYS_setpriority=141, SYS_setrlimit=160,
     SYS_lstat=6, SYS_symlink=88, SYS_readlink=89, SYS_lchown=94,
     SYS_fchdir=81, SYS_openat=257, SYS_mkdirat=258, SYS_mknodat=259, SYS_fchownat=260, SYS_fstatat=262, SYS_unlinkat=263,

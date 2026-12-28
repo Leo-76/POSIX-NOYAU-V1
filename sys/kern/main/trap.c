@@ -51,6 +51,7 @@ void trap(struct cadre *c)
         moi->tf = c;
         if (c->vec == 14) {             /* page absente d'un fichier projete : la charger, ou SIGBUS */
             u64 cr2; __asm__ volatile("mov %%cr2,%0" : "=r"(cr2));
+            vm_compteurs.defauts++;
             int r = faute_page(cr2, (c->err & 2) != 0);
             if (r == 1) return;
             if (r < 0) s = SIGBUS;

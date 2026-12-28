@@ -1,0 +1,6 @@
+Code noyau a la maniere de XNU, sous la licence MIT du depot, range comme XNU
+(osfmk pour la partie Mach, bsd pour la partie BSD). Ce code n'est pas
+compatible binaire avec XNU.
+
+Sources consultees, non recopiees (XNU) :
+    osfmk/kern/host.c       osfmk/kern/host.c

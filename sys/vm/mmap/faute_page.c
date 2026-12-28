@@ -7,6 +7,7 @@ int faute_page(u64 va, int ecriture)
     if (vm_phys(cur->pml4, va, 0)) return 0;
     if (r->off + (va - r->debut) >= r->ip->size) return -1;
     if (pose_partagee(r, va)) return 0;
+    vm_compteurs.lues++;
     vm_active(cur->pml4);
     return 1;
 }

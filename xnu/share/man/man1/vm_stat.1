@@ -4,6 +4,8 @@ SYNOPSIS
     vm_stat [intervalle]
 
 DESCRIPTION
-    Pages totales, libres et prises. Avec un intervalle en secondes, une ligne a
-    chaque intervalle jusqu'a interruption. Le noyau ne compte pas les defauts de
-    page ni les pages actives : ils ne sont pas donnes.
+    Pages totales, libres et prises, puis des compteurs depuis le demarrage :
+    defauts de page, pages lues d'un fichier, pages donnees et rendues, pages
+    copiees par fork. Avec un intervalle en secondes, une ligne a chaque
+    intervalle jusqu'a interruption. Le noyau ne copie pas a l'ecriture et ne
+    classe pas les pages en actives et inactives.
