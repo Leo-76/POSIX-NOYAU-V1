@@ -50,7 +50,6 @@ static int adresse_unix(const char *adr, char *chemin)
     chemin[i] = 0;
     return i;
 }
-static int locale(u32 a) { return a == 0 || (a & 0xff) == 127; }           /* en ordre reseau */
 static struct sock *port_pris(struct sock *moi_s, int type, u16 port, u32 a)
 {
     for (int i = 0; i < NSOCK; i++) {
@@ -90,7 +89,7 @@ static long sock_lie(struct sock *s, const char *adr, u64 n)
     }
     const struct sockaddr_in *x = (const void *)adr;
     u32 a = x->sin_addr.s_addr;
-    if (!locale(a)) return -EADDRNOTAVAIL;
+    if (!a_moi(a)) return -EADDRNOTAVAIL;
     if (!x->sin_port) return port_libre(s, a);
     if (echange(x->sin_port) < 1024 && cur->euid) return -EACCES;
     if (port_pris(s, s->type, x->sin_port, a)) return -EADDRINUSE;
@@ -114,7 +113,7 @@ static long destinataire(struct sock *s, const char *adr, struct sock **d)
         return -ECONNREFUSED;
     }
     const struct sockaddr_in *x = (const void *)adr;
-    if (!locale(x->sin_addr.s_addr)) return -ENETUNREACH;
+    if (!a_moi(x->sin_addr.s_addr)) return -ENETUNREACH;
     *d = port_pris(NULL, s->type, x->sin_port, x->sin_addr.s_addr ? x->sin_addr.s_addr : 0x0100007f);
     return *d ? 0 : -ECONNREFUSED;
 }
@@ -133,6 +132,12 @@ static long connecte(struct file *f, struct sock *s, const char *adr, u64 n)
 {
     struct sock *d;
     long r;
+    if (s->domaine == AF_INET && conf.adresse && !a_moi(((const struct sockaddr_in *)adr)->sin_addr.s_addr)) {
+        if (s->type != SOCK_DGRAM) return s->connecte ? -EISCONN : s->ecoute ? -EOPNOTSUPP : tcp_connecte(f, s, adr, n);
+        if (!s->lie && (r = port_libre(s, 0))) return r;
+        memcpy(s->adr_pair, adr, ADRMAX); s->pair_n = n; s->pair = NULL; s->connecte = 1;
+        return 0;
+    }
     if (s->type == SOCK_DGRAM) {
         if ((r = destinataire(s, adr, &d)) && !(s->domaine == AF_INET && r == -ECONNREFUSED)) return r;
         if (s->domaine == AF_INET && !s->lie && (r = port_libre(s, 0x0100007f))) return r;

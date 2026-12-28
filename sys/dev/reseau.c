@@ -42,23 +42,46 @@ static int sonde(void)
     return 0;
 }
 
+/* Les trames relevees vont a la pile IP du noyau et, en copie, dans une file pour /dev/reseau. */
+#define NFILE 16
+static u8 file_trames[NFILE][TRAME_MAX];
+static u16 file_longueurs[NFILE];
+static u32 file_tete, file_nb;
+
+void reseau_releve(void)
+{
+    if (!reg) return;
+    for (int k = 0; k < NRX; k++) {
+        volatile struct desc_rx *d = &rx[prochain_rx];
+        if (!(d->etat & 1)) return;
+        barriere();
+        u32 l = d->longueur;
+        if (l > TRAME_MAX) l = TRAME_MAX;
+        if (file_nb < NFILE) {                            /* file pleine : la copie est perdue */
+            u32 i = (file_tete + file_nb++) % NFILE;
+            memcpy(file_trames[i], tampons_rx[prochain_rx], l);
+            file_longueurs[i] = l;
+        }
+        net_recoit(tampons_rx[prochain_rx], l);
+        d->etat = 0;
+        w(0x2818, prochain_rx);
+        prochain_rx = (prochain_rx + 1) % NRX;
+    }
+}
 static long lit(struct file *f, u8 *u, u64 n)
 {
-    volatile struct desc_rx *d = &rx[prochain_rx];
-    if (!(d->etat & 1)) return 0;
-    barriere();
-    u64 l = d->longueur;
-    if (l > TAMPON) l = TAMPON;
+    reseau_releve();
+    if (!file_nb) return 0;
+    u64 l = file_longueurs[file_tete];
     if (l > n) l = n;                                     /* le reste de la trame est perdu */
-    memcpy(u, tampons_rx[prochain_rx], l);
-    d->etat = 0;
-    w(0x2818, prochain_rx);
-    prochain_rx = (prochain_rx + 1) % NRX;
+    memcpy(u, file_trames[file_tete], l);
+    file_tete = (file_tete + 1) % NFILE;
+    file_nb--;
     return (long)l;
 }
-static long ecrit(struct file *f, const u8 *u, u64 n)
+int reseau_envoie(const u8 *u, u32 n)
 {
-    if (n < 14 || n > TRAME_MAX) return -EINVAL;
+    if (!reg || n < 14 || n > TRAME_MAX) return -EINVAL;
     volatile struct desc_tx *d = &tx[prochain_tx];
     if (!(d->etat & 1)) return -EAGAIN;
     memcpy(tampons_tx[prochain_tx], u, n);
@@ -67,10 +90,13 @@ static long ecrit(struct file *f, const u8 *u, u64 n)
     prochain_tx = (prochain_tx + 1) % NTX;
     w(0x3818, prochain_tx);
     for (int i = 0; i < 100000 && !(d->etat & 1); i++) inb(0x80);
-    return d->etat & 1 ? (long)n : -EIO;
+    return d->etat & 1 ? (int)n : -EIO;
 }
+void reseau_mac(u8 *m) { memcpy(m, mac, sizeof mac); }
+static long ecrit(struct file *f, const u8 *u, u64 n) { return reseau_envoie(u, n > TRAME_MAX ? TRAME_MAX + 1 : n); }
 static long ioctl(int req, u64 arg)
 {
+    if (req == RESEAU_LIT_IP || req == RESEAU_POSE_IP) return reg ? net_ioctl(req, arg) : -ENODEV;
     return req == RESEAU_MAC ? copyout(arg, mac, sizeof mac) : -EINVAL;
 }
 const struct pilote pilote_reseau = { "/dev/reseau", 0600, sonde, lit, ecrit, ioctl, 0 };

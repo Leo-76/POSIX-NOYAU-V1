@@ -1,6 +1,8 @@
-/* Prises : AF_UNIX et boucle locale AF_INET (127.0.0.0/8). Il n'y a pas de pile de protocoles :
- * les octets passent d'une file de reception a l'autre dans le noyau. */
+/* Prises : AF_UNIX et boucle locale AF_INET (127.0.0.0/8).
+ * les octets passent d'une file de reception a l'autre dans le noyau.
+ * Les adresses exterieures passent par la pile de sys/netinet, une fois l'interface configuree. */
 #include "k.h"
+#include "../netinet/netinet.h"
 #include "sock/sock_ferme.c"
 #include "sock/connecte.c"
 #include "sock/emet.c"
@@ -12,3 +14,6 @@
 #include "sock/option_lit.c"
 #include "sock/sur_prise.c"
 #include "sock/sock_appel.c"
+#include "../netinet/ip.c"
+#include "../netinet/udp.c"
+#include "../netinet/tcp.c"

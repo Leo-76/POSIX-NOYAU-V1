@@ -1,3 +1,3 @@
 TOP = ..
-SUBDIR = newgrp c17 ar nm strip m4 patch make awk lex yacc cflow ctags cxref vi ipcs ipcrm sha256sum sha512sum passwd su login trace pdp11 man tzsel ldate kbdmap base64 json ping bip souris
+SUBDIR = newgrp c17 ar nm strip m4 patch make awk lex yacc cflow ctags cxref vi ipcs ipcrm sha256sum sha512sum passwd su login trace pdp11 man tzsel ldate kbdmap base64 json ping bip souris v7 ifconfig nc
 include $(TOP)/share/mk/bsd.subdir.mk

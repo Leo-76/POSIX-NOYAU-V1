@@ -70,6 +70,7 @@ static long recoit(struct file *f, struct sock *s, struct msghdr *m, int drapeau
                 if (porte && n) { struct droits d = s->droits[0]; retire_droits(s); droits_rend(m, &d, drapeaux, &sortie, &lg); }
                 s->lu += n;
                 reveiller(s);
+                if (s->tcp) tcp_fenetre(s);
             }
             if (pris >= (u64)total || porte || peek || !(drapeaux & MSG_WAITALL)) { r = pris; break; }
             continue;

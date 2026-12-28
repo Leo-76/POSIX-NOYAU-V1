@@ -47,6 +47,16 @@ static void installe(void)
         chemin[n] = 0;
         if (fs_link("/bin/boite", chemin)) panique("liens de /bin");
     }
+    static const struct { const char *prog, *noms; } v7[] = {
+        { "/bin/outils7", "banner rev col cb look lorder ptx deroff roff nroff factor primes sum size units dc wall write who mail quot calendar cc egrep fgrep tar crypt diff3 graph plot spline typo bas " },
+        { "/bin/jeux", "arithmetic moo hangman anagram bj quiz fortune maze bcd ppt fish grotte ttt cubic reversi checkers backgammon chess " } };
+    for (int i = 0; i < 2; i++)
+        for (const char *p = v7[i].noms; *p; p++) {
+            char chemin[PATH_MAX] = "/bin/"; int n = 5;
+            while (*p != ' ') chemin[n++] = *p++;
+            chemin[n] = 0;
+            if (fs_link(v7[i].prog, chemin)) panique("liens des commandes V7 et des jeux");
+        }
     if (!namei("/bin/vi", &ip) && (fs_link("/bin/vi", "/bin/ex") || fs_link("/bin/vi", "/bin/view"))) panique("liens de vi");
     /* newgrp, at, batch et crontab changent d'identite : programmes a part, set-uid root */
     if (!namei("/bin/newgrp", &ip)) ip->mode |= S_ISUID;
