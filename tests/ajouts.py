@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Essais des ajouts (manuel, donnees de share/, outils, bibliotheques, pilotes), dans le noyau sous QEMU.
 Usage : python3 tests/ajouts.py [--iso build/posix-noyau.iso]"""
-import os, re, subprocess, sys, time
+import os, re, socket, subprocess, sys, tempfile, threading, time
 
 racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(racine, "tools"))
@@ -39,6 +39,9 @@ def outil(nom, *args, **kw):
 
 
 exec(open(os.path.join(racine, "tests/ajouts/hote.py")).read())
+# COM2, pour cu : une prise locale que l'essai tient
+_serie2 = os.path.join(tempfile.mkdtemp(prefix="serie2."), "com2")
+options_qemu += ["-serial", "unix:%s,server=on,wait=off" % _serie2]
 machine = Machine(iso, options_qemu)
 if not machine.demarre():
     print("ECHEC demarrage")

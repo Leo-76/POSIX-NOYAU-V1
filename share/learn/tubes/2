@@ -1,0 +1,5 @@
+Trier.
+sort trie des lignes, uniq retire les doublons qui se suivent.
+Mets dans unique les fruits de liste, tries et sans doublon.
+#prepare printf "kiwi\nfigue\nkiwi\n" >liste; rm -f unique
+#verif test "$(cat unique 2>/dev/null)" = "$(printf "figue\nkiwi")"

@@ -1,0 +1,4 @@
+Creer un fichier.
+La commande echo affiche du texte ; > envoie la sortie dans un fichier.
+Mets le mot bonjour dans un fichier nomme salut, puis tape pret.
+#verif test "$(cat salut 2>/dev/null)" = bonjour

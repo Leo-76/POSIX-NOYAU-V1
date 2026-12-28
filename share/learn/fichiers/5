@@ -1,0 +1,5 @@
+Supprimer.
+rm efface un fichier, sans corbeille : regarde bien avant avec ls.
+Efface vieux et garde precieux.
+#prepare echo a >vieux; echo b >precieux
+#verif test ! -e vieux && test -f precieux

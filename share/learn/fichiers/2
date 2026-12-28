@@ -1,0 +1,5 @@
+Copier un fichier.
+cp copie le premier fichier vers le second.
+Copie le fichier notes sous le nom copie.
+#prepare echo "trois pommes" >notes; rm -f copie
+#verif cmp -s notes copie
