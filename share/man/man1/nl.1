@@ -1,7 +1,11 @@
 nl - numeroter les lignes
 
 SYNOPSIS
-    nl [fichier]
+    nl [-p] [-b|-f|-h type] [-d cc] [-i pas] [-l n] [-n ln|rn|rz] [-s sep] [-v debut] [-w largeur] [fichier]
 
 DESCRIPTION
-    Les lignes vides ne sont pas numerotees. Sans options.
+    Types : a toutes les lignes, t les lignes non vides (defaut du corps), n
+    aucune, pexpr celles que l'expression decrit. -h en-tete, -b corps, -f pied,
+    ouverts par les lignes \\:\\:\\: , \\:\\: et \\: (-d change ces deux caracteres).
+    -p ne reprend pas la numerotation a chaque page, -l compte n lignes vides
+    pour une.

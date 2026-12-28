@@ -624,6 +624,28 @@ v hexdump-C "$(printf abc | hexdump -C | head -n 1 | tr -s ' ')" "00000000 61 62
 v hexdump-ns "$(printf abcdef | hexdump -s 2 -n 2 | head -n 1)" "0000002 6463"
 v hexdump-etoile "$(dd if=/dev/zero bs=64 count=1 2>/dev/null | hexdump | wc -l | tr -d ' ')" 3
 cd /; rm -rf /tmp/ndz
+# nl, join, xargs
+mkdir /tmp/njx && cd /tmp/njx
+printf 'a\n\nb\n' > f
+v nl "$(nl f | tr -s ' \t' ' ' | tr '\n' /)" " 1 a/ / 2 b/"
+v nl-ba "$(nl -b a -w 2 -s : f | tr '\n' /)" " 1:a/ 2:/ 3:b/"
+v nl-v "$(nl -v 5 -i 5 -n rz -w 3 -s . f | head -n 1)" 005.a
+v nl-p "$(nl -b pb -w 1 -s : f | tr -d ' ' | tr '\n' /)" "a//1:b/"
+printf '1 a\n2 b\n3 c\n' > x; printf '1 X\n3 Z\n4 W\n' > y
+v join "$(join x y | tr '\n' /)" "1 a X/3 c Z/"
+v join-v "$(join -v 1 x y)" "2 b"
+v join-o "$(join -a 2 -e - -o 0,1.2,2.2 x y | tr '\n' /)" "1 a X/3 c Z/4 - W/"
+v xargs "$(echo 'a b c' | xargs)" "a b c"
+v xargs-n "$(echo 'a b c' | xargs -n 2 | tr '\n' /)" "a b/c/"
+v xargs-I "$(printf 'u v\nw\n' | xargs -I @ echo '<@>' | tr '\n' /)" "<u v>/<w>/"
+v xargs-L "$(printf 'a b\nc\nd\n' | xargs -L 2 | tr '\n' /)" "a b c/d/"
+v xargs-E "$(echo 'a b stop c' | xargs -E stop)" "a b"
+v xargs-r "$(printf '' | xargs -r echo rien | wc -l | tr -d ' ')" 0
+v xargs-q "$(echo "'a b' c\ d" | xargs -n 1 | tr '\n' /)" "a b/c d/"
+echo x | xargs false; v xargs-123 $? 123
+echo x | xargs absent 2>/dev/null; v xargs-127 $? 127
+v xargs-t "$(echo z | xargs -t echo 2>&1 >/dev/null)" "echo z"
+cd /; rm -rf /tmp/njx
 # iconv et gencat
 mkdir /tmp/ic && cd /tmp/ic
 printf 'caf\303\251' > u

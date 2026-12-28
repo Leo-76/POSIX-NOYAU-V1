@@ -1,4 +1,9 @@
-join - joindre deux fichiers tries
+join - joindre deux fichiers tries sur un champ
 
 SYNOPSIS
-    join [-1 n] [-2 n] [-t c] [-a n] fichier1 fichier2
+    join [-a n|-v n] [-e chaine] [-o liste] [-t c] [-1 champ] [-2 champ] f1 f2
+
+DESCRIPTION
+    -a ajoute les lignes sans pareille du fichier n, -v n'ecrit qu'elles. -o
+    choisit les champs (0, 1.n, 2.n), -e remplace les champs vides, -t change le
+    separateur.

@@ -1,4 +1,10 @@
-xargs - construire des commandes depuis l'entree
+xargs - construire et lancer des commandes depuis l'entree
 
 SYNOPSIS
-    xargs [-n nombre] [commande [argument...]]
+    xargs [-0rtpx] [-E fin] [-I motif] [-L lignes] [-n nombre] [-s taille] [commande [argument...]]
+
+DESCRIPTION
+    -n et -L limitent les arguments ou les lignes par commande, -I lance une
+    commande par ligne en remplacant le motif, -E arrete a ce mot, -0 lit des
+    mots finis par un octet nul, -r ne lance rien sans argument, -t montre les
+    commandes, -p demande, -x refuse de couper. Code 123 si une commande echoue.
