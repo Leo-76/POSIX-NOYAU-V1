@@ -7,6 +7,9 @@ void trap(struct cadre *c)
         outb(0x20, 0x20);
         if (c->vec == 32) {
             tics++;
+            if (user) tics_utilisateur++;
+            else if (moi && moi->etat == F_PRET) tics_noyau++;
+            else tics_repos++;
             if (cur) { if (user) cur->utime++; else cur->stime++; moi->temps++; }
             for (int i = 0; i < NPROC; i++) {
                 struct proc *p = &procs[i];

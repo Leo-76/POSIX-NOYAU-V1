@@ -65,6 +65,7 @@ struct proc {
     long decal_cpu;                             /* pose par clock_settime */
     char nom[32];               /* dernier programme execute, pour ps */
     int nice;                   /* -20 (favorise) a 19 */
+    u64 debut;                  /* tic de sa creation, pour la comptabilite */
     u64 lim_fichier, lim_fichier_max;   /* RLIMIT_FSIZE, en octets */
     struct inode *trace;        /* fichier qui recoit la trace des appels, ou NULL */
 };
@@ -183,6 +184,10 @@ int fs_disque_monte(void); long fs_monte(void); long fs_demonte(void); void disq
 /* file.c */
 long sys_open(const char *, int, u32); long sys_close(int); long sys_read(int, u64, u64); long sys_write(int, u64, u64);
 long sys_lseek(int, long, int); long sys_dup(int); long sys_dup2(int, int); long sys_pipe(u64);
+struct etat_machine;
+long compta_pose(u64 chemin); void compta_note(int statut); void compta_etat(struct etat_machine *);
+extern u64 tics_utilisateur, tics_noyau, tics_repos, secteurs_lus, secteurs_ecrits;
+u32 nb_prises(unsigned long *max);
 long sys_fcntl(int, int, long); void file_ferme(struct file *); u32 nb_fichiers(void);
 
 /* sock.c */

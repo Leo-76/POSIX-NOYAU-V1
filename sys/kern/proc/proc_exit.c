@@ -11,6 +11,7 @@ void proc_exit(int statut)
 {
     if (cur->pid == 1) { kprintf("[noyau] init s'est termine (statut %d)\n", statut); panique("init mort"); }
     autres_fils_tues();
+    compta_note(statut);
     robuste_libere(moi);
     ipc_fin(cur->pid);
     if (moi->tenu) { struct file *t = moi->tenu; moi->tenu = NULL; file_ferme(t); }
