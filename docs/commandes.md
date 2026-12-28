@@ -14,6 +14,11 @@
 - Fortran : `f77` (un sous-ensemble de Fortran 77, par `as` et `ld`) et `ratfor`
 - disques : `mkfs`, `mount`, `umount`, `mknod`, `icheck`, `dcheck`, `ncheck`, `clri`, `dump`, `restor`
 - jeux : `jeux` en donne la liste (`chess`, `checkers`, `backgammon`, `reversi`, `grotte`...)
+- messagerie et sources : `mailx`, et SCCS (`admin`, `get`, `delta`, `unget`, `sact`, `prs`, `rmdel`, `val`, `sccs`)
+- à la manière de GNU (`gnu/`) : `tac`, `shuf`, `stat`, `nproc`, `md5sum`, `sha1sum`, `truncate`
+- à la manière de Darwin (`xnu/`) : `sw_vers`, `sysctl`, `vm_stat`
+- à la manière de BSD (`bsd/`) : `jot`, `lam`, `rs`, `printenv`, `whoami`, `mktemp`, `hostname`, `groups`, `uptime`,
+  `column`, `hexdump`, `dmesg`
 
 ## Tâches différées
 

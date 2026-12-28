@@ -1,10 +1,11 @@
-sysctl - lire des valeurs du noyau
+sysctl - lire et changer des valeurs du noyau
 
 SYNOPSIS
-    sysctl [-n] -a | nom...
+    sysctl [-n] -a | nom[=valeur]...
 
 DESCRIPTION
-    Noms : kern.ostype, kern.osrelease, kern.version, kern.hostname,
-    kern.num_files, hw.machine, hw.ncpu, hw.pagesize, hw.memsize, vm.page_count,
-    vm.page_free_count, vfs.num_vnodes. -n n'ecrit que la valeur.
-    Le noyau ne permet de modifier aucune de ces valeurs.
+    Les valeurs sont tenues par le noyau : kern.ostype, kern.osrelease,
+    kern.version, kern.hostname, kern.boottime, kern.maxproc, kern.openfiles,
+    hw.machine, hw.ncpu, hw.pagesize, hw.physmem, hw.memsize, vm.page_count,
+    vm.page_free_count, vfs.numvnodes. -n n'ecrit que la valeur. Seul root
+    peut changer une valeur, et seul kern.hostname est modifiable.

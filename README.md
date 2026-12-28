@@ -26,7 +26,7 @@ résultats des essais dans [docs/essais.md](docs/essais.md).
 
 Projet d'apprentissage, incomplet.
 
-Limites fixes : 64 processus, 128 fils d'exécution, 128 projections par processus, 32 descripteurs par processus, 512 inodes en mémoire et 256 sur disque, 2 Mo par fichier,
+Limites fixes : 64 processus, 128 fils d'exécution, 128 projections par processus, 32 descripteurs par processus, 1 024 inodes en mémoire et 256 sur disque, 64 Mo par fichier en mémoire (2 Mo sur /disque),
 noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
 
 ## Organisation

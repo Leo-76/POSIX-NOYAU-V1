@@ -534,6 +534,7 @@ v sw_vers "$(sw_vers -productName) $(sw_vers | wc -l | tr -d ' ')" "POSIX-NOYAU 
 v sysctl "$(sysctl -n kern.ostype hw.pagesize | tr '\n' ' ')" "POSIX-NOYAU 4096 "
 v sysctl-a "$(sysctl -a | grep -c '^vm\.page')" 2
 sysctl kern.ostype=x 2>/dev/null; v sysctl-ecrit $? 1
+sysctl kern.absent 2>/dev/null; v sysctl-absent $? 1
 v vm_stat "$(vm_stat | grep -c '^Pages ')" 3
 v jot "$(jot 4 | tr '\n' ' ')" "1 2 3 4 "
 v jot-bornes "$(jot -s , 5 0 1)" "0,0,0,0,1"
@@ -613,7 +614,10 @@ r=$(mktemp -d rXXXXXXXX); v mktemp-d "$([ -d $r ] && echo ${#r})" 9
 mktemp court 2>/dev/null; v mktemp-modele $? 1
 rm -f $t
 v hostname "$(hostname)" noyau
-hostname x 2>/dev/null; v hostname-fixe $? 1
+hostname essai.local; v hostname-pose "$(hostname) $(hostname -s) $(uname -n)" "essai.local essai essai.local"
+v sysctl-hostname "$(sysctl -n kern.hostname)" essai.local
+sysctl kern.hostname=noyau >/dev/null; v sysctl-pose "$(hostname)" noyau
+su -c 'hostname pirate' invite 2>/dev/null; v hostname-refus "$? $(hostname)" "1 noyau"
 v groups "$(groups root | cut -d' ' -f1)" root
 v uptime "$(uptime | grep -c 'en marche depuis')" 1
 v column "$(printf 'a\nb\nc\nd\n' | column -c 4 | tr '\n' /)" "a  c/b  d/"

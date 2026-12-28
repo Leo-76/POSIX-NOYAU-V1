@@ -259,7 +259,8 @@ static long appel(struct cadre *c)
     case SYS_wait4: return sys_wait4((int)a, b, (int)d);
     case SYS_kill: return sys_kill((int)a, (int)b);
     case SYS_uname: {
-        struct utsname u = { "POSIX-NOYAU", "noyau", "0.1", "pedagogique", "x86_64" };
+        struct utsname u = { "POSIX-NOYAU", "", "0.1", "pedagogique", "x86_64" };
+        strlcpy(u.nodename, nom_machine, sizeof u.nodename);
         return copyout(a, &u, sizeof u);
     }
     case SYS_ftruncate:
@@ -520,6 +521,7 @@ static long appel(struct cadre *c)
         if (d == 1) { if (cur->euid) return -EPERM; msgbuf_efface(); return 0; }
         if (d) return -EINVAL;
         return msgbuf_copie(a, b);
+    case SYS_sysctl: return sys_sysctl(a, (long)b, d);
     case SYS_meminfo: {
         struct meminfo m = { pages_libres(), pages_totales(), 0, fs_nb_inodes(), nb_fichiers() };
         for (int i = 0; i < NPROC; i++) m.procs += procs[i].etat != LIBRE;

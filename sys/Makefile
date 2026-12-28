@@ -15,7 +15,7 @@ ARCHIVES = $(addprefix $(B)/,libl.a liby.a libcodec.a libjson.a libini.a librese
 PAGES = $(wildcard $(TOP)/share/man/man1/*.1 $(TOP)/gnu/share/man/man1/*.1 $(TOP)/xnu/share/man/man1/*.1 $(TOP)/bsd/share/man/man1/*.1)
 ETC = $(addprefix $(TOP)/etc/,passwd group hosts networks protocols services motd aide shadow)
 # l'ordre des objets est celui de l'edition des liens
-KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o ecran.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o ipc.o trace.o entropie.o sha256.o fil.o sock.o ata.o disque.o etc.o binaires.o pilotes.o pci.o clavier.o sata.o reseau.o son.o usb.o disque_brut.o compta.o debogue.o serie.o subr_msgbuf.o)
+KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o ecran.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o ipc.o trace.o entropie.o sha256.o fil.o sock.o ata.o disque.o etc.o binaires.o pilotes.o pci.o clavier.o sata.o reseau.o son.o usb.o disque_brut.o compta.o debogue.o serie.o subr_msgbuf.o kern_sysctl.o)
 
 vpath %.c kern vm fs net dev bsd/kern
 vpath %.S amd64
