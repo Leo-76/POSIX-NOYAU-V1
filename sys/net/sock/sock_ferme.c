@@ -22,6 +22,7 @@ struct sock {
     u32 options;                         /* drapeaux de SO_*, un bit par numero */
     int nodelay;
     struct linger linger;
+    void *tcp;                           /* connexion vers l'exterieur (netinet) */
 };
 struct entete { u16 n; u8 ndroits, nadr; };
 static struct sock socks[NSOCK];
@@ -58,6 +59,7 @@ static void retire_droits(struct sock *s) { memmove(s->droits, s->droits + 1, --
 
 void sock_ferme(struct sock *s)
 {
+    tcp_ferme(s);
     while (s->natt) sock_ferme(s->att[--s->natt]);
     for (int i = 0; i < NSOCK; i++) {
         struct sock *p = &socks[i];

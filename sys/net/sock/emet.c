@@ -62,6 +62,11 @@ static long emet(struct file *f, struct sock *s, struct msghdr *m, const char *a
         if (s->ferme_e) return casse(drapeaux);
         if (!s->connecte) return -ENOTCONN;
     } else if (!adr && !s->connecte) return -EDESTADDRREQ;
+    if (s->tcp) return tcp_emet(f, s, m, total, drapeaux);
+    if (s->type == SOCK_DGRAM && s->domaine == AF_INET && conf.adresse) {
+        const struct sockaddr_in *x = (const void *)(adr ? adr : s->adr_pair);
+        if ((adr || s->connecte) && !a_moi(x->sin_addr.s_addr)) return udp_envoie(s, x->sin_addr.s_addr, x->sin_port, m, total);
+    }
     if (messages(s) && total > (long)(SBUF - sizeof(struct entete) - ADRMAX)) return -EMSGSIZE;
     struct droits d;
     if ((r = droits_lit(s, m, &d))) return r;

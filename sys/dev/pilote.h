@@ -20,6 +20,14 @@ extern const struct pilote pilote_pci, pilote_clavier, pilote_sata, pilote_resea
 void usb_minuteur(void);                    /* a chaque tic d'horloge */
 void clavier_code(u8);                      /* un code de clavier PS/2 (dev/tty) */
 
+/* la carte reseau (dev/reseau.c) et la pile IP (netinet) */
+void reseau_releve(void);
+int reseau_envoie(const u8 *, u32);
+void reseau_mac(u8 *);
+void net_recoit(const u8 *, u32);
+long net_ioctl(int, u64);
+void net_minuteur(void);                    /* a chaque tic d'horloge */
+
 /* appels du reste du noyau */
 void pilotes_init(void);
 long pilote_lit(struct file *, u64, u64);
