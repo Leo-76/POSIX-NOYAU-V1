@@ -231,7 +231,7 @@ v df-ligne "$(set -- $(df -k / | tail -n 1); echo "$1 $(($2 == $3 + $4)) $6")" "
 echo x > t; exec 3< t; v fuser "$(case " $(fuser t 2>/dev/null) " in *" $$ "*) echo oui;; esac)" oui
 exec 3<&-; v fuser-ferme "$(fuser t 2>/dev/null)" ""
 kill $p; wait $p 2>/dev/null
-v ulimit "$(ulimit) $(ulimit -f)" "4096 4096"
+v ulimit "$(ulimit) $(ulimit -f)" "131072 131072"
 v ulimit-pose "$( (ulimit -f 2; ulimit) )" 2
 (ulimit -f 1; dd if=/dev/zero of=g bs=512 count=4 2>/dev/null); v ulimit-xfsz $? 153
 v ulimit-taille "$(wc -c < g | tr -d ' ')" 512

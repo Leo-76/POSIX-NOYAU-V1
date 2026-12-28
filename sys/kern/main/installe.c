@@ -55,8 +55,8 @@ static void installe(void)
         { "/bin/texte", "spell tbl eqn troff refer " },
         { "/bin/liaison", "cu uucp uucpd learn " },
         { "/bin/f77", "ratfor " } };
-    for (int i = 0; i < 7; i++)
-        for (const char *p = v7[i].noms; *p; p++) {
+    for (int i = 0; i < 7; i++)        /* le noyau d'essai de tests/pts n'a pas ces programmes */
+        for (const char *p = namei(v7[i].prog, &ip) ? "" : (iput(ip), v7[i].noms); *p; p++) {
             char chemin[PATH_MAX] = "/bin/"; int n = 5;
             while (*p != ' ') chemin[n++] = *p++;
             chemin[n] = 0;
