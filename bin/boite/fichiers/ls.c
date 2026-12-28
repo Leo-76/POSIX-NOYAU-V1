@@ -48,7 +48,7 @@ static int contenu(const char *p, char ***v, int caches)
 static void libere_noms(char **v, int n) { while (n > 0) free(v[--n]); free(v); }
 
 /* ---------- ls ---------- */
-static struct { int caches, lng, num, groupe, proprio, rec, dossier, marque, barre, inverse, taille, temps, inode, brut, change, acces, suivre; } L;   /* suivre : 1 = -H, 2 = -L */
+static struct { int caches, lng, num, groupe, proprio, rec, dossier, marque, barre, inverse, taille, temps, inode, brut, change, acces, suivre, format, kilo, question, blocs; } L;   /* suivre : 1 = -H, 2 = -L */
 struct entree { char *nom; struct stat s; char *chemin; };
 static time_t date_de(const struct stat *s) { return L.change ? s->st_ctime : L.acces ? s->st_atime : s->st_mtime; }
 static int ordre(const void *a, const void *b)
@@ -59,10 +59,21 @@ static int ordre(const void *a, const void *b)
     if (!r) r = strcmp(x->nom, y->nom);
     return L.inverse ? -r : r;
 }
+static long taille_blocs(const struct stat *s) { long b = (s->st_size + 511) / 512; return L.kilo ? (b + 1) / 2 : b; }
+static char marque_de(const struct stat *s)
+{
+    if (S_ISDIR(s->st_mode)) return L.marque || L.barre ? '/' : 0;
+    if (!L.marque) return 0;
+    if (S_ISLNK(s->st_mode)) return L.lng ? 0 : '@';
+    if (S_ISFIFO(s->st_mode)) return '|';
+    return S_ISREG(s->st_mode) && (s->st_mode & 0111) ? '*' : 0;
+}
+static void ecrit_nom(const char *n) { for (; *n; n++) putchar(L.question && !isprint((unsigned char)*n) ? '?' : *n); }
 static void une_ligne(const struct entree *e)
 {
     const struct stat *s = &e->s;
     if (L.inode) printf("%lu ", (unsigned long)s->st_ino);
+    if (L.blocs) printf("%ld ", taille_blocs(s));
     if (L.lng) {
         char dr[11], quand[32]; droits(s->st_mode, dr);
         if (s->st_mode & S_ISGID) dr[6] = 's';
@@ -79,16 +90,56 @@ static void une_ligne(const struct entree *e)
         strftime(quand, sizeof quand, t > ici - 182 * 86400 && t <= ici + 60 ? "%b %e %H:%M" : "%b %e  %Y", localtime(&t));
         printf("%7ld %s ", (long)s->st_size, quand);
     }
-    fputs(e->nom, stdout);
-    if (S_ISDIR(s->st_mode) && (L.marque || L.barre)) putchar('/');
-    else if (L.marque && !L.lng && S_ISLNK(s->st_mode)) putchar('@');
-    else if (L.marque && S_ISFIFO(s->st_mode)) putchar('|');
-    else if (L.marque && S_ISREG(s->st_mode) && (s->st_mode & 0111)) putchar('*');
+    ecrit_nom(e->nom);
+    if (marque_de(s)) putchar(marque_de(s));
     if (L.lng && S_ISLNK(s->st_mode)) {
         char but[PATH_MAX]; ssize_t n = readlink(e->chemin, but, sizeof but - 1);
         if (n >= 0) { but[n] = 0; printf(" -> %s", but); }
     }
     putchar('\n');
+}
+/* -C (en colonnes), -x (en lignes), -m (separes par des virgules) */
+static int largeur_de(const struct entree *e)
+{
+    char t[64]; int n = strlen(e->nom) + (marque_de(&e->s) != 0);
+    if (L.inode) n += snprintf(t, sizeof t, "%lu ", (unsigned long)e->s.st_ino);
+    if (L.blocs) n += snprintf(t, sizeof t, "%ld ", taille_blocs(&e->s));
+    return n;
+}
+static void court(const struct entree *e)
+{
+    if (L.inode) printf("%lu ", (unsigned long)e->s.st_ino);
+    if (L.blocs) printf("%ld ", taille_blocs(&e->s));
+    ecrit_nom(e->nom);
+    if (marque_de(&e->s)) putchar(marque_de(&e->s));
+}
+static void liste(const struct entree *t, int m)
+{
+    if (!L.format || L.lng) { for (int i = 0; i < m; i++) une_ligne(&t[i]); return; }
+    const char *c = getenv("COLUMNS");
+    int large = c && atoi(c) > 0 ? atoi(c) : 80, max = 0, col = 0;
+    for (int i = 0; i < m; i++) if (largeur_de(&t[i]) > max) max = largeur_de(&t[i]);
+    if (L.format == 'm') {
+        for (int i = 0; i < m; i++) {
+            int l = largeur_de(&t[i]);
+            if (col && col + 2 + l >= large) { fputs(",\n", stdout); col = 0; }
+            else if (col) { fputs(", ", stdout); col += 2; }
+            court(&t[i]); col += l;
+        }
+        if (m) putchar('\n');
+        return;
+    }
+    int par_ligne = large / (max + 2) > 0 ? large / (max + 2) : 1, lignes = (m + par_ligne - 1) / par_ligne;
+    for (int y = 0; y < lignes; y++) {
+        for (int x = 0; x < par_ligne; x++) {
+            int i = L.format == 'x' ? y * par_ligne + x : x * lignes + y;
+            if (i >= m) break;
+            int suivant = L.format == 'x' ? i + 1 : i + lignes;
+            court(&t[i]);
+            if (x + 1 < par_ligne && suivant < m) for (int k = largeur_de(&t[i]); k < max + 2; k++) putchar(' ');
+        }
+        putchar('\n');
+    }
 }
 static void ls_dossier(const char *p, int titre, int profondeur)
 {
@@ -106,8 +157,8 @@ static void ls_dossier(const char *p, int titre, int profondeur)
     if (!L.brut) qsort(t, m, sizeof *t, ordre);
     if (titre) printf("%s%s:\n", deja ? "\n" : "", p);
     deja = 1;
-    if (L.lng) printf("total %ld\n", blocs);
-    for (int i = 0; i < m; i++) une_ligne(&t[i]);
+    if (L.lng || L.blocs) printf("total %ld\n", L.kilo ? (blocs + 1) / 2 : blocs);
+    liste(t, m);
     if (L.rec && profondeur < 32)
         for (int i = 0; i < m; i++) {
             if (!S_ISDIR(t[i].s.st_mode) || !strcmp(t[i].nom, ".") || !strcmp(t[i].nom, "..")) continue;
@@ -140,7 +191,13 @@ static int fait_ls(int ac, char **av)
         case 'f': L.brut = 1; L.caches = 2; break;
         case 'c': L.change = 1; L.acces = 0; break;
         case 'u': L.acces = 1; L.change = 0; break;
-        case '1': break;
+        case '1': L.format = 0; break;
+        case 'C': L.format = 'C'; L.lng = 0; break;
+        case 'm': L.format = 'm'; L.lng = 0; break;
+        case 'x': L.format = 'x'; L.lng = 0; break;
+        case 'k': L.kilo = 1; break;
+        case 'q': L.question = 1; break;
+        case 's': L.blocs = 1; break;
         case 'H': L.suivre = 1; break;
         case 'L': L.suivre = 2; break;
         default: dprintf(2, "ls: -%c non pris en charge\n", *o); return 2;
@@ -158,7 +215,7 @@ static int fait_ls(int ac, char **av)
         if (S_ISDIR(e.s.st_mode) && !L.dossier) dos[d++] = e; else fic[f++] = e;
     }
     qsort(fic, f, sizeof *fic, ordre); qsort(dos, d, sizeof *dos, ordre);
-    for (int k = 0; k < f; k++) une_ligne(&fic[k]);
+    liste(fic, f);
     for (int k = 0; k < d; k++) { if (f && !k) putchar('\n'); ls_dossier(dos[k].nom, n > 1 || L.rec, 0); }
     return erreur;
 }
