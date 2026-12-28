@@ -50,8 +50,8 @@ static void installe(void)
     static const struct { const char *prog, *noms; } v7[] = {
         { "/bin/outils7", "banner rev col cb look lorder ptx deroff roff nroff factor primes sum size units dc wall write who mail quot calendar cc egrep fgrep tar crypt diff3 graph plot spline typo bas " },
         { "/bin/jeux", "arithmetic moo hangman anagram bj quiz fortune maze bcd ppt fish grotte ttt cubic reversi checkers backgammon chess " } };
-    for (int i = 0; i < 2; i++)
-        for (const char *p = v7[i].noms; *p; p++) {
+    for (int i = 0; i < 2; i++)        /* le noyau d'essai de tests/pts n'a pas ces programmes */
+        for (const char *p = namei(v7[i].prog, &ip) ? "" : (iput(ip), v7[i].noms); *p; p++) {
             char chemin[PATH_MAX] = "/bin/"; int n = 5;
             while (*p != ' ') chemin[n++] = *p++;
             chemin[n] = 0;
