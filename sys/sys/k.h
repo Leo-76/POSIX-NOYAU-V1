@@ -214,7 +214,9 @@ void verrous_libere(struct inode *, int pid);
 struct tty; struct file;
 void tty_init(void); void tty_recoit(u8); struct tty *tty_de(u32 rdev, int *maitre);
 long tty_lit(u32 rdev, u64, u64, int nonblock); long tty_ecrit(u32 rdev, u64, u64, int nonblock);
-long tty_ioctl(u32 rdev, int, u64); void console_putc(char); void clavier_irq(void); void serie_irq(void);
+long tty_ioctl(u32 rdev, int, u64); void console_putc(char);
+/* bsd/kern/subr_msgbuf.c */
+void msgbuf_ajoute(char); long msgbuf_copie(u64, u64); void msgbuf_efface(void); void clavier_irq(void); void serie_irq(void);
 int pty_ouvre_maitre(struct file *); int tty_ouvre(struct file *, int drapeaux); void tty_ferme(struct file *);
 void tty_fin_session(int sid); void tty_minuteur(void);
 

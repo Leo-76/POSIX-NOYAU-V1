@@ -516,6 +516,10 @@ static long appel(struct cadre *c)
         compta_etat(&e);
         return copyout(a, &e, sizeof e) ? -EFAULT : 0;
     }
+    case SYS_msgbuf:        /* a : tampon, b : sa taille ; d = 1 efface (root) */
+        if (d == 1) { if (cur->euid) return -EPERM; msgbuf_efface(); return 0; }
+        if (d) return -EINVAL;
+        return msgbuf_copie(a, b);
     case SYS_meminfo: {
         struct meminfo m = { pages_libres(), pages_totales(), 0, fs_nb_inodes(), nb_fichiers() };
         for (int i = 0; i < NPROC; i++) m.procs += procs[i].etat != LIBRE;
