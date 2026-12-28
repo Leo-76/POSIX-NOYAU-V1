@@ -487,6 +487,8 @@ static long appel(struct cadre *c)
     }
     case SYS_trace: return sys_trace((int)a);
     case SYS_acct: return compta_pose(a);
+    case SYS_ptrace: return ptrace_appel((int)(a & 255), (int)(a >> 8), b, d);   /* a : demande + 256 * pid */
+    case SYS_prof: return prof_pose(a);
     case SYS_etat: {
         struct etat_machine e;
         compta_etat(&e);

@@ -26,6 +26,13 @@ def essai(nom, commande, *attendus, code=0, delai=30):
     verifie(nom, rendu == code and all(a in sortie for a in attendus), "%d %s" % (rendu, sortie))
 
 
+def _ecrit(chemin, texte):
+    """Ecrit un fichier dans la machine, ligne par ligne (sans apostrophes)."""
+    machine.lance("rm -f %s" % chemin)
+    for ligne in texte.split("\n"):
+        machine.lance("printf '%%s\\n' '%s' >>%s" % (ligne, chemin))
+
+
 def outil(nom, *args, **kw):
     """Lance un outil de tools/ sur la machine qui construit."""
     return subprocess.run([sys.executable, os.path.join(racine, "tools", nom), *args], capture_output=True, text=True, **kw)

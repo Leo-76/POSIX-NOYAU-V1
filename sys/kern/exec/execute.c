@@ -117,7 +117,9 @@ static long execute(const char *chemin, struct inode *donne)
     memset(&moi->pile_sig, 0, sizeof moi->pile_sig); memset(cur->minuteurs, 0, sizeof cur->minuteurs);
     for (int i = 0; i < NSIG; i++) if (cur->act[i].sa_handler != SIG_IGN) memset(&cur->act[i], 0, sizeof cur->act[i]);
     for (int i = 0; i < OPEN_MAX; i++) if (cur->cloexec & (1u << i)) sys_close(i);
-    if (((ip->mode & S_ISUID) && ip->uid != cur->euid) || ((ip->mode & S_ISGID) && ip->gid != cur->egid)) trace_arrete(cur);
+    if (((ip->mode & S_ISUID) && ip->uid != cur->euid) || ((ip->mode & S_ISGID) && ip->gid != cur->egid)) trace_arrete(cur), cur->suivi = 0, prof_arrete(cur);
+    prof_libere(cur);
+    if (cur->suivi) signal_envoie(cur, SIGTRAP);
     if (ip->mode & S_ISUID) cur->euid = ip->uid;
     if (ip->mode & S_ISGID) cur->egid = ip->gid;
     cur->suid = cur->euid; cur->sgid = cur->egid;

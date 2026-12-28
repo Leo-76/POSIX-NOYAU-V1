@@ -1,10 +1,4 @@
 # lot 9 : as et ld
-def _ecrit(chemin, texte):
-    machine.lance("rm -f %s" % chemin)
-    for ligne in texte.split("\n"):
-        machine.lance("printf '%%s\\n' '%s' >>%s" % (ligne, chemin))
-
-
 _ecrit("/tmp/s.s", """.text
 .globl _start
 _start:

@@ -219,13 +219,54 @@ int main(int ac, char **av)
             }
         }
     }
-    Ehdr e = { { 0x7f, 'E', 'L', 'F', 2, 1, 1 }, 2, 62, 1, depart, sizeof e, 0, 0, sizeof e, sizeof(Phdr), 2, 0, 0, 0 };
+    /* les symboles, apres les segments : pour nm, adb et prof */
+    Esym *syms = NULL;
+    char *noms = NULL;
+    size_t nsyms = 1, capsyms = 0, lnoms = 1, capnoms = 0;
+    for (int i = 0; i < nobjets; i++) {
+        Objet *o = objets[i];
+        for (long k = 1; k < o->nsym; k++) {
+            Esym *x = &o->sym[k];
+            const char *nom = o->str + x->name;
+            if (!x->shndx || x->shndx >= o->e->shnum || !*nom || (x->info & 15) > 2 || !o->adresse[x->shndx]) continue;
+            if (x->info >> 4) { Global *h = cherche(nom, 0); if (!h || h->e != x) continue; }
+            else if (*nom == '.') continue;
+            if (nsyms >= capsyms) syms = zone(syms, (capsyms = capsyms * 2 + 256) * sizeof *syms);
+            size_t l = strlen(nom) + 1;
+            if (lnoms + l > capnoms) noms = zone(noms, capnoms = (capnoms + l) * 2 + 1024);
+            memcpy(noms + lnoms, nom, l);
+            int code = (o->s[x->shndx].flags & SH_CODE) != 0;
+            Esym y = { (unsigned)lnoms, (unsigned char)(1 << 4 | (code ? 2 : 1)), 0, (unsigned short)(code ? 1 : 2), o->adresse[x->shndx] + x->value, x->size };
+            syms[nsyms++] = y;
+            lnoms += l;
+        }
+    }
+    if (!syms) syms = zone(NULL, sizeof *syms);
+    if (!noms) noms = zone(NULL, 1);
+    memset(&syms[0], 0, sizeof *syms);
+    noms[0] = 0;
+    static const char chaines[] = "\0.text\0.data\0.symtab\0.strtab\0.shstrtab";
+    size_t osym = aligne(taille, 8), onom = osym + nsyms * sizeof *syms, och = onom + lnoms, oent = aligne(och + sizeof chaines, 8);
+    Shdr sh[6] = { { 0 },
+        { 1, 1, SH_ALLOUE | SH_CODE, BASE + 4096, 4096, code - 4096, 0, 0, 16, 0 },
+        { 7, 1, SH_ALLOUE | SH_ECRIT, debut_don, place_don, fin_fichier - debut_don, 0, 0, 16, 0 },
+        { 13, 2, 0, 0, osym, nsyms * sizeof *syms, 4, 1, 8, sizeof *syms },
+        { 21, 3, 0, 0, onom, lnoms, 0, 0, 1, 0 },
+        { 29, 3, 0, 0, och, sizeof chaines, 0, 0, 1, 0 } };
+    Ehdr e = { { 0x7f, 'E', 'L', 'F', 2, 1, 1 }, 2, 62, 1, depart, sizeof e, oent, 0, sizeof e, sizeof(Phdr), 2, sizeof(Shdr), 6, 5 };
     Phdr ph[2] = { { 1, 5, 0, BASE, BASE, code, code, 4096 },
                    { 1, 6, place_don, debut_don, debut_don, fin_fichier - debut_don, a - debut_don, 4096 } };
     memcpy(img, &e, sizeof e);
     memcpy(img + sizeof e, ph, sizeof ph);
     unlink(sortie);
     int f = open(sortie, O_WRONLY | O_CREAT | O_TRUNC, 0777);
+    img = zone(img, oent + sizeof sh);
+    memset(img + taille, 0, oent + sizeof sh - taille);
+    memcpy(img + osym, syms, nsyms * sizeof *syms);
+    memcpy(img + onom, noms, lnoms);
+    memcpy(img + och, chaines, sizeof chaines);
+    memcpy(img + oent, sh, sizeof sh);
+    taille = oent + sizeof sh;
     if (f < 0 || write(f, img, taille) != (ssize_t)taille || close(f)) echec(sortie, strerror(errno));
     return 0;
 }

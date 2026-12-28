@@ -18,7 +18,16 @@ void signaux_livre(struct cadre *c, int appel)
         signal_prend(moi, s, &info);
         struct sigaction a = cur->act[s];
         if (s == SIGKILL) proc_exit(s);
-        if (s == SIGSTOP) { arrete(s); continue; }
+        if (cur->suivi) {                   /* le pere decide : il voit un arret, puis choisit le signal */
+            moi->tf = c;
+            arrete(s);
+            s = cur->suivi_sig; cur->suivi_sig = 0;
+            if (!s) continue;
+            a = cur->act[s];
+            memset(&info, 0, sizeof info); info.si_signo = s;
+            if (s == SIGKILL) proc_exit(s);
+        }
+        if (s == SIGSTOP) { if (!cur->suivi) arrete(s); continue; }
         if (a.sa_handler == SIG_IGN) continue;
         if (a.sa_handler == SIG_DFL) {
             if (ignore_par_defaut(s)) continue;
