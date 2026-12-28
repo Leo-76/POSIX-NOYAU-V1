@@ -153,6 +153,12 @@ symboles. `adb` n'a pas de désassembleur. `lint` lit les mots du source : ni pr
 public que sert `uucpd` : ce n'est pas le protocole UUCP, et il n'y a ni authentification ni chiffrement.
 `learn` a des leçons écrites ici sur les fichiers et les tubes (`share/learn/`).
 
+## Fortran
+
+`f77` traduit un sous-ensemble de Fortran 77 en assembleur, assemblé par `as` et lié par `ld` ; `ratfor` produit
+ce Fortran. Les entiers sont sur 64 bits, `REAL` est en double précision, les blancs séparent les mots. Pas de
+`COMPLEX`, de fichiers, de sous-chaînes ni de `//`.
+
 ## Réseau (`sys/netinet/`)
 
 ARP, IPv4, ICMP (réponse au ping), UDP et TCP, avec les commandes `ifconfig` et `nc`.
@@ -163,8 +169,7 @@ segments arrivés dans le désordre, pas de noms de domaine, essayée sous QEMU 
 
 ## Ce qui n'est pas fait
 
-- De la V7 : Fortran et Ratfor,
-  pilotes PDP-11.
+- De la V7 : les pilotes PDP-11 (aucune machine pour les essayer).
 - Matériel : Wi-Fi, Bluetooth, NVMe, accélération 3D.
 
 ## Essayer
