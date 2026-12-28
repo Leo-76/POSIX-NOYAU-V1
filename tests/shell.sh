@@ -594,6 +594,36 @@ cd -P l; v cd-P "$PWD" /tmp/cdp/a/b
 cd /; v cdpath "$(CDPATH=/tmp/cdp; cd a; pwd)" "/tmp/cdp/a
 /tmp/cdp/a"
 rm -rf /tmp/cdp
+# douze commandes de plus dans gnu/ et bsd/
+mkdir /tmp/ndz && cd /tmp/ndz
+v nproc "$(nproc)" 1
+printf abc > f
+v md5sum "$(md5sum f)" "900150983cd24fb0d6963f7d28e17f72  f"
+v sha1sum "$(sha1sum f)" "a9993e364706816aba3e25717850c26c9cd0d89d  f"
+md5sum f > l; v md5sum-c "$(md5sum -c l)" "f: OK"
+v md5sum-long "$(dd if=/dev/zero bs=100 count=10 2>/dev/null | md5sum | cut -c1-32)" "ede3d3b685b4e137ba4cb2521329a75e"
+truncate -s 1K f; v truncate "$(stat -c %s f)" 1024
+truncate -s -1000 f; v truncate-moins "$(stat -c %s f)" 24
+truncate -c -s 5 absent; v truncate-c "$?$([ -e absent ] && echo oui)" 0
+v printenv "$(A=7 printenv A)" 7
+printenv ABSENTE; v printenv-absent $? 1
+v whoami "$(whoami)" root
+t=$(mktemp); v mktemp "$([ -f $t ] && echo ${#t})" 19
+r=$(mktemp -d rXXXXXXXX); v mktemp-d "$([ -d $r ] && echo ${#r})" 9
+mktemp court 2>/dev/null; v mktemp-modele $? 1
+rm -f $t
+v hostname "$(hostname)" noyau
+hostname x 2>/dev/null; v hostname-fixe $? 1
+v groups "$(groups root | cut -d' ' -f1)" root
+v uptime "$(uptime | grep -c 'en marche depuis')" 1
+v column "$(printf 'a\nb\nc\nd\n' | column -c 4 | tr '\n' /)" "a  c/b  d/"
+v column-x "$(printf 'a\nb\nc\nd\n' | column -x -c 4 | tr '\n' /)" "a  b/c  d/"
+v column-t "$(printf 'a:bb\nccc:d\n' | column -t -s : | tr '\n' /)" "a    bb/ccc  d/"
+v hexdump "$(printf abc | hexdump | tr '\n' /)" "0000000 6261 0063/0000003/"
+v hexdump-C "$(printf abc | hexdump -C | head -n 1 | tr -s ' ')" "00000000 61 62 63 |abc|"
+v hexdump-ns "$(printf abcdef | hexdump -s 2 -n 2 | head -n 1)" "0000002 6463"
+v hexdump-etoile "$(dd if=/dev/zero bs=64 count=1 2>/dev/null | hexdump | wc -l | tr -d ' ')" 3
+cd /; rm -rf /tmp/ndz
 # iconv et gencat
 mkdir /tmp/ic && cd /tmp/ic
 printf 'caf\303\251' > u
