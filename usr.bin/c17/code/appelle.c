@@ -500,7 +500,8 @@ static void appelle(Noeud *n)
     Compte k = { 0, 0, 0 };
     for (Noeud *a = n->args; a; a = a->suite) args[i++] = a;
     long resultat = 0;
-    int rend_struct = n->type->k == K_STRUCT, grand = rend_struct && n->type->taille > 16;
+    int rend_struct = n->type->k == K_STRUCT, deux_x87 = rend_struct && n->type->complexe && etendu(n->type->complexe);
+    int grand = rend_struct && n->type->taille > 16 && !deux_x87;
     if (rend_struct) resultat = reserve_cadre(n->type->taille);
     if (grand) k.gp = 1;                            /* rdi : adresse du resultat */
     for (i = 0; i < na; i++) place[i] = place_argument(args[i]->type, &k, &ou[i]);
@@ -546,7 +547,10 @@ static void appelle(Noeud *n)
     for (i = 0; i < deux_fois; i++) { o3(0x4C, 0x8B, 0x9D); d32(abri + 8 * i); o4(0x4C, 0x89, 0x9C, 0x24); d32(8 * i); }
     if (zone) { o3(0x48, 0x81, 0xC4); d32(8 * zone); profondeur -= zone; }
     if (rend_struct) {
-        if (!grand) {          /* mots ENTIER dans rax puis rdx, mots SSE dans xmm0 puis xmm1 */
+        if (deux_x87) {          /* partie reelle dans st0, imaginaire dans st1 */
+            x87_local(0xDB, 7, resultat); x87_local(0xDB, 7, resultat + 16);
+            lea_local(0, resultat);
+        } else if (!grand) {          /* mots ENTIER dans rax puis rdx, mots SSE dans xmm0 puis xmm1 */
             int c[2], nm = classes(n->type, c), ng = 0, nf = 0;
             if (!nm && n->type->taille) {          /* une structure d'un long double revient dans st0 */
                 if (!que_des_etendus(n->type)) ERR_MOT(n->mot, "union avec long double par valeur : non compilee par c17");

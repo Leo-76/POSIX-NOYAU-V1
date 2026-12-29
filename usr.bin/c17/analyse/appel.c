@@ -112,6 +112,14 @@ static Noeud *constante_etendue(long double x)
 static Noeud *litteral_nombre(void)
 {
     const char *s = mot->t;
+    if (strpbrk(s, "ij")) {          /* constante imaginaire : 1.0iF */
+        char *sans = copie(s, strlen(s)), *i = strpbrk(sans, "ij");
+        memmove(i, i + 1, strlen(i));
+        mot->t = sans;
+        Noeud *v = litteral_nombre();
+        Type *r = reel(v->type) ? v->type : &t_double;
+        return fabrique_complexe(complexe_de(r), constante(0, &t_int), v);
+    }
     int hexa = s[0] == '0' && (s[1] | 32) == 'x';
     if (strchr(s, '.') || (!hexa && strpbrk(s, "eE")) || (hexa && strpbrk(s, "pP"))) {
         char *fin;
@@ -198,7 +206,8 @@ static Noeud *appel(Noeud *f)
         if (n >= 64) ERR_MOT(m, "trop d'arguments");
         Noeud *a = valeur(affectation());
         if (n >= tf->nparams && !tf->variadique) ERR_MOT(m, "trop d'arguments");
-        if (a->type->k == K_STRUCT) {
+        if (n < tf->nparams && (nu(tf->params[n])->complexe || a->type->complexe)) { exige_scalaire(a); a = converti(a, tf->params[n]); }
+        else if (a->type->k == K_STRUCT) {
             if (a->type->taille == 16 && avec_etendu(a->type) && !que_des_etendus(a->type)) ERR_MOT(a->mot, "union avec long double par valeur : non compilee par c17");
             if (n < tf->nparams && a->type != nu(tf->params[n])) ERR_MOT(a->mot, "structures de types differents");
         } else {

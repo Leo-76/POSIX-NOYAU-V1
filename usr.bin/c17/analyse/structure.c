@@ -19,6 +19,7 @@ typedef struct type {
     Noeud *ne;                      /* nombre d'elements calcule a l'execution */
     long cache;                     /* place (rbp) de la taille en octets, une fois calculee */
     Var **vars;                     /* parametres nommes du prototype */
+    struct type *complexe;          /* _Complex : le type des deux parties */
     struct type *sans, *copies, *copie_suivante;      /* le type sans qualificatif, et ses formes qualifiees */
 } Type;
 struct membre { char *nom; Type *type; int offset; Membre *s; int bit, largeur; };   /* champ de bits : largeur > 0 */
@@ -135,6 +136,10 @@ static long evalue(Noeud *n, Var **sym);
 static Type *specificateurs(int *stockage);
 static Type *declarateur(Type *base, char **nom);
 static Noeud *constante_etendue(long double x);
+static Type *complexe_de(Type *base), *reel_commun(Type *a, Type *b);
+static Noeud *converti_complexe(Noeud *n, Type *t), *operation_complexe(int g, Noeud *a, Noeud *b, Mot *m), *egalite_complexe(int g, Noeud *a, Noeud *b, Mot *m);
+static void evalue_complexe(Noeud *n, long double *re, long double *im);
+static Noeud *fabrique_complexe(Type *t, Noeud *re, Noeud *im);
 static int avec_etendu(Type *t), que_des_etendus(Type *t);
 static Type *nom_de_type(void), *atomique(Type *t, Mot *m);
 static int est_type(Mot *m);
@@ -148,6 +153,10 @@ static Type *promu(Type *t) { return entier(t) && t->taille < 4 ? &t_int : t; }
 static Type *promu_argument(Type *t) { return reel(t) && t->taille == 4 ? &t_double : promu(t); }
 static Type *commun(Type *a, Type *b, Mot *m)
 {
+    if (a->complexe || b->complexe) {
+        if (a->k == K_PTR || b->k == K_PTR) ERR_MOT(m, "operation impossible entre un pointeur et un complexe");
+        return complexe_de(reel_commun(a, b));
+    }
     if (reel(a) || reel(b)) {                           /* conversions arithmetiques usuelles */
         if (a->k == K_PTR || b->k == K_PTR) ERR_MOT(m, "operation impossible entre un pointeur et un nombre a virgule");
         if (etendu(a) || etendu(b)) return &t_ldouble;
@@ -161,6 +170,7 @@ static Type *commun(Type *a, Type *b, Mot *m)
 }
 static Noeud *converti(Noeud *n, Type *t)
 {
+    if (t->complexe || n->type->complexe) return converti_complexe(n, t);
     if ((reel(t) && n->type->k == K_PTR) || (t->k == K_PTR && reel(n->type))) ERR_MOT(n->mot, "conversion impossible entre un pointeur et un nombre a virgule");
     Noeud *c = noeud(N_CONVERSION); c->mot = n->mot; c->g = n; c->type = nu(t); return c;
 }
@@ -180,12 +190,12 @@ static Noeud *valeur(Noeud *n)
 }
 static void exige_scalaire(Noeud *n)
 {
-    if (!scalaire(n->type)) ERR_MOT(n->mot, "valeur scalaire attendue");
+    if (!scalaire(n->type) && !n->type->complexe) ERR_MOT(n->mot, "valeur scalaire attendue");
 }
 static void exige_entier(Noeud *n)
 {
     exige_scalaire(n);
-    if (reel(n->type)) ERR_MOT(n->mot, "valeur entiere attendue, et non un nombre a virgule");
+    if (reel(n->type) || n->type->complexe) ERR_MOT(n->mot, "valeur entiere attendue, et non un nombre a virgule");
 }
 static void modifiable(Noeud *n)
 {
@@ -216,6 +226,7 @@ static Noeud *addition(Noeud *a, Noeud *b, int moins, Mot *m)
 {
     a = valeur(a); b = valeur(b);
     exige_scalaire(a); exige_scalaire(b);
+    if (a->type->complexe || b->type->complexe) return operation_complexe(moins ? N_SUB : N_ADD, a, b, m);
     if (a->type->k == K_PTR && b->type->k == K_PTR) {
         if (!moins) ERR_MOT(m, "addition de deux pointeurs");
         Noeud *d = binaire(N_SUB, a, b, &t_long);
@@ -235,6 +246,7 @@ static Noeud *arithmetique(int g, Noeud *a, Noeud *b, Mot *m)
     a = valeur(a); b = valeur(b);
     exige_scalaire(a); exige_scalaire(b);
     if (g == N_MOD || g == N_ET || g == N_OU || g == N_XOR || g == N_DECG || g == N_DECD) { exige_entier(a); exige_entier(b); }
+    if (a->type->complexe || b->type->complexe) return operation_complexe(g, a, b, m);
     if (g == N_DECG || g == N_DECD) { Type *t = promu(a->type); return binaire(g, converti(a, t), b, t); }
     Type *t = commun(a->type, b->type, m);
     return binaire(g, converti(a, t), converti(b, t), t);
@@ -243,6 +255,7 @@ static Noeud *comparaison(int g, Noeud *a, Noeud *b, Mot *m)
 {
     a = valeur(a); b = valeur(b);
     exige_scalaire(a); exige_scalaire(b);
+    if (a->type->complexe || b->type->complexe) return egalite_complexe(g, a, b, m);
     Type *t = a->type->k == K_PTR ? a->type : b->type->k == K_PTR ? b->type : commun(a->type, b->type, m);
     Noeud *n = binaire(g, converti(a, t), converti(b, t), &t_int);
     n->op = t->uns;
@@ -253,13 +266,14 @@ static Noeud *booleen(Noeud *n)
 {
     n = valeur(n);
     exige_scalaire(n);
-    return reel(n->type) ? comparaison(N_NE, n, constante(0, &t_int), n->mot) : n;
+    return reel(n->type) || n->type->complexe ? comparaison(N_NE, n, constante(0, &t_int), n->mot) : n;
 }
 static Noeud *affecte(Noeud *a, Noeud *b, Mot *m)
 {
     modifiable(a);
     b = valeur(b);
-    if (a->type->k == K_STRUCT) {
+    if (a->type->complexe) { exige_scalaire(b); b = converti(b, a->type); }
+    else if (a->type->k == K_STRUCT) {
         if (nu(b->type) != nu(a->type)) ERR_MOT(m, "structures de types differents");
     } else {
         exige_scalaire(a); exige_scalaire(b);

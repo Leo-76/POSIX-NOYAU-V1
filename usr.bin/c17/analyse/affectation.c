@@ -1,7 +1,7 @@
 static Noeud *postfixes(Noeud *n);
 static Noeud *conversion_exp(void)
 {
-    if (est(mot, "(") && est_type(mot->s)) {
+    if (est(mot, "(") && est_type(mot->s) && !(est(mot->s, "__extension__") && !est_type(mot->s->s))) {
         Mot *m = mot;
         avance();
         Type *t = nom_de_type();
@@ -10,7 +10,7 @@ static Noeud *conversion_exp(void)
         Noeud *a = valeur(conversion_exp());
         t = nu(t);
         if (t->k != K_VOID) {
-            if (!scalaire(t)) ERR_MOT(m, "conversion impossible");
+            if (!scalaire(t) && !t->complexe) ERR_MOT(m, "conversion impossible");
             exige_scalaire(a);
         }
         Noeud *c = converti(a, t);
@@ -56,12 +56,13 @@ static Noeud *conditionnelle(void)
     Noeud *b = valeur(conditionnelle());
     Type *t;
     if (a->type->k == K_VOID || b->type->k == K_VOID) t = &t_void;
+    else if (a->type->complexe || b->type->complexe) t = commun(a->type, b->type, m);
     else if (a->type->k == K_STRUCT) t = a->type;
     else if (a->type->k == K_PTR) t = a->type->base->k == K_VOID && b->type->k == K_PTR ? b->type : a->type;
     else if (b->type->k == K_PTR) t = b->type;
     else t = commun(a->type, b->type, m);
     Noeud *n = noeud(N_COND);
-    n->c = c; n->g = t->k == K_STRUCT ? a : converti(a, t); n->d = t->k == K_STRUCT ? b : converti(b, t); n->type = t;
+    n->c = c; n->g = t->k == K_STRUCT && !t->complexe ? a : converti(a, t); n->d = t->k == K_STRUCT && !t->complexe ? b : converti(b, t); n->type = t;
     return n;
 }
 static Noeud *affectation(void)
@@ -77,6 +78,7 @@ static Noeud *affectation(void)
         Noeud *b = valeur(affectation());
         exige_scalaire(a); exige_scalaire(b);
         int g = comp[k].genre;
+        if (a->type->complexe || b->type->complexe) return compose_complexe(g, a, b, m);
         Noeud *n = noeud(N_COMPOSE);
         n->g = a; n->op = g; n->type = nu(a->type); n->mot = m;
         Type *t;

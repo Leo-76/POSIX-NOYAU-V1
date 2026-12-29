@@ -1,4 +1,5 @@
 #include "analyse/structure.c"
+#include "analyse/complexe.c"
 #include "analyse/specificateurs.c"
 #include "analyse/suffixes.c"
 #include "analyse/appel.c"

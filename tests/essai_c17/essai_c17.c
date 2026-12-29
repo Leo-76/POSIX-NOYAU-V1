@@ -55,6 +55,9 @@ int main(void)
     refuse("int main(void){int x; __asm__(\"nop\" : \"=x\"(x)); return 0;}", "contrainte non compilee");
     verifie("compile etendu", lance("c17 -o /tmp/etendu /usr/share/c17/etendu.c -lm") == 0);
     verifie("lance etendu", lance("/tmp/etendu") == 0);
+    verifie("compile complexe", lance("c17 -o /tmp/complexe /usr/share/c17/complexe.c -lm") == 0);
+    verifie("lance complexe", lance("/tmp/complexe") == 0);
+    refuse("int main(void){double _Complex z = 1; return z < 2;}", "que par == et !=");
     verifie("-c", lance("cd /tmp && c17 -c /usr/share/c17/systeme.c /usr/share/c17/autre.c && c17 -o s2 systeme.o autre.o && ./s2 >/dev/null") == 0);
     verifie("-D -U -I -E", lance("cd /tmp && printf 'A B __LINE__\\n' > e.c && test \"$(c17 -E -DA=1 -D B=deux e.c)\" = '1 deux 1' && test \"$(c17 -E -DA -UA e.c)\" = 'A B 1'") == 0);
     verifie("a.out et entree standard", lance("cd /tmp && echo 'int main(void){return 7;}' | c17 - && ./a.out; test $? = 7") == 0);

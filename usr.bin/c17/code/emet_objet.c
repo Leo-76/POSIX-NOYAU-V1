@@ -37,6 +37,18 @@ static void emet_objet(Var *v, const char *nom, int global, int initialise)
     octets(&sec[don], NULL, t->taille);
     s->sec = don; s->valeur = base;
     for (Noeud *i = elements; i; i = i->suite) {
+        if (nu(i->type)->complexe) {
+            long double v[2];
+            evalue_complexe(i->g, &v[0], &v[1]);
+            Type *r = nu(i->type)->complexe;
+            for (int k = 0; k < 2; k++) {
+                unsigned char *o = sec[don].p + base + i->val + k * r->taille;
+                if (r->taille == 4) { float f = v[k]; memcpy(o, &f, 4); }
+                else if (r->taille == 8) { double d = v[k]; memcpy(o, &d, 8); }
+                else memcpy(o, &v[k], 10);
+            }
+            continue;
+        }
         if (i->type->k == K_STRUCT) ERR_MOT(i->mot, "expression non constante");
         if (etendu(i->type)) {          /* 10 octets utiles sur 16 */
             long double v = evalue_reel(i->g);

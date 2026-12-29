@@ -39,7 +39,7 @@ static void fonction(Var *v, char *nom, Type *t, int statique)
     Place place[64];
     Compte k = { 0, 0, 0 };
     pointeur_resultat = 0;
-    if (t->base->k == K_STRUCT && t->base->taille > 16) { cadre += 8; pointeur_resultat = -cadre; k.gp = 1; }
+    if (t->base->k == K_STRUCT && t->base->taille > 16 && !(t->base->complexe && etendu(t->base->complexe))) { cadre += 8; pointeur_resultat = -cadre; k.gp = 1; }
     entre();
     for (int i = 0; i < t->nparams; i++) {
         Type *pt = t->params[i];

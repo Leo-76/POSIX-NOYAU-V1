@@ -11,6 +11,7 @@ static Noeud *incremente(Noeud *a, int sens, int apres, Mot *m)
 {
     modifiable(a);
     exige_scalaire(a);
+    if (a->type->complexe) ERR_MOT(m, "++ et -- sont impossibles sur un complexe");
     long pas = sens * (a->type->k == K_PTR ? a->type->base->taille : 1);
     if (a->type->k == K_PTR && a->type->base->var) {          /* pas connu a l'execution */
         Noeud *n = noeud(N_COMPOSE);
@@ -42,8 +43,10 @@ static Noeud *postfixes(Noeud *n)
         else return n;
     }
 }
+static Noeud *oppose_complexe(Noeud *a), *compose_complexe(int g, Noeud *a, Noeud *b, Mot *m);
 static Noeud *unaire(void)
 {
+    while (accepte("__extension__")) { }
     Mot *m = mot;
     if (accepte("++")) return incremente(unaire(), 1, 0, m);
     if (accepte("--")) return incremente(unaire(), -1, 0, m);
@@ -62,6 +65,7 @@ static Noeud *unaire(void)
         Noeud *a = valeur(conversion_exp());
         if (m->t[0] == '-') exige_scalaire(a); else exige_entier(a);
         if (a->type->k == K_PTR) ERR_MOT(m, "operation impossible sur un pointeur");
+        if (a->type->complexe) return m->t[0] == '-' ? oppose_complexe(a) : a;
         Type *t = promu(a->type);
         Noeud *n = noeud(m->t[0] == '-' ? N_NEG : N_COMPL);
         n->g = converti(a, t); n->type = t;

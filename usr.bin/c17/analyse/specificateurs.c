@@ -27,7 +27,7 @@ enum { S_TYPEDEF = 1, S_STATIC = 2, S_EXTERN = 4, S_FIL = 8 };
 static Type *specificateurs(int *stockage)
 {
     Type *t = NULL;
-    int longs = 0, courts = 0, signe = 0, non_signe = 0, q = 0, atom = 0, base = 0;   /* base : 1 void, 2 char, 3 int, 4 float, 5 double, 6 bool */
+    int longs = 0, courts = 0, signe = 0, non_signe = 0, q = 0, atom = 0, cplx = 0, base = 0;   /* base : 1 void, 2 char, 3 int, 4 float, 5 double, 6 bool */
     for (;;) {
         if (accepte_attributs(NULL)) continue;
         if (mot->genre != T_IDENT) break;
@@ -44,7 +44,7 @@ static Type *specificateurs(int *stockage)
             if (accepte("(")) { t = nom_de_type(); exige(")"); }          /* _Atomic(type) */
             continue;
         }
-        if (est(mot, "_Complex")) ERR_MOT(mot, "%s n'est pas compile par c17", mot->t);
+        if (accepte("_Complex")) { cplx = 1; continue; }
         if (accepte("void")) { base = 1; continue; }
         if (accepte("char")) { base = 2; continue; }
         if (accepte("int")) { base = 3; continue; }
@@ -83,6 +83,11 @@ static Type *specificateurs(int *stockage)
         else if (longs > 1) t = non_signe ? &t_ullong : &t_llong;
         else if (longs) t = non_signe ? &t_ulong : &t_long;
         else t = non_signe ? &t_uint : &t_int;        /* "int" implicite : signed, unsigned */
+    }
+    if (cplx) {          /* _Complex seul vaut double _Complex */
+        if (base == 0 && !courts && !signe && !non_signe) t = longs ? &t_ldouble : &t_double;
+        if (!reel(t)) ERR_MOT(mot, "_Complex demande float, double ou long double");
+        t = complexe_de(t);
     }
     t = qualifie(t, q);
     return atom ? atomique(t, mot) : t;

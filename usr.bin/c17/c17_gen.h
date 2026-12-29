@@ -2,6 +2,7 @@
 #include "code/genere.c"
 #include "code/init_liste.c"
 #include "code/lit_init.c"
+#include "code/complexe_compose.c"
 #include "code/emet_objet.c"
 #include "code/declaration_locale.c"
 #include "code/assembleur.c"

@@ -38,6 +38,13 @@ static Noeud *integree(const char *nom)
         x->val = comparaisons[i].calme;
         return x;
     }
+    if (!strcmp(nom, "complex")) {
+        exige("(");
+        Noeud *a = valeur(affectation()); exige(",");
+        Noeud *b = valeur(affectation()); exige(")");
+        if (!reel(a->type) || !reel(b->type)) ERR_MOT(a->mot, "CMPLX demande deux nombres a virgule");
+        return fabrique_complexe(complexe_de(reel_commun(a->type, b->type)), a, b);
+    }
     if (!strcmp(nom, "isunordered")) {
         exige("(");
         Noeud *a = classe(0, argument_reel()); exige(",");

@@ -76,7 +76,8 @@ static void execute(Noeud *n)
         else if (n->g && reel(fonction_courante->type->base)) vers_xmm(0);
         if (n->g && n->g->type->k == K_STRUCT && fonction_courante->type->base->k == K_STRUCT) {
             Type *t = n->g->type;
-            if (t->taille > 16) {
+            if (t->complexe && etendu(t->complexe)) { o3(0xDB, 0x68, 0x10); x87_rax(0xDB, 5); }          /* st0 reelle, st1 imaginaire */
+            else if (t->taille > 16) {
                 o3(0x48, 0x8B, 0xBD); d32(pointeur_resultat);      /* mov rdi,[rbp+p] */
                 copie_bloc(t->taille);
             } else {
