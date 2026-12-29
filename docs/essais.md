@@ -13,6 +13,10 @@
 | `tests/ajouts.py` | bibliothèques, matériel, commandes V7, jeux, réseau (avec pertes de paquets), `as`, `ld`, disques, comptabilité, mise au point, documents, liaisons et Fortran | 231/231 (`-kernel` et ISO) |
 | `tests/uefi.py` | démarrage UEFI et affichage graphique | 3/3 |
 
+Après les ajouts sur les droits, les terminaux et le réseau (29/12, `-kernel`) : `tests/ajouts.py` 241/241 (dont 16
+contrôles de `tests/ajouts/lot_systeme.py` ; `essai_systeme` y fait 40 contrôles ; l'essai UEFI est sauté sans ISO),
+`tests/shell.py` 653/653 et 12/12, `tests/essais.py` 98/98, `tests/securite.py` 28/28, `tests/systeme.py` 19/19.
+
 `tests/clavier.py`, `tests/sans_serie.py` et `tests/securite.py --max` n'ont pas été relancés le 28/12 : leurs chiffres
 sont ceux du 26/12.
 

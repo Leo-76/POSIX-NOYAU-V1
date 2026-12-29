@@ -62,6 +62,13 @@ static long alea(u64 u, u64 n)
     return 0;
 }
 
+/* le bit set-gid n'est pas donne a qui n'est pas du groupe du fichier */
+static u32 mode_permis(struct inode *ip, u64 mode)
+{
+    if (cur->euid && !membre(ip->gid)) mode &= ~(u64)S_ISGID;
+    return mode & 07777;
+}
+
 static long appel(struct cadre *c)
 {
     u64 a = c->rdi, b = c->rsi, d = c->rdx;
@@ -155,6 +162,7 @@ static long appel(struct cadre *c)
     case SYS_pause: while (!dormir(&moi->pending)) { } return -EINTR;
     case SYS_ioctl:
         if (!(f = fd_get((int)a))) return -EBADF;
+        if (f->sock) return sock_ioctl((int)b, d);
         if (!f->ip || !S_ISCHR(f->ip->mode)) return -ENOTTY;
         if (f->ip->rdev >= RDEV_PILOTE) return pilote_ioctl(f->ip->rdev, (int)b, d);
         return tty_ioctl(f->ip->rdev, (int)b, d);
@@ -192,7 +200,7 @@ static long appel(struct cadre *c)
         if ((r = permission(ip, W_OK))) return r;
         if (b > TAILLE_MAX) return -EFBIG;
         if (b > ip->size && b > cur->lim_fichier) { signal_envoie(cur, SIGXFSZ); return -EFBIG; }
-        inode_tronque(ip, b); return 0;
+        inode_tronque(ip, b); droits_abaisse(ip); return 0;
     }
     case SYS_dup: return sys_dup((int)a);
     case SYS_dup2: return sys_dup2((int)a, (int)b);
@@ -269,7 +277,7 @@ static long appel(struct cadre *c)
         if (!f->ip || !S_ISREG(f->ip->mode) || (f->flags & O_ACCMODE) == O_RDONLY || (long)b < 0) return -EINVAL;
         if (b > TAILLE_MAX) return -EFBIG;
         if (b > f->ip->size && b > cur->lim_fichier) { signal_envoie(cur, SIGXFSZ); return -EFBIG; }
-        inode_tronque(f->ip, b); return 0;
+        inode_tronque(f->ip, b); droits_abaisse(f->ip); return 0;
     case SYS_getcwd: {
         char p[PATH_MAX];
         r = fs_getcwd(cur->cwd, p, b < PATH_MAX ? b : PATH_MAX);
@@ -327,7 +335,7 @@ static long appel(struct cadre *c)
     case SYS_chmod: {
         CHEMIN(p, a);
         if ((r = namei(p, &ip)) || (r = proprietaire(ip))) return r;
-        ip->mode = (ip->mode & S_IFMT) | (b & 07777); ip->ctime = maintenant();
+        ip->mode = (ip->mode & S_IFMT) | mode_permis(ip, b); ip->ctime = maintenant();
         disque_inode(ip);
         return 0;
     }
@@ -336,7 +344,7 @@ static long appel(struct cadre *c)
         if (!g) return -EBADF;
         if (!g->ip) return -EINVAL;
         if ((r = proprietaire(g->ip))) return r;
-        g->ip->mode = (g->ip->mode & S_IFMT) | (b & 07777); g->ip->ctime = maintenant();
+        g->ip->mode = (g->ip->mode & S_IFMT) | mode_permis(g->ip, b); g->ip->ctime = maintenant();
         disque_inode(g->ip);
         return 0;
     }

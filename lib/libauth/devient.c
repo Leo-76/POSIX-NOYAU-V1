@@ -10,7 +10,7 @@ int devient(const char *nom, const char *commande)
     snprintf(maison, sizeof maison, "HOME=%s", p->pw_dir);
     snprintf(qui, sizeof qui, "LOGNAME=%s", p->pw_name);
     char *env[] = { "PATH=/bin", "TERM=vt100", maison, qui, NULL };
-    if (setgroups(0, NULL) || setgid(p->pw_gid) || setuid(p->pw_uid)) return -1;
+    if (initgroups(p->pw_name, p->pw_gid) || setgid(p->pw_gid) || setuid(p->pw_uid)) return -1;
     if (chdir(p->pw_dir)) chdir("/");
     char *av[] = { "sh", commande ? "-c" : NULL, (char *)commande, NULL };
     execve("/bin/sh", av, env);

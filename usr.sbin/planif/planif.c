@@ -1,7 +1,7 @@
 /* at, batch, crontab (set-uid root) et le demon cron qui execute leurs travaux.
    Files : /var/spool/cron/<utilisateur> et /var/spool/at/<echeance>.<file>.<numero>, lisibles par root seul :
    un utilisateur ne les modifie que par ces commandes. Il n'y a pas de courrier : la sortie des travaux
-   est ajoutee a /var/mail/<utilisateur>. at.allow, at.deny, cron.allow et cron.deny ne sont pas lus. */
+   est ajoutee a /var/mail/<utilisateur>. at.allow ou at.deny (at, batch) et cron.allow ou cron.deny (crontab) disent qui peut s'en servir. */
 #include <libc.h>
 
 #define CRONTABS "/var/spool/cron"
@@ -25,6 +25,34 @@ static struct passwd *moi_meme(void)
     struct passwd *p = getpwuid(getuid());
     if (!p) dprintf(2, "%s: utilisateur inconnu\n", nom);
     return p;
+}
+
+/* un nom par ligne. Si x.allow existe, seuls ses noms passent ; sinon tous sauf ceux de x.deny ; sans
+   l'un ni l'autre, personne. root passe toujours. */
+static int dans_liste(const char *chemin, const char *qui)
+{
+    FILE *f = fopen(chemin, "r");
+    if (!f) return -1;
+    char l[128];
+    int vu = 0;
+    while (fgets(l, sizeof l, f)) { l[strcspn(l, " \t\r\n")] = 0; vu |= !strcmp(l, qui); }
+    fclose(f);
+    return vu;
+}
+static int autorise(const char *quoi)
+{
+    if (!getuid()) return 1;
+    struct passwd *p = moi_meme();
+    if (!p) return 0;
+    char chemin[64];
+    snprintf(chemin, sizeof chemin, "/etc/%s.allow", quoi);
+    int r = dans_liste(chemin, p->pw_name);
+    if (r < 0) {
+        snprintf(chemin, sizeof chemin, "/etc/%s.deny", quoi);
+        r = !dans_liste(chemin, p->pw_name);           /* absent : -1, donc refuse */
+    }
+    if (!r) dprintf(2, "%s: %s n'est pas autorise (/etc/%s.allow, /etc/%s.deny)\n", nom, p->pw_name, quoi, quoi);
+    return r;
 }
 
 /* ---------- syntaxe crontab ---------- */
@@ -449,7 +477,8 @@ static int demon(void)
 int main(int ac, char **av)
 {
     const char *c = strrchr(av[0], '/'); nom = c ? c + 1 : av[0];
-    if (!strcmp(nom, "crontab")) return fait_crontab(ac, av);
+    if (!strcmp(nom, "crontab")) return autorise("cron") ? fait_crontab(ac, av) : 1;
+    if ((!strcmp(nom, "at") || !strcmp(nom, "batch")) && !autorise("at")) return 1;
     if (!strcmp(nom, "at")) return fait_at(ac, av, 0);
     if (!strcmp(nom, "batch")) return fait_at(ac, av, 1);
     if (!strcmp(nom, "cron")) return demon();

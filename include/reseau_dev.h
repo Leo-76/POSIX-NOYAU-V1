@@ -7,4 +7,14 @@
 #define TRAME_MAX 1514          /* en-tete Ethernet compris, sans CRC */
 
 struct reseau_ip { unsigned int adresse, masque, passerelle; };   /* en ordre reseau */
+
+/* ioctl sur une prise, ouverts a tous : RESEAU_LIT_IP, et la prise de rang i (netstat) */
+#define RESEAU_PRISE 0x5204
+enum { PRISE_LIBRE, PRISE_ECOUTE, PRISE_CONNECTEE, PRISE_LIEE, PRISE_OUVERTE };
+struct reseau_prise {
+    int rang, domaine, type, etat;                  /* rang : donne par l'appelant */
+    unsigned int adr_loc, adr_dist;                 /* IPv4, en ordre reseau */
+    unsigned short port_loc, port_dist;
+    char chemin[64];                                /* AF_UNIX */
+};
 #endif

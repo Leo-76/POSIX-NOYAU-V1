@@ -47,7 +47,7 @@ long sys_open(const char *chemin, int flags, u32 mode)
         if ((r = fifo_ouvre(f, ip))) { file_ferme(f); return r; }
     } else if (S_ISCHR(ip->mode)) {
         if ((r = ip->rdev == RDEV_PTMX ? pty_ouvre_maitre(f) : tty_ouvre(f, flags))) { file_ferme(f); return r; }
-    } else if ((flags & O_TRUNC) && S_ISREG(ip->mode) && acc != O_RDONLY) inode_tronque(ip, 0);
+    } else if ((flags & O_TRUNC) && S_ISREG(ip->mode) && acc != O_RDONLY) { inode_tronque(ip, 0); droits_abaisse(ip); }
     cur->fd[fd] = f;
     if (flags & O_CLOEXEC) cur->cloexec |= 1u << fd; else cur->cloexec &= ~(1u << fd);
     return fd;

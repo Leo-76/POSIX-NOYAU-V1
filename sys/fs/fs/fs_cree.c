@@ -14,7 +14,11 @@ int fs_cree(const char *p, u32 mode, u32 rdev, struct inode **res)
     if (r) return r;
     if (!(ip = ialloc(mode, d->disque))) return -ENOSPC;
     ip->rdev = rdev;
-    if (d->mode & S_ISGID) ip->gid = d->gid;
+    if (d->mode & S_ISGID) {                /* repertoire set-gid : le groupe se transmet */
+        ip->gid = d->gid;
+        if (S_ISDIR(mode)) ip->mode |= S_ISGID;
+        disque_inode(ip);
+    }
     if ((r = dir_ajoute(d, nom, ip))) { ilibere(ip); return r; }
     if (res) *res = ip;
     return 0;

@@ -17,6 +17,7 @@
 #include "../netinet/ip.c"
 #include "../netinet/udp.c"
 #include "../netinet/tcp.c"
+#include "sock/sock_ioctl.c"
 
 u32 nb_prises(unsigned long *max)
 {

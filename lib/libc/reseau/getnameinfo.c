@@ -15,6 +15,13 @@ int getnameinfo(const struct sockaddr *sa, socklen_t n, char *hote, socklen_t nh
             endhostent();
             if (*t && fl & NI_NOFQDN) t[strcspn(t, ".")] = 0;
         }
+        if (!*t && f == AF_INET && !(fl & NI_NUMERICHOST)) {
+            const unsigned char *o = a;
+            char inverse[40];
+            snprintf(inverse, sizeof inverse, "%u.%u.%u.%u.in-addr.arpa", o[3], o[2], o[1], o[0]);
+            if (dns_cherche(inverse, 12, NULL, 1, t, sizeof t) < 0) *t = 0;
+            else if (fl & NI_NOFQDN) t[strcspn(t, ".")] = 0;
+        }
         if (!*t) { if (fl & NI_NAMEREQD) return EAI_NONAME; inet_ntop(f, a, t, sizeof t); }
         if (strlen(t) >= nh) return EAI_OVERFLOW;
         strcpy(hote, t);

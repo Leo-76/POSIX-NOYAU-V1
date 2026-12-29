@@ -12,7 +12,7 @@ static long write_fichier(struct file *f, u64 buf, u64 n)
         if (n > cur->lim_fichier - f->off) n = cur->lim_fichier - f->off;
     }
     long r = inode_ecrit(ip, (void *)buf, f->off, n);
-    if (r > 0) f->off += r;
+    if (r > 0) f->off += r, droits_abaisse(ip);
     return r;
 }
 long sys_lseek(int fd, long d, int d_ou)

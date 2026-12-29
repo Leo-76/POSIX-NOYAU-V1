@@ -1,6 +1,6 @@
 /* les fichiers de etc/, incorpores au noyau (tools/incorpore_etc.sh) */
 #define ETC(n) extern const char etc_##n[], etc_##n##_fin[];
-ETC(passwd) ETC(group) ETC(hosts) ETC(networks) ETC(protocols) ETC(services) ETC(motd) ETC(aide) ETC(shadow) ETC(syslog_conf) ETC(syslogd) ETC(cron)
+ETC(passwd) ETC(group) ETC(hosts) ETC(networks) ETC(protocols) ETC(services) ETC(motd) ETC(aide) ETC(shadow) ETC(syslog_conf) ETC(syslogd) ETC(cron) ETC(at_deny) ETC(cron_deny) ETC(resolv_conf)
 
 static void installe(void)
 {
@@ -84,6 +84,9 @@ static void installe(void)
     fs_cree("/etc/motd", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_motd, 0, etc_motd_fin - etc_motd);
     fs_cree("/etc/aide", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_aide, 0, etc_aide_fin - etc_aide);
     fs_cree("/etc/syslog.conf", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_syslog_conf, 0, etc_syslog_conf_fin - etc_syslog_conf);
+    fs_cree("/etc/at.deny", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_at_deny, 0, etc_at_deny_fin - etc_at_deny);
+    fs_cree("/etc/cron.deny", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_cron_deny, 0, etc_cron_deny_fin - etc_cron_deny);
+    fs_cree("/etc/resolv.conf", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_resolv_conf, 0, etc_resolv_conf_fin - etc_resolv_conf);
     fs_cree("/etc/rc.d/syslogd", S_IFREG | 0755, 0, &ip); inode_ecrit(ip, etc_syslogd, 0, etc_syslogd_fin - etc_syslogd);
     fs_cree("/etc/rc.d/cron", S_IFREG | 0755, 0, &ip); inode_ecrit(ip, etc_cron, 0, etc_cron_fin - etc_cron);
 }

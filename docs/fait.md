@@ -94,6 +94,20 @@ Essayé aussi dans Parallels (Intel, BIOS, sans port série) : démarrage et 59/
 - Libc : `FILE *` et `scanf`, `setjmp`/`sigsetjmp`, temps (`gmtime`, `mktime`, `strftime`, `TZ` sans heure
   d'été), `/etc/passwd` et `/etc/group`, `sysconf`/`pathconf`, `qsort`, `strtok`, `system`, locale `C`.
 
+## Droits, terminaux et réseau : derniers ajouts
+
+- **Droits** : un fichier modifié (écriture ou troncature) par un autre que root perd ses bits set-uid et set-gid ;
+  `chmod` ne donne pas le set-gid à qui n'est pas du groupe du fichier ; un répertoire set-gid transmet son groupe et ce
+  bit à ses sous-répertoires.
+- **Groupes** : `getgrouplist` et `initgroups` ; `su` et `login` posent les groupes supplémentaires de `/etc/group`.
+- **Terminaux** : `getty` ouvre un terminal, demande un nom et lance `login`. `init` ne le lance pas.
+- **`at` et `crontab`** : `/etc/at.allow`, `at.deny`, `cron.allow`, `cron.deny` sont lus (les `.deny` livrés sont vides).
+- **Noms** : `getaddrinfo` et `getnameinfo` interrogent, après `/etc/hosts`, le serveur `nameserver` de
+  `/etc/resolv.conf` (A et PTR par UDP, IPv4 ; aucun serveur par défaut ; ni cache, ni TCP, ni liste de domaines).
+  Commande `host`.
+- **Réseau** : `netstat` (prises, interfaces, routes), `eth0` dans `if_nameindex` quand la carte est allumée, diffusion
+  UDP seulement avec `SO_BROADCAST`.
+
 ## Manuel, réglages et outils
 
 - Commande `man` et une page de manuel par commande (`share/man/man1/`).

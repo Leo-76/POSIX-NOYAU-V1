@@ -136,3 +136,5 @@
 #include "flux/localeconv.c"
 #include "flux/__garde_masque.c"
 #include "flux/siglongjmp.c"
+#include "flux/getgrouplist.c"
+#include "flux/initgroups.c"

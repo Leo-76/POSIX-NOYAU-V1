@@ -27,4 +27,4 @@
 ## Tâches différées
 
 Un démon `cron`, lancé par init, exécute les travaux de `at`, `batch` et `crontab`. La sortie des travaux n'est pas envoyée par `mail` : elle est ajoutée à `/var/mail/<utilisateur>`. `batch` lance au plus tôt (la charge n'est pas
-mesurée) ; les fichiers `at.allow`, `at.deny`, `cron.allow` et `cron.deny` ne sont pas lus.
+mesurée) ; `/etc/at.allow` ou `at.deny` (et `cron.allow` ou `cron.deny` pour `crontab`) disent qui peut s'en servir ; sans aucun des deux, root seul.

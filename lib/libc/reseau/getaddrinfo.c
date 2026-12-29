@@ -42,7 +42,12 @@ int getaddrinfo(const char *noeud, const char *service, const struct addrinfo *v
             memcpy(&adr[na++], h->h_addr_list[0], 4);
         }
         endhostent();
-        if (!na) return EAI_NONAME;
+        if (!na) {                                  /* inconnu de /etc/hosts : le serveur de noms */
+            int r = dns_cherche(noeud, 1, adr, 8, NULL, 0);
+            if (r < 0) return r;
+            na = r;
+            snprintf(canon, sizeof canon, "%s", noeud);
+        }
     }
     for (int i = 0; i < na; i++) for (int k = 0; k < 2; k++) if (bon[k]) {
         int t = k ? SOCK_DGRAM : SOCK_STREAM, p = k ? IPPROTO_UDP : IPPROTO_TCP;

@@ -166,6 +166,7 @@ int fs_symlink(const char *contenu, const char *chemin); void robuste_libere(str
 int dir_cherche(struct inode *, const char *, struct inode **);
 int dir_ajoute(struct inode *, const char *, struct inode *); int dir_retire(struct inode *, const char *);
 int dir_vide(struct inode *); int permission(struct inode *, int masque); int membre(u32 gid);
+void droits_abaisse(struct inode *);
 struct inode *ialloc(u32 mode, int disque); struct inode *inode_numero(u32);
 long inode_lit(struct inode *, void *, u64 off, u64 n); long inode_ecrit(struct inode *, const void *, u64 off, u64 n);
 void inode_tronque(struct inode *, u64);
@@ -201,7 +202,7 @@ long sys_fcntl(int, int, long); void file_ferme(struct file *); u32 nb_fichiers(
 
 /* sock.c */
 struct file *file_alloue(void); void file_lache(struct file *); int fd_libre(int min);
-long sock_appel(struct cadre *); void sock_ferme(struct sock *); int sock_poll(struct sock *);
+long sock_appel(struct cadre *); long sock_ioctl(int, u64); void sock_ferme(struct sock *); int sock_poll(struct sock *);
 long sock_lit(struct file *, u64 buf, u64 n); long sock_ecrit(struct file *, u64 buf, u64 n);
 /* verrou.c */
 long verrou_fcntl(struct file *, int cmd, u64 uarg);

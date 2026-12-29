@@ -4,6 +4,10 @@
 #include <netdb.h>
 #include <net/if.h>
 #include <sys/socket.h>
+#include <netinet/in.h>
+#include <poll.h>
+#include <unistd.h>
+#include <reseau_dev.h>
 #include "reseau/socket.c"
 #include "reseau/socketpair.c"
 #include "reseau/bind.c"
@@ -55,6 +59,7 @@
 #include "reseau/getservent.c"
 #include "reseau/getservbyname.c"
 #include "reseau/getservbyport.c"
+#include "reseau/dns.c"
 #include "reseau/freeaddrinfo.c"
 #include "reseau/getaddrinfo.c"
 #include "reseau/getnameinfo.c"
