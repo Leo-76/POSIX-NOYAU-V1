@@ -203,3 +203,11 @@ make CROSS= iso
 make CROSS= test
 python3 tests/shell.py
 ```
+
+## libexec, rescue, cddl
+
+- `/usr/libexec` : `getty`, `atrun` (travaux `at` échus, sans `cron`), `fingerd` (à lancer à la main), `mail.local`
+  (dépôt dans `/var/mail`, root seulement). `save-entropy` n'est pas fait : pas de `/dev/random` à réalimenter.
+- `/rescue` : `sh`, les utilitaires de `boite` et les commandes de disques en un seul programme.
+- `dtrace` : appels système par programme et par appel, à partir de `ktrace` ; ni langage D ni sondes du noyau.
+  Pas de ZFS.

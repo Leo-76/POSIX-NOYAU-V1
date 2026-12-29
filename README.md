@@ -56,8 +56,11 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
     secure/         chiffre, et comment le construire
     packages/       paquet
     tests/          programmes d'essai et pilotes QEMU
-    cddl/ contrib/ libexec/ rescue/ targets/
-                    sans contenu pour le moment (voir leur README)
+    libexec/        getty, atrun, fingerd, mail.local (installés dans /usr/libexec)
+    rescue/         commandes de secours (/rescue), refaites des sources de bin/ et sbin/
+    cddl/           dtrace, comptage des appels système ; code à nous sous licence MIT, pas sous CDDL
+    targets/        cibles de construction : amd64, iso, test
+    contrib/        sans contenu pour le moment (voir son README)
 
 Chaque commande et chaque bibliothèque a son dossier et son Makefile (`make -C bin/sh`). Les en-têtes
 communs à plusieurs commandes d'un groupe sont à la racine du groupe.

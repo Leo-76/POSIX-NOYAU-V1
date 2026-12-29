@@ -1,0 +1,28 @@
+dtrace - compter ou suivre les appels systeme par programme
+
+SYNOPSIS
+    dtrace -l
+    dtrace [-F] [-n sonde]... [-x programme] -c commande
+    dtrace [-F] [-n sonde]... [-x programme] -p pid -t secondes
+
+DESCRIPTION
+    Releve les appels systeme d'une commande (lancee par sh -c) ou d'un
+    processus et de ses descendants, puis affiche leur nombre par programme,
+    appel et sonde, du plus rare au plus frequent. Ce n'est pas DTrace : les
+    noms des sondes y ressemblent, mais il n'y a pas de langage D et le
+    releve vient de ktrace, dans un fichier temporaire de /tmp limite a 64 Mo.
+
+OPTIONS
+    -l          liste les sondes.
+    -n sonde    syscall::[appel]:[entry|return] ; par defaut syscall:::entry.
+    -x nom      ne garde que le programme de ce nom.
+    -F          affiche chaque evenement au lieu de compter.
+    -c commande commande observee ; son code de retour est celui de dtrace.
+    -p pid      observe un processus, pendant le temps donne par -t.
+
+EXEMPLES
+    dtrace -c 'ls /etc | wc -l'
+    dtrace -F -n syscall::open:return -c 'cat /nexiste'
+
+VOIR AUSSI
+    trace, ktrace, kdump
