@@ -54,3 +54,8 @@ Ce qui a change (decembre 2026)
 - lp et pilote du port parallele (/dev/lp0) ; pas de file d'impression
 - stty : modes, caracteres, vitesses et -g
 - ex et vi : -t et tag ; od : ancienne position ; iconv : fichiers charmap ; at : utc ; crontab -e ouvre vi
+- sys/xnu/osfmk : semaphores (<mach/semaphore.h>), horloges (<mach/clock.h>), taches et fils (task_info,
+  thread_info, task_threads), regions (mach_vm_region), vm_allocate ; appels 580 a 582 et 584
+- sys/xnu/bsd : noms de sysctl ajoutes (machdep.cpu.*, vm.loadavg, kern.hz...), appel 583 ; libc : sysctl,
+  sysctlbyname, sysctlnametomib (<sys/sysctl.h>)
+- xnu/ : hostinfo, pagesize, lsmp, vmmap, taskinfo

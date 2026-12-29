@@ -16,6 +16,7 @@ void proc_exit(int statut)
     robuste_libere(moi);
     ipc_fin(cur->pid);
     ipc_port_fin(cur->pid);
+    semaphore_fin(cur->pid);
     pc_releve_fin(cur->pid);
     if (moi->tenu) { struct file *t = moi->tenu; moi->tenu = NULL; file_ferme(t); }
     for (int i = 0; i < OPEN_MAX; i++) if (cur->fd[i]) { file_ferme(cur->fd[i]); cur->fd[i] = NULL; }

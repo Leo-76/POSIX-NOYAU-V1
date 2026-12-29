@@ -34,3 +34,7 @@ lancé sous le système : `ancien.c` 12/12 (définitions à l'ancienne, `const`/
 `atomiques.c` 13/13 (quatre fils), `assembleur.c` 16/16, `etendu.c` 26/26 (`long double`), `complexe.c` 21/21,
 `tgmath.c` 12/12. Non essayé : le mélange d'objets compilés par `gcc` et par `c17` qui se passent des
 `long double` ou des `_Complex`.
+
+Après les ajouts de `sys/xnu` et `xnu/` (horloges, sémaphores, tâches, régions, `sysctlbyname`, cinq commandes ;
+29/12, `-kernel`) : `tests/shell.py` 710/710 et 12/12, `tests/ajouts.py` 241/241 (`essai_lib` y fait 293 contrôles),
+`tests/essais.py` 98/98. `tests/securite.py` et `tests/systeme.py` n'ont pas été relancés ; l'ISO non plus.

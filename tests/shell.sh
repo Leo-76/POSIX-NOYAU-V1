@@ -536,6 +536,20 @@ v sysctl-a "$(sysctl -a | grep -c '^vm\.page')" 2
 sysctl kern.ostype=x 2>/dev/null; v sysctl-ecrit $? 1
 sysctl kern.absent 2>/dev/null; v sysctl-absent $? 1
 v vm_stat "$(vm_stat | grep -c '^Pages ')" 7
+v pagesize "$(pagesize)" 4096
+v hostinfo "$(hostinfo | grep -c -e '^Processeurs disponibles : 1 sur 1' -e '^Processeur : ' -e '^Memoire : ' -e '^Charge moyenne : ')" 4
+v sysctl-mib "$(sysctl -n kern.hz kern.ipc.mach_semaphores | tr '\n' ' ')" "100 32 "
+v sysctl-mib-a "$(sysctl -a | grep -c '^machdep\.cpu')" 4
+sysctl kern.hz=1 2>/dev/null; v sysctl-mib-ecrit $? 1
+sleep 30 & p=$!; sleep 1
+v vmmap "$(vmmap $p | grep -c -e '^programme.*r-x' -e '^total : [0-9]* Ko')" 2
+v vmmap-pile "$(vmmap $p | grep -c '^pile')" 1
+v taskinfo "$(taskinfo $p | grep -c -e '^fils : 1' -e 'endormi' -e '^arrete : non')" 3
+kill $p; wait $p 2>/dev/null
+vmmap 30000 2>/dev/null; v vmmap-absent $? 1
+taskinfo x 2>/dev/null; v taskinfo-usage $? 1
+v lsmp "$(lsmp | head -n 1 | cut -c1-5)" genre
+v man-lsmp "$(man lsmp | head -n 1 | cut -c1-4)" lsmp
 a=$(vm_stat | grep fork | tr -dc 0-9); ( true ) ; b=$(vm_stat | grep fork | tr -dc 0-9); [ $b -gt $a ]; v vm_stat-copies $? 0
 v jot "$(jot 4 | tr '\n' ' ')" "1 2 3 4 "
 v jot-bornes "$(jot -s , 5 0 1)" "0,0,0,0,1"

@@ -14,3 +14,4 @@ struct ipc_port {
     u32 lus, ecrits;
 };
 struct ipc_port *ipc_port_trouve(mach_port_t);
+struct ipc_port *ipc_port_case(int);    /* la place i, 0 a NPORT-1 */

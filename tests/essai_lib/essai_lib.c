@@ -17,6 +17,12 @@
 #include <mach/message.h>
 #include <mach/gsync.h>
 #include <mach/pc_sample.h>
+#include <sys/mman.h>
+#include <pthread.h>
+#include <unistd.h>
+#include <mach/port_info.h>
+#include <mach/vm.h>
+#include <sys/sysctl.h>
 #include <libutil.h>
 #include <sbuf.h>
 #include <md5.h>
@@ -997,6 +1003,168 @@ static void essais_gsync(void)
     munmap(m, 4096);
 }
 
+static void essais_horloges(void)
+{
+    clock_serv_t c = 0, d = 0;
+    mach_timespec_t a, b, r;
+    struct mach_timebase_info base;
+    errno = 0;
+    v("horloge : services", host_get_clock_service(mach_host_self(), SYSTEM_CLOCK, &c) == KERN_SUCCESS
+      && host_get_clock_service(mach_host_self(), CALENDAR_CLOCK, &d) == KERN_SUCCESS && c != d
+      && host_get_clock_service(mach_host_self(), 9, &c) == KERN_INVALID_ARGUMENT);
+    v("horloge : calendrier", clock_get_time(d, &a) == KERN_SUCCESS && (time_t)a.tv_sec - time(NULL) >= -1 && (time_t)a.tv_sec - time(NULL) <= 1);
+    v("horloge : base de temps", mach_timebase_info(&base) == KERN_SUCCESS && base.numer == 1 && base.denom == 1);
+    unsigned long t0 = mach_absolute_time();
+    v("horloge : attente jusqu'a une echeance", mach_wait_until(t0 + 100000000UL) == KERN_SUCCESS
+      && mach_absolute_time() - t0 >= 100000000UL && mach_absolute_time() - t0 < 1000000000UL);
+    v("horloge : echeance passee", mach_wait_until(1) == KERN_SUCCESS);
+    clock_get_time(c, &a);
+    v("horloge : clock_sleep relatif", clock_sleep(c, TIME_RELATIVE, (mach_timespec_t){ 0, 50000000 }, &b) == KERN_SUCCESS
+      && (b.tv_sec - a.tv_sec) * NSEC_PER_SEC + b.tv_nsec - a.tv_nsec >= 50000000UL);
+    v("horloge : clock_sleep absolu", clock_sleep(d, TIME_ABSOLUTE, (mach_timespec_t){ 1, 0 }, &r) == KERN_SUCCESS && r.tv_sec > 1);
+    v("horloge : temps incorrect", clock_sleep(c, TIME_RELATIVE, (mach_timespec_t){ 0, -1 }, NULL) == KERN_INVALID_ARGUMENT
+      && clock_get_time(77, &a) == KERN_INVALID_ARGUMENT && errno == 0);
+}
+
+static void *attend_semaphore(void *arg) { return (void *)(long)semaphore_wait(*(semaphore_t *)arg); }
+
+static void essais_semaphores(void)
+{
+    mach_port_t moi = mach_task_self();
+    static semaphore_t s, t;
+    pthread_t f[2];
+    void *r0, *r1;
+    errno = 0;
+    v("semaphore : creation", semaphore_create(moi, &s, SYNC_POLICY_FIFO, 1) == KERN_SUCCESS && s
+      && semaphore_create(moi, &t, SYNC_POLICY_FIFO, -1) == KERN_INVALID_ARGUMENT
+      && semaphore_create(moi, &t, SYNC_POLICY_FIFO, 0) == KERN_SUCCESS && s != t);
+    v("semaphore : pris sans attendre", semaphore_wait(s) == KERN_SUCCESS);
+    v("semaphore : delai nul", semaphore_timedwait(s, (mach_timespec_t){ 0, 0 }) == KERN_OPERATION_TIMED_OUT);
+    v("semaphore : delai", semaphore_timedwait(s, (mach_timespec_t){ 0, 40000000 }) == KERN_OPERATION_TIMED_OUT);
+    v("semaphore : signal garde", semaphore_signal(s) == KERN_SUCCESS && semaphore_wait(s) == KERN_SUCCESS);
+    pthread_create(&f[0], NULL, attend_semaphore, &s);
+    pthread_create(&f[1], NULL, attend_semaphore, &s);
+    usleep(100000);
+    struct mach_objet o;
+    int vu = 0;
+    for (int i = 0; mach_port_space_next(&i, &o) == KERN_SUCCESS; )
+        vu |= o.genre == OBJET_SEMAPHORE && o.nom == s && o.attentes == 2 && o.pid == getpid();
+    v("semaphore : inventaire", vu);
+    semaphore_signal_all(s);
+    pthread_join(f[0], &r0); pthread_join(f[1], &r1);
+    v("semaphore : tous reveilles", (long)r0 == KERN_SUCCESS && (long)r1 == KERN_SUCCESS);
+    v("semaphore : signal_all ne compte pas", semaphore_timedwait(s, (mach_timespec_t){ 0, 0 }) == KERN_OPERATION_TIMED_OUT);
+    fflush(stdout);
+    pid_t fils = fork();
+    int etat = 0;
+    if (!fils) _exit(semaphore_wait_signal(s, t) != KERN_SUCCESS);
+    v("semaphore : wait_signal signale", semaphore_wait(t) == KERN_SUCCESS);
+    semaphore_signal(s);
+    v("semaphore : entre processus", waitpid(fils, &etat, 0) == fils && WIFEXITED(etat) && !WEXITSTATUS(etat));
+    pthread_create(&f[0], NULL, attend_semaphore, &s);
+    usleep(100000);
+    v("semaphore : destruction", semaphore_destroy(moi, s) == KERN_SUCCESS);
+    pthread_join(f[0], &r0);
+    v("semaphore : attente terminee", (long)r0 == KERN_TERMINATED);
+    v("semaphore : nom perime", semaphore_signal(s) == KERN_INVALID_ARGUMENT);
+    fils = fork();
+    if (!fils) _exit(!(!setuid(1000) && semaphore_signal(t) == KERN_INVALID_RIGHT));
+    v("semaphore : autre utilisateur refuse", waitpid(fils, &etat, 0) == fils && WIFEXITED(etat) && !WEXITSTATUS(etat));
+    /* le semaphore disparait avec son createur */
+    int p[2];
+    semaphore_t u = 0;
+    if (!pipe(p)) {
+        fils = fork();
+        if (!fils) { semaphore_create(moi, &u, SYNC_POLICY_FIFO, 0); _exit(write(p[1], &u, sizeof u) != sizeof u); }
+        v("semaphore : fin du createur", read(p[0], &u, sizeof u) == sizeof u && waitpid(fils, &etat, 0) == fils
+          && u && semaphore_signal(u) == KERN_INVALID_ARGUMENT);
+        close(p[0]); close(p[1]);
+    }
+    v("semaphore : errno intact", semaphore_destroy(moi, t) == KERN_SUCCESS && errno == 0);
+}
+
+static void essais_taches(void)
+{
+    mach_port_t moi = mach_task_self();
+    struct task_basic_info b;
+    struct thread_basic_info f;
+    mach_msg_type_number_t n = TASK_BASIC_INFO_COUNT, nb = 0;
+    thread_t *fils = NULL;
+    task_t t = 0;
+    int pid = 0;
+    errno = 0;
+    v("tache : info", task_info(moi, TASK_BASIC_INFO, (task_info_t)&b, &n) == KERN_SUCCESS && b.thread_count == 1
+      && b.resident_size > 0 && b.resident_size <= b.virtual_size && !b.suspend_count);
+    v("tache : par pid", task_for_pid(moi, getpid(), &t) == KERN_SUCCESS && pid_for_task(t, &pid) == KERN_SUCCESS && pid == getpid());
+    v("tache : absente", task_for_pid(moi, 30000, &t) == KERN_INVALID_ARGUMENT);
+    n = 1;
+    v("tache : tampon trop court", task_info(moi, TASK_BASIC_INFO, (task_info_t)&b, &n) == KERN_INVALID_ARGUMENT);
+    n = THREAD_BASIC_INFO_COUNT;
+    v("tache : ses fils", task_threads(moi, &fils, &nb) == KERN_SUCCESS && nb == 1 && fils[0] == mach_thread_self()
+      && thread_info(fils[0], THREAD_BASIC_INFO, (thread_info_t)&f, &n) == KERN_SUCCESS
+      && f.thread_id == syscall(SYS_gettid, 0, 0, 0) && f.run_state == TH_STATE_RUNNING);
+    v("tache : liste rendue", vm_deallocate(moi, (vm_address_t)fils, nb * sizeof *fils) == KERN_SUCCESS);
+
+    vm_address_t a = 0;
+    mach_vm_address_t r;
+    mach_vm_size_t taille;
+    struct vm_region_basic_info g;
+    mach_port_t objet;
+    vm_size_t page = 0;
+    v("vm : page", host_page_size(mach_host_self(), &page) == KERN_SUCCESS && page == 4096);
+    v("vm : allocation", vm_allocate(moi, &a, 3 * 4096, VM_FLAGS_ANYWHERE) == KERN_SUCCESS && a && !*(char *)a);
+    vm_address_t deja = a;
+    v("vm : place prise", vm_allocate(moi, &deja, 4096, VM_FLAGS_FIXED) == KERN_NO_SPACE);
+    v("vm : protection", vm_protect(moi, a, 3 * 4096, 0, VM_PROT_READ) == KERN_SUCCESS);
+    r = a;
+    n = VM_REGION_BASIC_INFO_COUNT;
+    v("vm : region", mach_vm_region(moi, &r, &taille, VM_REGION_BASIC_INFO, (vm_region_info_t)&g, &n, &objet) == KERN_SUCCESS
+      && r == a && taille == 3 * 4096 && g.genre == VM_GENRE_PROJECTION && g.protection == VM_PROT_READ && g.resident_pages == 3);
+    r = 0;
+    int genres = 0, ordre = 1;
+    mach_vm_address_t avant = 0;
+    for (;;) {
+        n = VM_REGION_BASIC_INFO_COUNT;
+        if (mach_vm_region(moi, &r, &taille, VM_REGION_BASIC_INFO, (vm_region_info_t)&g, &n, &objet) != KERN_SUCCESS) break;
+        ordre &= r >= avant && taille > 0;
+        genres |= 1 << g.genre;
+        avant = r += taille;
+    }
+    v("vm : programme, projection et pile, en ordre", ordre && (genres & (1 << VM_GENRE_PROGRAMME))
+      && (genres & (1 << VM_GENRE_PROJECTION)) && (genres & (1 << VM_GENRE_PILE)));
+    v("vm : rendue", vm_deallocate(moi, a, 3 * 4096) == KERN_SUCCESS);
+    fflush(stdout);
+    pid_t p = fork();
+    int etat = 0;
+    if (!p) _exit(!(!setuid(1000) && task_for_pid(moi, getppid(), &t) == KERN_FAILURE));
+    v("tache : autre utilisateur refuse", waitpid(p, &etat, 0) == p && WIFEXITED(etat) && !WEXITSTATUS(etat));
+    v("tache : errno intact", errno == 0);
+}
+
+static void essais_sysctl(void)
+{
+    int page = 0, mib[CTL_MAXNAME];
+    unsigned long memoire = 0;
+    char t[64];
+    size_t n = sizeof page, m = CTL_MAXNAME;
+    v("sysctl : entier", !sysctlbyname("hw.pagesize", &page, &n, 0, 0) && page == 4096 && n == sizeof page);
+    n = sizeof memoire;
+    v("sysctl : entier long", !sysctlbyname("hw.memsize", &memoire, &n, 0, 0) && memoire > 1UL << 24);
+    n = sizeof t;
+    v("sysctl : texte", !sysctlbyname("kern.ostype", t, &n, 0, 0) && !strcmp(t, "POSIX-NOYAU") && n == 12);
+    n = 0;
+    v("sysctl : taille demandee", !sysctlbyname("kern.ostype", 0, &n, 0, 0) && n == 12);
+    n = 3;
+    v("sysctl : place insuffisante", sysctlbyname("kern.ostype", t, &n, 0, 0) == -1 && errno == ENOMEM);
+    n = sizeof t;
+    v("sysctl : noms ajoutes", !sysctlbyname("machdep.cpu.vendor", t, &n, 0, 0) && strlen(t) == 12);
+    v("sysctl : nom inconnu", sysctlbyname("kern.rien", t, &n, 0, 0) == -1 && errno == ENOENT);
+    v("sysctl : lecture seule", sysctlbyname("kern.hz", 0, 0, "1", 1) == -1 && errno == EPERM);
+    n = sizeof page;
+    v("sysctl : par numeros", !sysctlnametomib("hw.pagesize", mib, &m) && m == 2 && mib[0] == CTL_HW && mib[1] == HW_PAGESIZE
+      && !sysctl(mib, 2, &page, &n, 0, 0) && page == 4096);
+}
+
 static volatile unsigned long puits;
 static void essais_pc_sample(void)
 {
@@ -1047,6 +1215,10 @@ int main(int ac, char **av)
     essais_mach();
     essais_gsync();
     essais_pc_sample();
+    essais_horloges();
+    essais_semaphores();
+    essais_taches();
+    essais_sysctl();
     essais_tailles();
     essais_fparseln();
     essais_pidfile();

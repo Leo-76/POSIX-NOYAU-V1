@@ -1,0 +1,10 @@
+vmmap - montrer les regions de la memoire d'un processus
+
+SYNOPSIS
+    vmmap pid
+
+DESCRIPTION
+    Une ligne par region : programme, tas, projection (mmap) ou pile, avec ses
+    adresses, sa taille, les Ko presents, ses droits (ceux de la projection ; le
+    noyau ne retire pas le droit d'execution), et le numero d'inode d'un fichier
+    projete. On ne voit que les processus de son utilisateur ; root les voit tous.

@@ -597,6 +597,11 @@ static long appel(struct cadre *c)
     case SYS_kqueue: return sys_kqueue((int)a);
     case SYS_kevent: return sys_kevent((int)a, b);
     case SYS_gsync: return sys_gsync(a);
+    case SYS_mach_clock: return sys_mach_clock((int)a, (int)b, d);
+    case SYS_semaphore: return sys_semaphore(a);
+    case SYS_mach_task: return sys_mach_task((int)a, (u32)b, d);
+    case SYS_mib: return sys_mib(a, (long)b);
+    case SYS_mach_objet: return sys_mach_objet(a, b);
     case SYS_pc_sample: return sys_pc_sample(a);
     case SYS_mach_port: return sys_mach_port((int)a, (u32)b, d);
     case SYS_mach_msg: return sys_mach_msg(a);

@@ -11,6 +11,8 @@ struct ipc_port *ipc_port_trouve(mach_port_t nom)
     return nom && i < NPORT && ports[i].nom == nom ? &ports[i] : NULL;
 }
 
+struct ipc_port *ipc_port_case(int i) { return &ports[i]; }
+
 static void detruit(struct ipc_port *p)
 {
     for (; p->lus != p->ecrits; p->lus++) page_free(p->file[p->lus % MACH_PORT_QLIMIT].page);
