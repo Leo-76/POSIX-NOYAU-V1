@@ -61,6 +61,23 @@ typedef struct { atomic_bool v; } atomic_flag;
 #define atomic_fetch_or(p, v) __atomic_fetch_or(p, v, __ATOMIC_SEQ_CST)
 #define atomic_fetch_and(p, v) __atomic_fetch_and(p, v, __ATOMIC_SEQ_CST)
 #define atomic_fetch_xor(p, v) __atomic_fetch_xor(p, v, __ATOMIC_SEQ_CST)
+#ifdef __c17__
+/* c17 n'a pas d'expressions-instructions : ses fonctions integrees suffisent */
+#undef __c11_ou_gnu_store
+#define __c11_ou_gnu_store(p, v, o) __atomic_store_n(p, v, o)
+#undef atomic_is_lock_free
+#define atomic_is_lock_free(p) (sizeof *(p) <= 8)
+#undef atomic_compare_exchange_strong_explicit
+#define atomic_compare_exchange_strong_explicit(p, a, v, s, e) __atomic_compare_exchange_n(p, a, v, 0, s, e)
+#undef atomic_fetch_add_explicit
+#undef atomic_fetch_sub_explicit
+#undef atomic_fetch_add
+#undef atomic_fetch_sub
+#define atomic_fetch_add_explicit(p, v, o) __c11_atomic_fetch_add(p, v, o)
+#define atomic_fetch_sub_explicit(p, v, o) __c11_atomic_fetch_sub(p, v, o)
+#define atomic_fetch_add(p, v) __c11_atomic_fetch_add(p, v, __ATOMIC_SEQ_CST)
+#define atomic_fetch_sub(p, v) __c11_atomic_fetch_sub(p, v, __ATOMIC_SEQ_CST)
+#endif
 #define atomic_flag_test_and_set_explicit(f, o) __atomic_exchange_n(&(f)->v, 1, o)
 #define atomic_flag_test_and_set(f) atomic_flag_test_and_set_explicit(f, __ATOMIC_SEQ_CST)
 #define atomic_flag_clear_explicit(f, o) __atomic_store_n(&(f)->v, 0, o)

@@ -27,7 +27,7 @@ enum { S_TYPEDEF = 1, S_STATIC = 2, S_EXTERN = 4, S_FIL = 8 };
 static Type *specificateurs(int *stockage)
 {
     Type *t = NULL;
-    int longs = 0, courts = 0, signe = 0, non_signe = 0, q = 0, base = 0;   /* base : 1 void, 2 char, 3 int, 4 float, 5 double, 6 bool */
+    int longs = 0, courts = 0, signe = 0, non_signe = 0, q = 0, atom = 0, base = 0;   /* base : 1 void, 2 char, 3 int, 4 float, 5 double, 6 bool */
     for (;;) {
         if (accepte_attributs(NULL)) continue;
         if (mot->genre != T_IDENT) break;
@@ -39,7 +39,12 @@ static Type *specificateurs(int *stockage)
         if (accepte("restrict") || accepte("inline") || accepte("_Noreturn") || accepte("register") || accepte("auto")) continue;
         if (accepte("_Alignas")) { exige("("); if (est_type(mot)) { int s = 0; char *n = NULL; declarateur(specificateurs(&s), &n); } else constante_entiere(); exige(")"); continue; }
         if (accepte("_Thread_local")) { *stockage |= S_FIL; continue; }
-        if (est(mot, "_Atomic") || est(mot, "_Complex")) ERR_MOT(mot, "%s n'est pas compile par c17", mot->t);
+        if (accepte("_Atomic")) {
+            atom = 1;
+            if (accepte("(")) { t = nom_de_type(); exige(")"); }          /* _Atomic(type) */
+            continue;
+        }
+        if (est(mot, "_Complex")) ERR_MOT(mot, "%s n'est pas compile par c17", mot->t);
         if (accepte("void")) { base = 1; continue; }
         if (accepte("char")) { base = 2; continue; }
         if (accepte("int")) { base = 3; continue; }
@@ -79,5 +84,6 @@ static Type *specificateurs(int *stockage)
         else if (longs) t = non_signe ? &t_ulong : &t_long;
         else t = non_signe ? &t_uint : &t_int;        /* "int" implicite : signed, unsigned */
     }
-    return qualifie(t, q);
+    t = qualifie(t, q);
+    return atom ? atomique(t, mot) : t;
 }

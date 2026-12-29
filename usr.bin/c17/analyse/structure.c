@@ -29,7 +29,7 @@ static Type t_void = { K_VOID, 0, 1, 1 }, t_bool = { K_BOOL, 1, 1, 1 }, t_char =
 /* types distincts pour _Generic et les champs de bits, identiques par ailleurs */
 static Type t_schar = { K_CHAR, 0, 1, 1 }, t_llong = { K_LONG, 0, 8, 8 }, t_ullong = { K_LONG, 1, 8, 8 }, t_enum = { K_INT, 0, 4, 4 };
 
-enum { Q_CONST = 1, Q_VOLATILE = 2 };
+enum { Q_CONST = 1, Q_VOLATILE = 2, Q_ATOMIC = 4 };
 static Type *nu(Type *t) { return t->sans ? t->sans : t; }
 static Type *tableau(Type *b, long n);
 static Type *qualifie(Type *t, int q)
@@ -99,7 +99,7 @@ static Var *declare(const char *n, Type *t)
 /* ---------- arbre ---------- */
 enum { N_NUM, N_VAR, N_AFFECTE, N_COMPOSE, N_POSTINC, N_ADRESSE, N_DEREF, N_MEMBRE, N_NON, N_COMPL, N_NEG,
        N_ADD, N_SUB, N_MUL, N_DIV, N_MOD, N_ET, N_OU, N_XOR, N_DECG, N_DECD, N_EQ, N_NE, N_LT, N_LE,
-       N_ETLOG, N_OULOG, N_COND, N_VIRGULE, N_CONVERSION, N_CLASSE, N_APPEL, N_VA_DEBUT, N_VA_ARG, N_VA_COPIE, N_INIT, N_LITTERAL, N_TAILLE,
+       N_ETLOG, N_OULOG, N_COND, N_VIRGULE, N_CONVERSION, N_CLASSE, N_APPEL, N_VA_DEBUT, N_VA_ARG, N_VA_COPIE, N_INIT, N_LITTERAL, N_TAILLE, N_ECHANGE, N_CAS_ATOMIQUE, N_BARRIERE,
        /* instructions */
        I_RIEN, I_EXPR, I_SI, I_POUR, I_FAIRE, I_SELON, I_CAS, I_SORTIR, I_CONTINUER, I_ALLER, I_MARQUE, I_BLOC, I_RETOUR, I_TAILLE, I_VLA };
 struct noeud {
@@ -129,8 +129,10 @@ static long constante_entiere(void);
 static long evalue(Noeud *n, Var **sym);
 static Type *specificateurs(int *stockage);
 static Type *declarateur(Type *base, char **nom);
+static Type *nom_de_type(void), *atomique(Type *t, Mot *m);
 static int est_type(Mot *m);
 static Var *chaine_anonyme(const char *octets, int n);
+static Noeud *dereference(Noeud *a, Mot *m);
 static Noeud *litteral_compose(Type *t);
 static void pas_long_double(Type *t, Mot *m) { if (reel(t) && t->taille == 16) ERR_MOT(m, "long double n'est pas compile par c17"); }
 
@@ -199,6 +201,11 @@ static int est_constante(Noeud *n)
     if (n->genre == N_COND) return est_constante(n->c) && est_constante(n->g) && est_constante(n->d);
     if (n->genre >= N_ADD && n->genre <= N_OULOG) return est_constante(n->g) && est_constante(n->d);
     return 0;
+}
+static Type *atomique(Type *t, Mot *m)
+{
+    if (!scalaire(t)) ERR_MOT(m, "c17 ne compile _Atomic que pour les entiers, les nombres a virgule et les pointeurs");
+    return qualifie(t, Q_ATOMIC);
 }
 static Noeud *addition(Noeud *a, Noeud *b, int moins, Mot *m)
 {
@@ -325,6 +332,7 @@ static Type *structure(int est_union)
             Type *mt = est(mot, ":") ? base : declarateur(base, &n);
             long largeur = -1;
             if (accepte(":")) {
+                if (mt->qual & Q_ATOMIC) ERR_MOT(mot, "champ de bits _Atomic non compile par c17");
                 if (!entier(mt)) ERR_MOT(mot, "champ de bits non entier");
                 largeur = constante_entiere();
                 if (largeur < 0 || largeur > (mt->k == K_BOOL ? 1 : 8 * mt->taille) || (!largeur && n)) ERR_MOT(mot, "largeur de champ de bits incorrecte");

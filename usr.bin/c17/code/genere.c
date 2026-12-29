@@ -28,6 +28,41 @@ static void argument_variable(Noeud *n)
     ici(fin);
     charge(t);
 }
+/* xchg [rdi] avec rax (modrm 07) ou rcx (0F) */
+static void echange(int taille, int modrm)
+{
+    int m = modrm == 0x07 ? 0x07 : 0x0F;
+    if (taille == 1) o2(0x86, m); else if (taille == 2) o3(0x66, 0x87, m); else if (taille == 4) o2(0x87, m); else o3(0x48, 0x87, m);
+}
+static void echange_si_egal(int taille)          /* lock cmpxchg [rdi],rdx ; compare avec rax */
+{
+    o1(0xF0);
+    if (taille == 2) o1(0x66);
+    if (taille == 8) o1(0x48);
+    o3(0x0F, taille == 1 ? 0xB0 : 0xB1, 0x17);
+}
+/* objet op= operande, recommence tant qu'un autre fil a change l'objet entre la lecture et l'ecriture */
+static void boucle_atomique(Noeud *objet, Noeud *operande, int op, Type *t, int rend_ancien)
+{
+    Type *type = objet->type;
+    int reprise = etiquette_neuve();
+    adresse(objet); pousse();
+    genere(operande); pousse();
+    ici(reprise);
+    o1(0x48); o4(0x8B, 0x44, 0x24, 0x08);              /* mov rax,[rsp+8] */
+    charge(type); pousse();                            /* la valeur lue */
+    convertit(type, t);
+    o1(0x48); o4(0x8B, 0x7C, 0x24, 0x08);              /* mov rdi,[rsp+8] : l'operande */
+    if (reel(t)) operation_reelle(op, t, 0); else operation(op, t, t->uns);
+    convertit(t, type);
+    o3(0x48, 0x89, 0xC2);                              /* rdx = nouvelle valeur */
+    tire_rax();
+    o1(0x48); o4(0x8B, 0x7C, 0x24, 0x08);              /* mov rdi,[rsp+8] : l'objet */
+    echange_si_egal(type->taille);
+    saut(0x85, reprise);
+    if (!rend_ancien) o3(0x48, 0x89, 0xD0);
+    o4(0x48, 0x83, 0xC4, 0x10); profondeur -= 2;
+}
 static void genere(Noeud *n)
 {
     switch (n->genre) {
@@ -36,9 +71,32 @@ static void genere(Noeud *n)
     case N_VAR: case N_DEREF: case N_LITTERAL: adresse(n); charge(n->type); return;
     case N_MEMBRE: adresse(n); if (champ(n)) charge_champ(n->membre); else charge(n->type); return;
     case N_ADRESSE: adresse(n->g); return;
-    case N_AFFECTE: adresse(n->g); pousse(); genere(n->d); if (champ(n->g)) range_champ(n->g->membre); else range(n->type); return;
+    case N_AFFECTE:
+        adresse(n->g); pousse(); genere(n->d);
+        if (champ(n->g)) range_champ(n->g->membre);
+        else if (n->g->type->qual & Q_ATOMIC) {          /* xchg d'une copie : rax garde la valeur */
+            tire_rdi(); o3(0x48, 0x89, 0xC1); echange(n->g->type->taille, 0x0F);
+        } else range(n->type);
+        return;
+    case N_ECHANGE: adresse(n->g); pousse(); genere(n->d); tire_rdi(); echange(n->g->type->taille, 0x07); normalise(n->type); return;
+    case N_BARRIERE: if (n->val) o3(0x0F, 0xAE, 0xF0); return;          /* mfence */
+    case N_CAS_ATOMIQUE: {
+        int taille = n->g->type->taille, egal = etiquette_neuve();
+        adresse(n->g); pousse(); genere(n->d); pousse(); genere(n->c);
+        o3(0x48, 0x89, 0xC2);                              /* rdx = nouvelle valeur */
+        o1(0x5E); profondeur--; tire_rdi();                /* rsi = valeur attendue, rdi = objet */
+        o3(0x48, 0x89, 0xF0); charge(n->g->type);
+        echange_si_egal(taille);
+        o3(0x0F, 0x94, 0xC1);                              /* sete cl */
+        saut(0x84, egal);
+        if (taille == 1) o2(0x88, 0x06); else if (taille == 2) o3(0x66, 0x89, 0x06); else if (taille == 4) o2(0x89, 0x06); else o3(0x48, 0x89, 0x06);
+        ici(egal);
+        o3(0x0F, 0xB6, 0xC1);
+        return;
+    }
     case N_COMPOSE: {
         Type *t = n->c->type;
+        if (n->g->type->qual & Q_ATOMIC) { boucle_atomique(n->g, n->d, n->op, t, (int)n->val); return; }
         adresse(n->g); pousse();
         genere(n->d); pousse();
         o1(0x48); o4(0x8B, 0x44, 0x24, 0x08);          /* mov rax,[rsp+8] */
@@ -51,6 +109,11 @@ static void genere(Noeud *n)
         return;
     }
     case N_POSTINC:
+        if (n->g->type->qual & Q_ATOMIC) {
+            Type *t = reel(n->type) ? n->type : &t_long;
+            boucle_atomique(n->g, constante(reel(t) ? bits_reels(t, n->val) : n->val, t), N_ADD, t, 1);
+            return;
+        }
         adresse(n->g); pousse();
         if (champ(n->g)) {          /* ancienne valeur sous l'adresse, puis rangement */
             Membre *m = n->g->membre;

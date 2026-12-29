@@ -38,3 +38,4 @@ Ce qui a change (decembre 2026)
 - c17 : definitions de fonctions a l'ancienne ; const et volatile pris en compte par _Generic
 - c17 : tableaux de taille variable (locaux, parametres, sizeof, typedef)
 - c17 et libc : _Thread_local (bloc par fil, pose au demarrage et par pthread_create)
+- c17 : _Atomic sur les types scalaires et les operations de <stdatomic.h>

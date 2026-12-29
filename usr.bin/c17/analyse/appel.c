@@ -6,6 +6,7 @@ static Type *declarateur(Type *t, char **nom)
         for (;;) {
             if (accepte("const")) t = qualifie(t, Q_CONST);
             else if (accepte("volatile")) t = qualifie(t, Q_VOLATILE);
+            else if (accepte("_Atomic")) t = atomique(t, mot);
             else if (!accepte("restrict") && !accepte_attributs(NULL)) break;
         }
     }

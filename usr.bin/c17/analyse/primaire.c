@@ -86,6 +86,68 @@ static Noeud *generique(Mot *m)
     if (!choisi && !(choisi = defaut)) ERR_MOT(m, "_Generic : aucun type ne convient");
     return choisi;
 }
+/* les operations atomiques de <stdatomic.h> ; l'ordre memoire demande est lu puis ignore, x86 et les
+   instructions verrouillees donnant l'ordre le plus fort */
+static void ordres(void) { while (accepte(",")) affectation(); exige(")"); }
+static Noeud *cible_atomique(Mot *m)
+{
+    Noeud *p = valeur(affectation());
+    if (p->type->k != K_PTR) ERR_MOT(m, "pointeur attendu");
+    Noeud *n = dereference(p, m);
+    n->type = atomique(n->type, m);
+    return n;
+}
+static Noeud *integree_atomique(Mot *m)
+{
+    const char *nom = m->t;
+    static const struct { const char *nom; int op; } calculs[] = { { "add", N_ADD }, { "sub", N_SUB }, { "or", N_OU }, { "and", N_ET }, { "xor", N_XOR } };
+    int c11 = !strncmp(nom, "__c11_atomic_fetch_", 19);          /* le pas d'un pointeur est alors l'element */
+    if (!strcmp(nom, "__atomic_thread_fence") || !strcmp(nom, "__atomic_signal_fence")) {
+        exige("("); affectation(); exige(")");
+        Noeud *n = noeud(N_BARRIERE);
+        n->val = nom[9] == 't'; n->type = &t_void;
+        return n;
+    }
+    if (c11 || !strncmp(nom, "__atomic_fetch_", 15)) {
+        const char *op = nom + (c11 ? 19 : 15);
+        for (int i = 0; i < 5; i++) if (!strcmp(op, calculs[i].nom)) {
+            exige("(");
+            Noeud *a = cible_atomique(m); exige(",");
+            Noeud *b = valeur(affectation()); exige_scalaire(b);
+            ordres();
+            Noeud *n = noeud(N_COMPOSE);
+            n->g = a; n->op = calculs[i].op; n->type = nu(a->type); n->val = 1;          /* rend l'ancienne valeur */
+            Type *t = a->type->k == K_PTR ? &t_long : commun(nu(a->type), b->type, m);
+            b = converti(b, t);
+            if (c11 && a->type->k == K_PTR) b = binaire(N_MUL, b, taille_exp(a->type->base), t);
+            n->d = b; n->c = constante(0, t);
+            return n;
+        }
+        return NULL;
+    }
+    if (!strcmp(nom, "__atomic_load_n")) { exige("("); Noeud *a = cible_atomique(m); ordres(); return a; }
+    if (!strcmp(nom, "__atomic_store_n") || !strcmp(nom, "__atomic_exchange_n")) {
+        exige("(");
+        Noeud *a = cible_atomique(m); exige(",");
+        Noeud *n = affecte(a, affectation(), m);
+        ordres();
+        if (nom[9] == 'e') n->genre = N_ECHANGE; else n->type = &t_void;
+        return n;
+    }
+    if (!strcmp(nom, "__atomic_compare_exchange_n")) {
+        exige("(");
+        Noeud *n = noeud(N_CAS_ATOMIQUE);
+        Noeud *a = cible_atomique(m); exige(",");
+        n->g = a;
+        n->d = valeur(affectation()); exige(",");
+        if (n->d->type->k != K_PTR) ERR_MOT(m, "pointeur vers la valeur attendue");
+        n->c = converti(valeur(affectation()), a->type);
+        ordres();
+        n->type = &t_bool;
+        return n;
+    }
+    return NULL;
+}
 static Noeud *primaire(void)
 {
     Mot *m = mot;
@@ -164,6 +226,7 @@ static Noeud *primaire(void)
     if (!v) {
         Noeud *f = integree(m->t);
         if (f) return f;
+        if (!strncmp(m->t, "__atomic_", 9) || !strncmp(m->t, "__c11_atomic_", 13)) if ((f = integree_atomique(m))) return f;
         if (!est(mot, "(")) ERR_MOT(m, "nom non declare : %s", m->t);
         ERR_MOT(m, "fonction non declaree : %s", m->t);
     }
