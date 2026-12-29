@@ -26,6 +26,6 @@ long sys_rfork(int drapeaux)
         p->cloexec = 0;
     }
     /* detache : adopte tout de suite, le pere n'a ni SIGCHLD ni wait a faire */
-    if (drapeaux & RFNOWAIT) p->ppid = 1;
+    if (drapeaux & RFNOWAIT) p->ppid = faucheur_de(cur)->pid;
     return pid;
 }

@@ -23,7 +23,7 @@ static int transfert(struct proc *p, u64 adr, u8 *o, int ecriture)
 }
 long ptrace_appel(int req, int pid, u64 adr, u64 donnee)
 {
-    if (req == PT_TRACEME) { cur->suivi = 1; return 0; }
+    if (req == PT_TRACEME) { if (cur->sans_trace) return -EPERM; cur->suivi = 1; return 0; }
     struct proc *p = NULL;
     for (int i = 0; i < NPROC; i++) if (procs[i].etat != LIBRE && procs[i].pid == pid) p = &procs[i];
     if (!p || !p->suivi || p->ppid != cur->pid) return -ESRCH;

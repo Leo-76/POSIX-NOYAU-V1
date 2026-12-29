@@ -1,0 +1,18 @@
+proccontrol - regler un processus : trace, privileges, orphelins
+
+SYNOPSIS
+    proccontrol -m trace|nonewprivs -s enable|disable (-p pid | commande [arg...])
+    proccontrol -m trace|nonewprivs|reaper -q [-p pid]
+    proccontrol -m reaper -s enable [-k] commande [arg...]
+
+DESCRIPTION
+    Emploie l'appel procctl. -m trace -s disable interdit a ptrace et ktrace
+    de suivre la commande, meme apres execve. -m nonewprivs -s enable fait
+    ignorer les bits set-uid et set-gid a la commande et a sa descendance, sans
+    retour possible. -q montre l'etat du processus -p, ou du shell appelant.
+    -m reaper lance la commande puis attend aussi les orphelins qu'elle laisse ;
+    -k les tue quand la commande se termine. Le mode reaper est propre a ce
+    systeme.
+
+VOIR AUSSI
+    ktrace, ps

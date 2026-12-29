@@ -583,6 +583,7 @@ static long appel(struct cadre *c)
     case SYS_rfork: return sys_rfork((int)a);
     case SYS_close_range: return sys_close_range(a, b, (int)d);
     case SYS_issetugid: return sys_issetugid();
+    case SYS_procctl: return sys_procctl((int)a, (int)b, d);
     case SYS_kqueue: return sys_kqueue((int)a);
     case SYS_kevent: return sys_kevent((int)a, b);
     case SYS_gsync: return sys_gsync(a);

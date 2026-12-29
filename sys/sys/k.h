@@ -267,4 +267,6 @@ long sys_ppoll(u64 u, u64 nb, u64 udelai, u64 umasque);
 long sys_fexecve(int fd, u64 argv, u64 envp);
 /* bsd/kern/kern_fork.c, kern_descrip.c, kern_prot.c */
 long sys_rfork(int drapeaux), sys_close_range(u64 bas, u64 haut, int drapeaux), sys_issetugid(void);
+/* bsd/kern/kern_procctl.c */
+long sys_procctl(int, int, u64); struct proc *faucheur_de(struct proc *);
 #endif

@@ -39,5 +39,6 @@
 #include "systemv/mach_msg.c"
 #include "systemv/gsync.c"
 #include "systemv/rfork.c"
+#include "systemv/procctl.c"
 #include "systemv/waitid.c"
 #include "systemv/ppoll.c"
