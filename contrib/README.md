@@ -13,3 +13,8 @@ Du code qui a sa propre construction et que V1 ne compile pas.
 - `pile-tcpip/` : une pile TCP/IP (ARP, IPv4, ICMP, UDP, TCP) en programme ordinaire, du même auteur
   que V1. `make test` passe aussi sur macOS ; le programme `pile` demande les en-têtes de Linux. La
   construction de V1 ne la compile pas et le noyau ne l'utilise pas. Voir son README.
+- `bsd43-mecanismes/` : des mécanismes dans l'esprit de 4.3BSD et 4.4BSD, en programmes ordinaires, du même
+  auteur que V1, avec leurs essais (`make`). La construction de V1 ne les compile pas.
+- `apue-3e/` : les programmes et exercices d'*Advanced Programming in the UNIX Environment* (3e édition)
+  réécrits par le même auteur que V1, pour Linux ; le livre n'est ni copié ni inclus. La construction de V1
+  ne les compile pas. Voir leur README.
