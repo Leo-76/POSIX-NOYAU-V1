@@ -1,0 +1,11 @@
+getopt - mettre en ordre les options d'un script
+
+SYNOPSIS
+    getopt lettres parametre...
+
+DESCRIPTION
+    Lit les parametres selon les lettres admises (une lettre suivie de : prend
+    une valeur) et les reecrit separes : options, --, puis le reste. S'emploie
+    ainsi : set -- $(getopt ab: "$@"). Une option inconnue donne le code 1 et
+    rien n'est ecrit. Les valeurs contenant des blancs ne sont pas protegees :
+    preferer getopts, commande du shell.

@@ -1,0 +1,13 @@
+pgrep - chercher des processus par leur nom
+
+SYNOPSIS
+    pgrep [-ilnovx] [-d sep] [-g groupe] [-P pere] [-s session] [-u utilisateur] motif
+
+DESCRIPTION
+    Ecrit le numero des processus dont le nom correspond au motif (expression
+    rationnelle etendue). -x exige le nom entier, -i ignore la casse, -v prend
+    les autres, -n le plus grand numero, -o le plus petit, -l ajoute le nom, -d
+    change le separateur. -P, -g, -s et -u choisissent par pere, groupe, session
+    ou utilisateur ; le motif est alors facultatif. Code 0 si un processus est
+    trouve, 1 sinon, 2 si la commande est mal ecrite. Seul le nom du programme
+    est examine (31 caracteres), pas ses arguments.

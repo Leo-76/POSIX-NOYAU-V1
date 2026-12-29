@@ -1,0 +1,11 @@
+killall - envoyer un signal a tous les processus d'un nom
+
+SYNOPSIS
+    killall [-signal] [-qsv] [-u utilisateur] nom...
+
+DESCRIPTION
+    Envoie SIGTERM, ou le signal donne, aux processus qui portent exactement ce
+    nom. -s montre les commandes kill sans rien envoyer, -v les montre et envoie,
+    -q tait le message quand rien n'est trouve. -u se limite a un utilisateur ;
+    sans nom, tous ses processus sont vises. Code 1 si un nom n'est pas trouve ou
+    si un envoi echoue.

@@ -37,7 +37,7 @@ tape(b"FINTEST\n"); lit(2); j = b""
 tape(b"sh /tmp/t.sh\n"); lit(300, b"shell : "); lit(1)
 texte = j.decode(errors="replace").replace("\r", "")
 print("\n".join(l for l in texte.split("\n") if "ECHEC" in l or "shell :" in l or "sh:" in l))
-bon = "shell : 536/536" in texte
+bon = "shell : 562/562" in texte
 res = [
     essai("fleche haut : rappelle la ligne", b"echo un-$((1+1))\n", b"\nun-2"),
     essai("... et l'execute", b"\x1b[A\n", b"\nun-2"),

@@ -18,7 +18,7 @@
 - à la manière de GNU (`gnu/`) : `tac`, `shuf`, `stat`, `nproc`, `md5sum`, `sha1sum`, `truncate`
 - à la manière de Darwin (`xnu/`) : `sw_vers`, `sysctl`, `vm_stat`
 - à la manière de BSD (`bsd/`) : `jot`, `lam`, `rs`, `printenv`, `whoami`, `mktemp`, `hostname`, `groups`, `uptime`,
-  `column`, `hexdump`, `dmesg`
+  `column`, `hexdump`, `dmesg`, `pgrep`, `pkill`, `killall`, `getopt`, `uuidgen`, `whereis`, `colrm`, `fsync`
 
 ## Tâches différées
 

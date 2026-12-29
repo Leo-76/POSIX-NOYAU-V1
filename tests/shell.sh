@@ -668,4 +668,35 @@ gencat c.cat m; v gencat $? 0
 printf '$set 2\n2\n3 encore \\\nsuite\n' > m2; gencat c.cat m2
 v gencat-maj "$(gencat - m m2 | wc -c)" "$(wc -c < c.cat)"
 cd /; rm -rf /tmp/ic
+# pgrep, pkill, killall : sur des sleep lances par ce shell
+sleep 30 & a=$!; sleep 30 & b=$!; sleep 1
+v pgrep "$(pgrep -x -P $$ sleep | tr '\n' ' ')" "$a $b "
+v pgrep-d "$(pgrep -d , -P $$ '^sle')" "$a,$b"
+v pgrep-l "$(pgrep -l -n -P $$ sleep)" "$b sleep"
+v pgrep-o "$(pgrep -o -P $$ -u root sleep)" $a
+pgrep -x slee; v pgrep-aucun $? 1
+pgrep 2>/dev/null; v pgrep-usage $? 2
+v killall-s "$(killall -s -KILL sleep | tr '\n' /)" "kill -KILL $a/kill -KILL $b/"
+pkill -n -P $$ sleep; v pkill $? 0
+wait $b; v pkill-signal $? 143
+killall -9 sleep; v killall $? 0
+wait $a; v killall-signal $? 137
+killall sleep 2>/dev/null; v killall-aucun $? 1
+# getopt, uuidgen, whereis, colrm, fsync
+v getopt "$(getopt ab: -a -bval x y)" "-a -b val -- x y"
+v getopt-groupe "$(getopt ab: -ab 2 -- -z)" "-a -b 2 -- -z"
+getopt a -z 2>/dev/null; v getopt-inconnue $? 1
+u=$(uuidgen)
+v uuidgen "$(echo $u | grep -c '^[0-9a-f]\{8\}-[0-9a-f]\{4\}-4[0-9a-f]\{3\}-[89ab][0-9a-f]\{3\}-[0-9a-f]\{12\}$')" 1
+v uuidgen-n "$(uuidgen -n 3 | sort -u | wc -l | tr -d ' ')" 3
+v whereis "$(whereis colrm)" "colrm: /bin/colrm /usr/share/man/man1/colrm.1"
+v whereis-b "$(whereis -b colrm)" "colrm: /bin/colrm"
+whereis absent >/dev/null; v whereis-absent $? 1
+v colrm "$(echo abcdefg | colrm 3 5)" abfg
+v colrm-fin "$(printf 'abcdef\nxy\n' | colrm 3 | tr '\n' /)" "ab/xy/"
+v colrm-utf8 "$(printf 'a\303\251b\n' | colrm 2 2)" ab
+colrm 0 2>/dev/null </dev/null; v colrm-usage $? 1
+echo donnees > /tmp/fs.$$; fsync /tmp/fs.$$; v fsync $? 0
+fsync /tmp/absent 2>/dev/null; v fsync-absent $? 1
+rm -f /tmp/fs.$$
 echo "shell : $((n-e))/$n"

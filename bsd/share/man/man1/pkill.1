@@ -1,0 +1,9 @@
+pkill - envoyer un signal aux processus choisis par leur nom
+
+SYNOPSIS
+    pkill [-signal] [-inovx] [-g groupe] [-P pere] [-s session] [-u utilisateur] motif
+
+DESCRIPTION
+    Choisit les processus comme pgrep et leur envoie SIGTERM, ou le signal donne
+    en premier (-9, -KILL ou -SIGKILL). Code 0 si un processus est trouve, 1
+    sinon, 2 si la commande est mal ecrite, 3 si un envoi echoue.
