@@ -3,6 +3,7 @@
 #include <libc.h>
 #include <poll.h>
 #include <stdlib.h>
+#include <sys/mman.h>
 #include <unistd.h>
 #include <netdb.h>
 #include <net/if.h>
@@ -37,6 +38,39 @@ static int ecrit_autre(void)
     if (f < 0 || ftruncate(f, 0)) return 5;
     return 0;
 }
+/* projections partagees : la premiere ecriture d'un non-root retire les bits set-uid et set-gid */
+static int ecrit_projete(void)
+{
+    if (ordinaire()) return 1;
+    int f = open("/tmp/essai_sys/proj", O_RDWR), g = open("/tmp/essai_sys/prot", O_RDWR);
+    char *a = mmap(0, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, f, 0);
+    char *b = mmap(0, 4096, PROT_READ, MAP_SHARED, g, 0);
+    if (a == MAP_FAILED || b == MAP_FAILED || a[0] != 'a') return 2;
+    if (mode_de("/tmp/essai_sys/proj") != 06777) return 3;          /* projeter sans ecrire ne change rien */
+    a[0] = 'z';
+    if (mode_de("/tmp/essai_sys/proj") != 0777 || a[0] != 'z') return 4;
+    if (mprotect(b, 4096, PROT_READ | PROT_WRITE)) return 5;
+    if (mode_de("/tmp/essai_sys/prot") != 06777) return 6;
+    int z = open("/dev/zero", O_RDONLY);                             /* ecriture faite par le noyau */
+    if (read(z, b, 1) != 1 || mode_de("/tmp/essai_sys/prot") != 0777) return 7;
+    cree("/tmp/essai_sys/apres", 0600);                              /* bits poses apres la projection */
+    int h = open("/tmp/essai_sys/apres", O_RDWR);
+    char *c = mmap(0, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, h, 0);
+    c[0] = '1';
+    if (chmod("/tmp/essai_sys/apres", 04700)) return 8;
+    c[0] = '2';
+    return mode_de("/tmp/essai_sys/apres") == 0700 ? 0 : 9;
+}
+static int root_projete(void)
+{
+    int f = open("/tmp/essai_sys/projroot", O_RDWR);
+    char *a = mmap(0, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, f, 0);
+    a[0] = 'r';
+    if (mode_de("/tmp/essai_sys/projroot") != 04777) return 1;       /* root garde les bits */
+    if (ordinaire()) return 2;
+    a[1] = 'o';
+    return mode_de("/tmp/essai_sys/projroot") == 0777 ? 0 : 3;       /* mais plus apres les avoir quittes */
+}
 static int change_mode(void)
 {
     if (ordinaire()) return 1;
@@ -62,6 +96,9 @@ static void droits(void)
     for (int i = 0; i < 4; i++) cree(noms[i], 06777);
     V(dans_un_fils(ecrit_autre) == 0);
     for (int i = 0; i < 4; i++) V(mode_de(noms[i]) == 0777);
+    cree("/tmp/essai_sys/proj", 06777); cree("/tmp/essai_sys/prot", 06777); cree("/tmp/essai_sys/projroot", 04777);
+    V(dans_un_fils(ecrit_projete) == 0);
+    V(dans_un_fils(root_projete) == 0);
     cree("/tmp/essai_sys/root", 04755);
     int f = open("/tmp/essai_sys/root", O_WRONLY);
     V(write(f, "y", 1) == 1 && mode_de("/tmp/essai_sys/root") == 04755);

@@ -35,3 +35,4 @@ Ce qui a change (decembre 2026)
 - droits : bits set-uid et set-gid retires a l'ecriture, groupe des repertoires set-gid ; getgrouplist et initgroups (su, login) ; getty ; at/cron .allow et .deny ; serveur de noms DNS et host ; netstat ; eth0 dans if_nameindex ; SO_BROADCAST exige pour diffuser
 - options de POSIX.1-2024 ajoutees : find (operateurs et primaires), ps (-o, -p, -u...), dd (conv, ibs, obs, cbs), tr, pr, logger, date, locale, getconf, compress -d, split, tsort -w, comm --, read -d, command -p -V, jobs -l -p, wait a plusieurs pid
 - sys/gnu/kern : gsync (gsync_wait, gsync_wake, gsync_requeue) et releve du compteur de programme (task_enable_pc_sampling, task_get_sampled_pcs)
+- projections partagees : la premiere ecriture par un non-root retire les bits set-uid et set-gid, comme write

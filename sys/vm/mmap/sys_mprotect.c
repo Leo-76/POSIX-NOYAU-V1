@@ -10,7 +10,7 @@ long sys_mprotect(u64 a, u64 long_, u64 prot)
     for (u64 v = a; v < b;) {
         struct region *r = region_de(v);
         r->prot = (u8)prot;
-        for (; v < r->fin; v += PAGE) vm_droits(cur->pml4, v, (int)prot);
+        for (; v < r->fin; v += PAGE) vm_droits(cur->pml4, v, prot_partagee(r));
     }
     vm_active(cur->pml4);
     return 0;

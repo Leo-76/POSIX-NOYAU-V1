@@ -129,6 +129,7 @@ int sys_fork(void); struct fil *fil_alloue(struct proc *); void fil_libere(struc
 /* mmap.c */
 long sys_mmap(u64); long sys_munmap(u64, u64); long sys_mprotect(u64, u64, u64); long sys_msync(u64, u64, u64); long sys_mlock(u64, u64);
 void regions_libere(struct proc *); void regions_copie(struct proc *, struct proc *); int faute_page(u64 va, int ecriture);
+void mmap_protege(struct inode *);
 /* fil.c */
 long fil_appel(long n, u64 a, u64 b, u64 d); void msr_fs(u64); void proc_exit(int statut) __attribute__((noreturn)); long sys_wait4(int, u64, int);
 void swtch(u64 *ancien, u64 nouveau);

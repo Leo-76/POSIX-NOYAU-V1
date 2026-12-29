@@ -36,6 +36,12 @@ static long change_proprietaire(struct inode *ip, u32 uid, u32 gid)
     disque_inode(ip);
     return 0;
 }
+/* un processus qui n'est plus root reperd l'ecriture sur ses projections de fichiers set-uid */
+static long ids_changes(long r)
+{
+    if (!r && cur->euid) mmap_protege(NULL);
+    return r;
+}
 /* alea : l'instruction RDRAND du processeur ; sinon le repli, plus faible (sys/kern/entropie.c) */
 static long alea(u64 u, u64 n)
 {
@@ -335,7 +341,7 @@ static long appel(struct cadre *c)
     case SYS_chmod: {
         CHEMIN(p, a);
         if ((r = namei(p, &ip)) || (r = proprietaire(ip))) return r;
-        ip->mode = (ip->mode & S_IFMT) | mode_permis(ip, b); ip->ctime = maintenant();
+        ip->mode = (ip->mode & S_IFMT) | mode_permis(ip, b); ip->ctime = maintenant(); mmap_protege(ip);
         disque_inode(ip);
         return 0;
     }
@@ -344,7 +350,7 @@ static long appel(struct cadre *c)
         if (!g) return -EBADF;
         if (!g->ip) return -EINVAL;
         if ((r = proprietaire(g->ip))) return r;
-        g->ip->mode = (g->ip->mode & S_IFMT) | mode_permis(g->ip, b); g->ip->ctime = maintenant();
+        g->ip->mode = (g->ip->mode & S_IFMT) | mode_permis(g->ip, b); g->ip->ctime = maintenant(); mmap_protege(g->ip);
         disque_inode(g->ip);
         return 0;
     }
@@ -357,9 +363,9 @@ static long appel(struct cadre *c)
         if (!(f = fd_get((int)a))) return -EBADF;
         if (!f->ip) return -EINVAL;
         return change_proprietaire(f->ip, (u32)b, (u32)d);
-    case SYS_setreuid: return change_deux(&cur->uid, &cur->euid, &cur->suid, (u32)a, (u32)b);
+    case SYS_setreuid: return ids_changes(change_deux(&cur->uid, &cur->euid, &cur->suid, (u32)a, (u32)b));
     case SYS_setregid: return change_deux(&cur->gid, &cur->egid, &cur->sgid, (u32)a, (u32)b);
-    case SYS_setresuid: return change_ids(&cur->uid, &cur->euid, &cur->suid, (u32)a, (u32)b, (u32)d);
+    case SYS_setresuid: return ids_changes(change_ids(&cur->uid, &cur->euid, &cur->suid, (u32)a, (u32)b, (u32)d));
     case SYS_setresgid: return change_ids(&cur->gid, &cur->egid, &cur->sgid, (u32)a, (u32)b, (u32)d);
     case SYS_getresuid: case SYS_getresgid: {
         int g = c->rax == SYS_getresgid;
@@ -462,13 +468,13 @@ static long appel(struct cadre *c)
         u32 v = (u32)a;
         if (cur->euid && v != (b ? cur->gid : cur->uid) && v != (b ? cur->sgid : cur->suid)) return -EPERM;
         if (b) cur->egid = v; else cur->euid = v;
-        return 0;
+        return ids_changes(0);
     }
     case SYS_setuid:
         if (cur->euid == 0) cur->uid = cur->euid = cur->suid = (u32)a;
         else if (a == cur->uid || a == cur->suid) cur->euid = (u32)a;
         else return -EPERM;
-        return 0;
+        return ids_changes(0);
     case SYS_setgid:
         if (cur->euid == 0) cur->gid = cur->egid = cur->sgid = (u32)a;
         else if (a == cur->gid || a == cur->sgid) cur->egid = (u32)a;
