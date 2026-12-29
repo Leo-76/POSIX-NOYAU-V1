@@ -3,9 +3,18 @@
 # usage : incorpore.sh racine build "programmes" fichier...
 top=$1; b=$2; progs=$3; shift 3
 echo '.section .rodata'
-for p in $progs; do printf '.balign 16\nd_%s: .incbin "%s"\nf_%s:\nn_%s: .asciz "%s"\n' $p "$b/bin/$p" $p $p $p; done
+# un programme : "nom" (pris dans build/bin, installe dans /bin) ou "/chemin=fichier"
+n=0
+for p in $progs; do
+    n=$((n+1))
+    case $p in
+    /*=*) nom=${p%%=*}; f=${p#*=};;
+    *) nom=$p; f=$b/bin/$p;;
+    esac
+    printf '.balign 16\nd_%s: .incbin "%s"\nf_%s:\nn_%s: .asciz "%s"\n' $n "$f" $n $n "$nom"
+done
 printf '.balign 8\n.global binaires\nbinaires:\n'
-for p in $progs; do echo ".quad n_$p, d_$p, f_$p"; done
+i=0; while [ $i -lt $n ]; do i=$((i+1)); echo ".quad n_$i, d_$i, f_$i"; done
 i=0; for f in "$@"; do i=$((i+1)); echo ".quad nf$i, df$i, ff$i"; done
 echo '.quad 0, 0, 0'
 i=0

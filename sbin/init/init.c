@@ -107,7 +107,7 @@ int main(void)
             if (!x->voulue || x->pid > 0 || x->echecs >= ECHECS_MAX) continue;
             if (!strcmp(x->nom, "console") && shell > 0) continue;   /* apres la fin du shell */
             x->depart = time(NULL);
-            x->pid = lance("/bin/getty", "getty", x->nom);
+            x->pid = lance("/usr/libexec/getty", "getty", x->nom);
         }
         if (shell <= 0 && !console_getty()) shell = lance_shell();
 

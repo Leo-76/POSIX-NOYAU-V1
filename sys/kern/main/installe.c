@@ -26,14 +26,15 @@ static void installe(void)
     fs_cree("/dev/null", S_IFCHR | 0666, 2, NULL);
     fs_cree("/dev/zero", S_IFCHR | 0666, 3, NULL);
     for (const struct binaire *b = binaires; b->nom; b++) {
-        /* un nom complet designe un fichier de donnees : ses dossiers sont crees au passage */
+        /* un nom complet (donnees, ou programme de libexec) : ses dossiers sont crees au passage */
         char p[PATH_MAX] = "/bin/"; strlcpy(p + 5, b->nom, sizeof p - 5);
         int donnees = b->nom[0] == '/';
         if (donnees) {
             strlcpy(p, b->nom, sizeof p);
             for (int i = 1; p[i]; i++) if (p[i] == '/') { p[i] = 0; if (namei(p, &ip)) fs_mkdir(p, 0755); p[i] = '/'; }
         }
-        if (fs_cree(p, S_IFREG | (donnees ? 0644 : 0755), 0, &ip) || inode_ecrit(ip, b->debut, 0, b->fin - b->debut) != b->fin - b->debut)
+        int programme = !donnees || !memcmp(p, "/usr/libexec/", 13);
+        if (fs_cree(p, S_IFREG | (programme ? 0755 : 0644), 0, &ip) || inode_ecrit(ip, b->debut, 0, b->fin - b->debut) != b->fin - b->debut)
             panique("installation de /bin");
     }
     static const char *utiles = "echo cat ls pwd mkdir rmdir rm mkfifo touch mv ln cp chmod wc head grep env id uname sleep kill free arret true false "

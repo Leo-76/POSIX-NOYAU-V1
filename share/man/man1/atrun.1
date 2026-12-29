@@ -1,0 +1,13 @@
+atrun - executer les travaux de at dont l'heure est venue
+
+SYNOPSIS
+    /usr/libexec/atrun
+
+DESCRIPTION
+    Reserve a root. Passe une fois sur /var/spool/at et lance les travaux
+    echus, sous l'identite de qui les a deposes ; leur sortie va dans
+    /var/mail/nom. Utile quand cron est arrete (service cron stop) : cron
+    fait le meme travail tout seul, et un travail n'est execute qu'une fois.
+
+VOIR AUSSI
+    at, cron
