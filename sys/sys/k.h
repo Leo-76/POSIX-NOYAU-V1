@@ -75,6 +75,11 @@ struct proc {
     u64 lim_fichier, lim_fichier_max;   /* RLIMIT_FSIZE, en octets */
     struct noyau_limite lim[7];  /* les autres limites, indices RLIMIT_* (la case 3 reste libre) */
     struct inode *trace;        /* fichier qui recoit la trace des appels, ou NULL */
+    u8 sugid;                   /* identites changees depuis le dernier execve (issetugid) */
+    u8 faucheur, sans_trace, sans_privilege;    /* procctl : adopte ses descendants ; pas de trace ; pas de set-uid */
+    int sig_pere;               /* procctl : signal recu quand le pere disparait */
+    struct inode *ktr;          /* fichier de ktrace, ou NULL */
+    u32 ktr_points; u8 ktr_root;    /* points releves ; trace posee par root */
 };
 /* un fil d'execution : ce que l'ordonnanceur choisit */
 enum etat_fil { F_LIBRE, F_PRET, F_DORT };
@@ -267,4 +272,16 @@ long mmap_detache(u64 adr, struct inode **);
 long sys_waitid(int genre, int id, u64 uinfo, int options);
 long sys_ppoll(u64 u, u64 nb, u64 udelai, u64 umasque);
 long sys_fexecve(int fd, u64 argv, u64 envp);
+/* bsd/kern/kern_fork.c, kern_descrip.c, kern_prot.c */
+long sys_rfork(int drapeaux), sys_close_range(u64 bas, u64 haut, int drapeaux), sys_issetugid(void);
+/* bsd/kern/kern_procctl.c */
+long sys_procctl(int, int, u64); struct proc *faucheur_de(struct proc *);
+/* bsd/kern/kern_proc.c */
+long sys_kinfo(u64, u64, u64);
+/* bsd/kern/kern_umtx.c */
+long sys_umtx_op(u64);
+/* bsd/kern/kern_ktrace.c */
+long sys_ktrace(u64, u64, int), sys_utrace(u64, u64);
+void ktrace_arrete(struct proc *), ktrace_herite(struct proc *), ktrace_appel(const struct trace_appel *, u64);
+void ktrace_retour(u64 num, long r), ktrace_signal(int sig, int code, u64 action);
 #endif

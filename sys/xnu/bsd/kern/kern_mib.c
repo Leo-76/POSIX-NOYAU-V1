@@ -1,15 +1,12 @@
 /* noms de sysctl ajoutes a ceux de sys/bsd, a la maniere du MIB de XNU : lecture seule */
 #include "k.h"
-#include "mach/mach_host.h"
 #include "mach/message.h"
 #include "mach/semaphore.h"
 
-enum { MIB_VENDEUR, MIB_MARQUE, MIB_FAMILLE, MIB_MODELE, MIB_BOUTISME, MIB_TBFREQ, MIB_HZ, MIB_CHARGE,
-       MIB_ARGMAX, MIB_NGROUPS, MIB_FICHIERS, MIB_FICHIERS_PROC, MIB_PORTS, MIB_SEMAPHORES, N };
+enum { MIB_VENDEUR, MIB_MARQUE, MIB_FAMILLE, MIB_MODELE, MIB_TBFREQ, MIB_PORTS, MIB_SEMAPHORES, N };
 static const char *const noms[N] = {
     "machdep.cpu.vendor", "machdep.cpu.brand_string", "machdep.cpu.family", "machdep.cpu.model",
-    "hw.byteorder", "hw.tbfrequency", "kern.hz", "vm.loadavg", "kern.argmax", "kern.ngroups",
-    "kern.maxfiles", "kern.maxfilesperproc", "kern.ipc.mach_ports", "kern.ipc.mach_semaphores" };
+    "hw.tbfrequency", "kern.ipc.mach_ports", "kern.ipc.mach_semaphores" };
 
 static void cpuid(u32 feuille, u32 r[4])
 {
@@ -21,14 +18,6 @@ static void nombre(char *t, u64 n)
     c[i] = 0;
     do c[--i] = '0' + n % 10; while (n /= 10);
     strlcpy(t, c + i, 24);
-}
-/* milliemes ecrits avec deux decimales, a la suite ; rend la fin */
-static char *charge(char *t, unsigned n)
-{
-    nombre(t, n / 1000);
-    t += strlen(t);
-    *t++ = '.'; *t++ = '0' + n % 1000 / 100; *t++ = '0' + n % 100 / 10;
-    return t;
 }
 static void lit(int k, struct sysctl_val *v)
 {
@@ -52,21 +41,7 @@ static void lit(int k, struct sysctl_val *v)
         nombre(v->val, k == MIB_FAMILLE ? fam : mod);
         break;
     }
-    case MIB_BOUTISME: nombre(v->val, 1234); break;
     case MIB_TBFREQ: nombre(v->val, NSEC_PER_SEC); break;       /* mach_absolute_time compte des nanosecondes */
-    case MIB_HZ: nombre(v->val, HZ); break;
-    case MIB_CHARGE: {
-        struct host_load_info h;
-        charge_lit(&h);
-        char *t = v->val;
-        for (int i = 0; i < 3; i++) { if (i) *t++ = ' '; t = charge(t, h.avenrun[i]); }
-        *t = 0;
-        break;
-    }
-    case MIB_ARGMAX: nombre(v->val, ARG_MAX); break;
-    case MIB_NGROUPS: nombre(v->val, NGROUPS_MAX); break;
-    case MIB_FICHIERS: nombre(v->val, NFILE); break;
-    case MIB_FICHIERS_PROC: nombre(v->val, OPEN_MAX); break;
     case MIB_PORTS: nombre(v->val, 32); break;
     case MIB_SEMAPHORES: nombre(v->val, SEMAPHORE_MAX); break;
     }

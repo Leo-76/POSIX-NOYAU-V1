@@ -25,18 +25,20 @@ void proc_exit(int statut)
     iput(cur->cwd); cur->cwd = NULL;
     if (cur->prac) iput(cur->prac), cur->prac = NULL;
     trace_arrete(cur);
+    ktrace_arrete(cur);
     if (cur->sid == cur->pid) tty_fin_session(cur->sid);
     vm_noyau(); vm_detruit(cur->pml4); cur->pml4 = NULL;
-    struct proc *pere = NULL, *init = NULL;
-    for (int i = 0; i < NPROC; i++) if (procs[i].etat != LIBRE) {
-        if (procs[i].pid == 1) init = &procs[i];
-        if (procs[i].pid == cur->ppid) pere = &procs[i];
-    }
-    /* les orphelins sont adoptes par init */
+    struct proc *pere = NULL, *adopte = faucheur_de(cur);
+    for (int i = 0; i < NPROC; i++) if (procs[i].etat != LIBRE && procs[i].pid == cur->ppid) pere = &procs[i];
+    /* les orphelins sont adoptes par le faucheur le plus proche (procctl), init a defaut */
+    int oubli = adopte->pid != 1 && (adopte->act[SIGCHLD].sa_handler == SIG_IGN || (adopte->act[SIGCHLD].sa_flags & SA_NOCLDWAIT));
     for (int i = 0; i < NPROC; i++) if (procs[i].etat != LIBRE && procs[i].ppid == cur->pid) {
-        procs[i].ppid = 1;
+        procs[i].ppid = adopte->pid;
         if (procs[i].suivi) procs[i].suivi = 0, signal_envoie(&procs[i], SIGKILL);
-        if (procs[i].etat == ZOMBIE) { signal_envoie(init, SIGCHLD); reveiller(init); }
+        if (procs[i].etat == ZOMBIE) {
+            signal_envoie(adopte, SIGCHLD); reveiller(adopte);
+            if (oubli) { libere(&procs[i]); continue; }
+        } else if (procs[i].sig_pere) signal_envoie(&procs[i], procs[i].sig_pere);
         if (procs[i].pgid != cur->pgid) previent_orphelins(procs[i].pgid);
     }
     previent_orphelins(cur->pgid);

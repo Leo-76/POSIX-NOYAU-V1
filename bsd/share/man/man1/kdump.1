@@ -1,0 +1,13 @@
+kdump - afficher les enregistrements de ktrace
+
+SYNOPSIS
+    kdump [-T] [-f fichier] [-p pid]
+
+DESCRIPTION
+    Lit ktrace.out ou fichier, une ligne par enregistrement : CALL, RET, NAMI
+    (chemin), PSIG (signal) ou USER (utrace). -T ajoute l'heure, -p ne garde
+    que ce processus. Les quatre premiers arguments d'un appel sont les
+    registres, qu'il les emploie ou non.
+
+VOIR AUSSI
+    ktrace, trace

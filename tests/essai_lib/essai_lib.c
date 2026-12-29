@@ -1,6 +1,7 @@
 /* essais des bibliotheques libcodec, libjson, libini, libv7, libutil, libsbuf,
    libmd et libexecinfo, de <sys/tree.h>, et des ajouts de la libc venus de l'usage BSD, dans le noyau */
 #include <libc.h>
+#include <sys/mman.h>
 #include <codec.h>
 #include <ini.h>
 #include <json.h>
@@ -1194,6 +1195,8 @@ static void essais_pc_sample(void)
     v("pc : errno intact", errno == 0);
 }
 
+#include "essais_bsd.h"
+
 int main(int ac, char **av)
 {
     if (ac > 1 && !strcmp(av[1], "chroot")) {        /* seul : essai demandant root */
@@ -1214,11 +1217,18 @@ int main(int ac, char **av)
     essai_charge();
     essais_mach();
     essais_gsync();
+    essais_rfork();
+    essais_descripteurs();
+    essais_procctl();
+    essais_ktrace();
+    essais_umtx();
+    essais_sysctl();
+    essais_kinfo();
     essais_pc_sample();
     essais_horloges();
     essais_semaphores();
     essais_taches();
-    essais_sysctl();
+    essais_sysctl_bsd();
     essais_tailles();
     essais_fparseln();
     essais_pidfile();

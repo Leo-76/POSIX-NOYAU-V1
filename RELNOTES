@@ -59,3 +59,8 @@ Ce qui a change (decembre 2026)
 - sys/xnu/bsd : noms de sysctl ajoutes (machdep.cpu.*, vm.loadavg, kern.hz...), appel 583 ; libc : sysctl,
   sysctlbyname, sysctlnametomib (<sys/sysctl.h>)
 - xnu/ : hostinfo, pagesize, lsmp, vmmap, taskinfo
+- sys/bsd/kern : rfork, close_range, closefrom et issetugid (<sys/unistd.h>)
+- sys/bsd/kern : procctl (faucheur d'orphelins, signal a la mort du pere, trace et nouveaux privileges interdits) et commande proccontrol
+- sys/bsd/kern : ktrace et utrace, commandes ktrace et kdump (<sys/ktrace.h>)
+- sys/bsd/kern : _umtx_op (attente sur un mot, mutex et semaphore, <sys/umtx.h>)
+- sys/bsd/kern : valeurs sysctl ajoutees et sysctlbyname (<sys/sysctl.h>) ; appel kinfo (<sys/user.h>) et commande procstat

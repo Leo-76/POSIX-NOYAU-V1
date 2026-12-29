@@ -1,15 +1,19 @@
 /* valeurs du noyau designees par un nom (« kern.hostname »), lues ou changees par l'appel sysctl */
 #include "k.h"
+#include "mach/mach_host.h"
 
 char nom_machine[64] = "noyau";
 static char nom_domaine[64];          /* domaine NIS : vide tant qu'on ne le pose pas */
 
 enum { KERN_OSTYPE, KERN_OSRELEASE, KERN_VERSION, KERN_HOSTNAME, KERN_BOOTTIME, KERN_MAXPROC, KERN_OPENFILES,
-       HW_MACHINE, HW_NCPU, HW_PAGESIZE, HW_PHYSMEM, HW_MEMSIZE, VM_PAGE_COUNT, VM_PAGE_FREE_COUNT, VFS_NUMVNODES, KERN_DOMAINNAME, N };
+       HW_MACHINE, HW_NCPU, HW_PAGESIZE, HW_PHYSMEM, HW_MEMSIZE, VM_PAGE_COUNT, VM_PAGE_FREE_COUNT, VFS_NUMVNODES, KERN_DOMAINNAME,
+       KERN_ARGMAX, KERN_NGROUPS, KERN_HZ, KERN_MAXFILES, KERN_MAXFILESPERPROC, KERN_MAXTHREADS, VM_LOADAVG,
+       HW_BYTEORDER, HW_MODEL, N };
 static const char *const noms[N] = {
     "kern.ostype", "kern.osrelease", "kern.version", "kern.hostname", "kern.boottime", "kern.maxproc", "kern.openfiles",
     "hw.machine", "hw.ncpu", "hw.pagesize", "hw.physmem", "hw.memsize", "vm.page_count", "vm.page_free_count", "vfs.numvnodes",
-    "kern.domainname" };
+    "kern.domainname", "kern.argmax", "kern.ngroups", "kern.hz", "kern.maxfiles", "kern.maxfilesperproc",
+    "kern.maxthreads", "vm.loadavg", "hw.byteorder", "hw.model" };
 
 static void texte(struct sysctl_val *v, const char *t) { strlcpy(v->val, t, sizeof v->val); }
 static void nombre(struct sysctl_val *v, u64 n)
@@ -18,6 +22,37 @@ static void nombre(struct sysctl_val *v, u64 n)
     t[i] = 0;
     do t[--i] = '0' + n % 10; while (n /= 10);
     texte(v, t + i);
+    v->nombre = 1;
+}
+/* "1.02 0.55 0.10" : les moyennes sur 1, 5 et 15 minutes */
+static void charge(struct sysctl_val *v)
+{
+    struct host_load_info h;
+    charge_lit(&h);
+    int n = 0;
+    for (int k = 0; k < 3; k++) {
+        u32 x = h.avenrun[k] / 10;              /* en centiemes */
+        char t[12]; int i = 11;
+        t[i] = 0;
+        t[--i] = '0' + x % 10; t[--i] = '0' + x / 10 % 10; t[--i] = '.'; x /= 100;
+        do t[--i] = '0' + x % 10; while (x /= 10);
+        if (k) v->val[n++] = ' ';
+        strlcpy(v->val + n, t + i, sizeof v->val - n);
+        n += (int)strlen(t + i);
+    }
+}
+/* le nom du processeur, tel que CPUID le donne */
+static void modele(struct sysctl_val *v)
+{
+    u32 r[13] = { 0 }, max, b, c, d;
+    __asm__ volatile("cpuid" : "=a"(max), "=b"(b), "=c"(c), "=d"(d) : "a"(0x80000000u));
+    if (max >= 0x80000004u)
+        for (u32 i = 0; i < 3; i++)
+            __asm__ volatile("cpuid" : "=a"(r[4 * i]), "=b"(r[4 * i + 1]), "=c"(r[4 * i + 2]), "=d"(r[4 * i + 3])
+                             : "a"(0x80000002u + i));
+    const char *t = (const char *)r;
+    while (*t == ' ') t++;
+    texte(v, *t ? t : "x86_64");
 }
 static void lit(int k, struct sysctl_val *v)
 {
@@ -39,6 +74,15 @@ static void lit(int k, struct sysctl_val *v)
     case VM_PAGE_COUNT: nombre(v, pages_totales()); break;
     case VM_PAGE_FREE_COUNT: nombre(v, pages_libres()); break;
     case VFS_NUMVNODES: nombre(v, fs_nb_inodes()); break;
+    case KERN_ARGMAX: nombre(v, ARG_MAX); break;
+    case KERN_NGROUPS: nombre(v, NGROUPS_MAX); break;
+    case KERN_HZ: nombre(v, HZ); break;
+    case KERN_MAXFILES: nombre(v, NFILE); break;
+    case KERN_MAXFILESPERPROC: nombre(v, OPEN_MAX); break;
+    case KERN_MAXTHREADS: nombre(v, NFIL); break;
+    case VM_LOADAVG: charge(v); break;
+    case HW_BYTEORDER: nombre(v, 1234); break;
+    case HW_MODEL: modele(v); break;
     }
 }
 

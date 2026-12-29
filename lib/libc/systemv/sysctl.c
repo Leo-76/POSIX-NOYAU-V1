@@ -16,35 +16,41 @@ static const struct { const char *nom; int mib[2]; char texte; } sysctl_noms[] =
 
 int sysctlbyname(const char *name, void *oldp, size_t *oldlenp, const void *newp, size_t newlen)
 {
-    struct sysctl_val v, neuf;
+    struct sysctl_val v;
+    char neuf[sizeof v.val];
     memset(&v, 0, sizeof v);
     if (!name || strlen(name) >= sizeof v.nom) { errno = ENOENT; return -1; }
-    if (newp && newlen >= sizeof neuf.val) { errno = ENAMETOOLONG; return -1; }
+    if (newp && newlen >= sizeof neuf) { errno = ENAMETOOLONG; return -1; }
     strcpy(v.nom, name);
-    if (newp) { memcpy(neuf.val, newp, newlen); neuf.val[newlen] = 0; }
-    int texte = -1;
-    for (unsigned i = 0; i < SYSCTL_NOMS; i++) if (!strcmp(sysctl_noms[i].nom, name)) texte = sysctl_noms[i].texte;
-    int avant = errno;
-    long r = S3(sysctl, &v, -1L, newp ? neuf.val : 0);
-    if (r < 0 && errno == ENOENT) {
+    if (newp) { memcpy(neuf, newp, newlen); neuf[newlen] = 0; }
+    /* l'ancienne valeur d'abord : une ecriture refusee ne rend rien */
+    int avant = errno, ajoute = 0;
+    if (S3(sysctl, &v, -1L, 0) < 0) {
+        if (errno != ENOENT) return -1;
         errno = avant;
-        r = S2(mib, &v, -1L);
-        if (r >= 0 && newp) { errno = EPERM; return -1; }
+        if (S2(mib, &v, -1L) < 0) return -1;
+        ajoute = 1;
     }
-    if (r < 0) return -1;
+    struct sysctl_val ancien = v;
+    if (newp) {
+        if (ajoute) { errno = EPERM; return -1; }
+        if (S3(sysctl, &v, -1L, neuf) < 0) return -1;
+    }
     if (!oldlenp) return 0;
-    if (texte < 0) {                    /* un nom hors de la table : nombre s'il n'a que des chiffres */
-        texte = !v.val[0];
-        for (char *p = v.val; *p; p++) texte |= *p < '0' || *p > '9';
+    int texte = !ancien.nombre;
+    if (ajoute) {                       /* un nom ajoute : nombre s'il n'a que des chiffres */
+        texte = !ancien.val[0];
+        for (char *p = ancien.val; *p; p++) texte |= *p < '0' || *p > '9';
+        for (unsigned i = 0; i < SYSCTL_NOMS; i++) if (!strcmp(sysctl_noms[i].nom, name)) texte = sysctl_noms[i].texte;
     }
-    unsigned long n = texte ? 0 : strtoul(v.val, 0, 10);
-    int court = !texte && oldp && *oldlenp == sizeof(int);
-    size_t taille = texte ? strlen(v.val) + 1 : court ? sizeof(int) : sizeof n;
+    unsigned long n = texte ? 0 : strtoul(ancien.val, 0, 10);
+    int court = !texte && oldp && *oldlenp < sizeof n;
+    size_t taille = texte ? strlen(ancien.val) + 1 : court ? sizeof(int) : sizeof n;
     if (!oldp) { *oldlenp = taille; return 0; }
-    if (court && n > 0x7fffffffUL) { errno = ERANGE; return -1; }
     if (*oldlenp < taille) { errno = ENOMEM; return -1; }
+    if (court && n > 0x7fffffffUL) { errno = ERANGE; return -1; }
     int petit = (int)n;
-    memcpy(oldp, texte ? (const void *)v.val : court ? (const void *)&petit : (const void *)&n, taille);
+    memcpy(oldp, texte ? (const void *)ancien.val : court ? (const void *)&petit : (const void *)&n, taille);
     *oldlenp = taille;
     return 0;
 }

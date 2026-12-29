@@ -38,3 +38,10 @@ lancé sous le système : `ancien.c` 12/12 (définitions à l'ancienne, `const`/
 Après les ajouts de `sys/xnu` et `xnu/` (horloges, sémaphores, tâches, régions, `sysctlbyname`, cinq commandes ;
 29/12, `-kernel`) : `tests/shell.py` 710/710 et 12/12, `tests/ajouts.py` 241/241 (`essai_lib` y fait 293 contrôles),
 `tests/essais.py` 98/98. `tests/securite.py` et `tests/systeme.py` n'ont pas été relancés ; l'ISO non plus.
+
+Ajouts de `sys/bsd` (29/12, `-kernel`) : `essai_lib` 321/321, dont 76 contrôles de `tests/essai_lib/essais_bsd.h`
+(rfork, close_range, procctl, ktrace, _umtx_op, sysctlbyname, kinfo), et six essais des commandes `ktrace`, `kdump`,
+`proccontrol`, `procstat` et `sysctl` à la fin de `tests/ajouts/lot3.py`. ISO non reconstruite.
+
+Passe complète après ces ajouts (29/12, `-kernel`) : `tests/shell.py` 698/698 et 12/12, `tests/essais.py` 98/98,
+`tests/ajouts.py` 247/247, `tests/systeme.py` 26/26, `tests/securite.py` 28/28.

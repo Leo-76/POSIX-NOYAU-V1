@@ -39,6 +39,7 @@ static long change_proprietaire(struct inode *ip, u32 uid, u32 gid)
 /* un processus qui n'est plus root reperd l'ecriture sur ses projections de fichiers set-uid */
 static long ids_changes(long r)
 {
+    if (!r) cur->sugid = 1;
     if (!r && cur->euid) mmap_protege(NULL);
     return r;
 }
@@ -495,6 +496,7 @@ static long appel(struct cadre *c)
         if (cur->euid == 0) cur->gid = cur->egid = cur->sgid = (u32)a;
         else if (a == cur->gid || a == cur->sgid) cur->egid = (u32)a;
         else return -EPERM;
+        cur->sugid = 1;
         return 0;
     case SYS_setpgid: {
         int pid = a ? (int)a : cur->pid, g = b ? (int)b : pid;
@@ -594,6 +596,14 @@ static long appel(struct cadre *c)
         if (d == 1) { if (cur->euid) return -EPERM; msgbuf_efface(); return 0; }
         if (d) return -EINVAL;
         return msgbuf_copie(a, b);
+    case SYS_rfork: return sys_rfork((int)a);
+    case SYS_close_range: return sys_close_range(a, b, (int)d);
+    case SYS_ktrace: return sys_ktrace(a, b, (int)d);
+    case SYS_utrace: return sys_utrace(a, b);
+    case SYS_umtx_op: return sys_umtx_op(a);
+    case SYS_kinfo: return sys_kinfo(a, b, d);
+    case SYS_issetugid: return sys_issetugid();
+    case SYS_procctl: return sys_procctl((int)a, (int)b, d);
     case SYS_kqueue: return sys_kqueue((int)a);
     case SYS_kevent: return sys_kevent((int)a, b);
     case SYS_gsync: return sys_gsync(a);

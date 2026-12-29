@@ -4,6 +4,7 @@
 #ifndef SYS_SYSCTL_H
 #define SYS_SYSCTL_H
 #include <stddef.h>
+#include "../libc.h"
 
 #define CTL_KERN 1
 #define CTL_VM 2

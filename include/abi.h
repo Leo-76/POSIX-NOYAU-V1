@@ -26,6 +26,8 @@ enum {
     SYS_mmap=9, SYS_mprotect=10, SYS_munmap=11, SYS_msync=26, SYS_mlock=149, SYS_gettid=186, SYS_tkill=200, SYS_futex=202,
     SYS_meminfo=500, SYS_arret=501, SYS_fil_cree=502, SYS_fil_fin=503, SYS_fil_tls=504, SYS_fil_sched=505, SYS_fil_temps=506, SYS_setreuid_effectif=507, SYS_procliste=508, SYS_trace=510, SYS_etat=511, SYS_prof=512, SYS_msgbuf=513, SYS_sysctl=514, SYS_host_info=515, SYS_kqueue=516, SYS_kevent=517, SYS_mach_port=518, SYS_mach_msg=519, SYS_gsync=520, SYS_pc_sample=521, SYS_getlogin=522, SYS_setlogin=523,
     SYS_mach_clock=580, SYS_semaphore=581, SYS_mach_task=582, SYS_mib=583, SYS_mach_objet=584,
+    /* sys/bsd : ktrace, procctl, rfork, _umtx_op, close_range, issetugid, kinfo */
+    SYS_ktrace=600, SYS_utrace=601, SYS_procctl=602, SYS_rfork=603, SYS_umtx_op=604, SYS_close_range=605, SYS_issetugid=606, SYS_kinfo=607,
     SYS_fichiers=509, SYS_getrlimit=97, SYS_statvfs=137, SYS_getpriority=140, SYS_setpriority=141, SYS_setrlimit=160,
     SYS_lstat=6, SYS_symlink=88, SYS_readlink=89, SYS_lchown=94,
     SYS_fchdir=81, SYS_openat=257, SYS_mkdirat=258, SYS_mknodat=259, SYS_fchownat=260, SYS_fstatat=262, SYS_unlinkat=263,
@@ -336,7 +338,7 @@ struct statvfs { unsigned long f_bsize, f_frsize; u64 f_blocks, f_bfree, f_bavai
 /* fichiers tenus par les processus, pour fuser : genre 'f' descripteur, 'c' repertoire courant, 'm' projection */
 struct fichinfo { int pid; u32 uid, dev; u64 ino; int genre; };
 struct procinfo { int pid, ppid, pgid, sid; u32 uid; int zombie; u64 temps; char nom[32]; u32 gid, euid; int nice; u64 age; int tty; u64 vsz; };
-struct sysctl_val { char nom[32]; char val[64]; int modifiable; };
+struct sysctl_val { char nom[32]; char val[64]; int modifiable, nombre; };    /* nombre : val est un entier */
 struct meminfo { u64 pages_libres, pages_totales, procs, inodes, fichiers; };
 /* ---------- IPC System V ---------- */
 typedef int key_t;
