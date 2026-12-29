@@ -1,0 +1,17 @@
+Priorite des operateurs du C, de la plus forte a la plus faible
+
+ 1  () [] -> .                      de gauche a droite
+ 2  ! ~ ++ -- + - * & (type) sizeof de droite a gauche
+ 3  * / %                           de gauche a droite
+ 4  + -                             de gauche a droite
+ 5  << >>                           de gauche a droite
+ 6  < <= > >=                       de gauche a droite
+ 7  == !=                           de gauche a droite
+ 8  &                               de gauche a droite
+ 9  ^                               de gauche a droite
+10  |                               de gauche a droite
+11  &&                              de gauche a droite
+12  ||                              de gauche a droite
+13  ?:                              de droite a gauche
+14  = += -= *= /= %= <<= >>= &= ^= |=  de droite a gauche
+15  ,                               de gauche a droite
