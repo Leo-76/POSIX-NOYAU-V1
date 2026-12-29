@@ -259,8 +259,26 @@ static void serveur(int s)
             boucle[13] = n + 12;
             m[7] = 1; memcpy(m + n, boucle, sizeof boucle); n += sizeof boucle;
         } else if (question(m, "coupe.essai")) { m[7] = 1; memcpy(m + n, a + 14, 8); n += 8; }     /* reponse tronquee */
+        else if (type == 1 && question(m, "gros.essai")) m[2] |= 2;          /* tronquee : redemander en TCP */
         else m[3] = 0x83;
         sendto(s, m, n, 0, (struct sockaddr *)&de, l);
+    }
+}
+static void serveur_tcp(int s)
+{
+    for (;;) {
+        unsigned char m[600];
+        int c = accept(s, NULL, NULL);
+        if (c < 0) continue;
+        int n = recv(c, m, 500, 0);
+        if (n >= 19 && question(m + 2, "gros.essai")) {
+            static const unsigned char a[] = { 0xc0, 12, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 10, 7, 7, 7 };
+            m[4] = 0x81; m[5] = 0x80; m[9] = 1;                  /* apres les deux octets de longueur */
+            memcpy(m + n, a, sizeof a); n += sizeof a;
+            m[0] = (n - 2) >> 8; m[1] = n - 2;
+            send(c, m, n, 0);
+        }
+        close(c);
     }
 }
 static int adresses(const char *nom, char *t)
@@ -305,6 +323,11 @@ static void noms(void)
     pid_t p = fork();
     if (!p) serveur(s);
     close(s);
+    int e = socket(AF_INET, SOCK_STREAM, 0);
+    V(!bind(e, (struct sockaddr *)&a, sizeof a) && !listen(e, 4));
+    pid_t pt = fork();
+    if (!pt) serveur_tcp(e);
+    close(e);
     resolution("# essai\nnameserver 127.0.0.1\n");
     V(!adresses("machine.essai", t) && !strcmp(t, "10.1.2.3 10.1.2.4 "));
     V(!adresses("localhost", t) && !strcmp(t, "127.0.0.1 "));      /* /etc/hosts passe d'abord */
@@ -316,8 +339,22 @@ static void noms(void)
     V(!inverse("10.1.2.3", t, sizeof t, NI_NUMERICHOST) && !strcmp(t, "10.1.2.3"));
     V(!inverse("10.9.9.9", t, sizeof t, 0) && !strcmp(t, "10.9.9.9"));
     V(inverse("10.8.8.8", t, sizeof t, NI_NAMEREQD) == EAI_NONAME);
+    V(!adresses("gros.essai", t) && !strcmp(t, "10.7.7.7 "));     /* reponse tronquee, puis TCP */
+    resolution("nameserver 127.0.0.2\nnameserver 127.0.0.1\noptions timeout:1 attempts:1\n");
+    V(!adresses("machine.essai", t) && !strcmp(t, "10.1.2.3 10.1.2.4 "));     /* le premier serveur se tait */
+    resolution("nameserver 127.0.0.1\nsearch ailleurs essai\n");
+    struct addrinfo v = { 0 }, *l = NULL;
+    v.ai_family = AF_INET; v.ai_flags = AI_CANONNAME;
+    V(!getaddrinfo("machine", NULL, &v, &l) && !strcmp(l->ai_canonname, "machine.essai"));
+    if (l) freeaddrinfo(l);
+    V(adresses("machine.", t) == EAI_NONAME);                     /* nom absolu : pas de recherche */
     kill(p, SIGKILL);
+    kill(pt, SIGKILL);
     waitpid(p, NULL, 0);
+    waitpid(pt, NULL, 0);
+    V(!adresses("machine", t) && !strcmp(t, "10.1.2.3 10.1.2.4 "));            /* le cache, serveurs arretes */
+    resolution("nameserver 127.0.0.1\noptions timeout:1 attempts:1\n");
+    V(adresses("autre.essai", t) == EAI_AGAIN);                   /* une panne n'est pas une absence */
     resolution(ancien);
 }
 

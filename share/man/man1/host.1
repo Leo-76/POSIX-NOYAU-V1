@@ -4,9 +4,13 @@ SYNOPSIS
     host nom | adresse
 
 DESCRIPTION
-    Cherche dans /etc/hosts, puis aupres du serveur "nameserver" de
-    /etc/resolv.conf (questions A et PTR par UDP, IPv4 seulement). Il n'y a
-    pas de serveur par defaut.
+    Cherche dans /etc/hosts, puis aupres des serveurs "nameserver" (trois au
+    plus, IPv4) de /etc/resolv.conf : questions A et PTR par UDP, redemandees
+    en TCP si la reponse est tronquee. "search" ou "domain" completent les
+    noms courts (selon "options ndots:n") ; "options timeout:n attempts:n"
+    reglent l'attente. Les reponses sont gardees en memoire le temps de leur
+    TTL, dans le processus qui les a demandees seulement : il n'y a pas de
+    cache commun. Il n'y a pas de serveur par defaut.
 
 VOIR AUSSI
     ifconfig, netstat

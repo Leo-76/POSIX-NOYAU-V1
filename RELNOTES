@@ -39,3 +39,4 @@ Ce qui a change (decembre 2026)
 - getlogin, getlogin_r et logname ne lisent plus LOGNAME : le noyau tient le nom de connexion (setlogin, root ; pose par login et cron, herite par la session)
 - ttyname rend /dev/console sur la console ; sortie des terminaux (console comprise) selon OPOST, ONLCR, OCRNL, ONLRET (stty opost onlcr ocrnl onlret)
 - init execute /etc/rc (cron), lance getty sur les terminaux marques dans /etc/ttys (aucun par defaut : la console garde le shell root ; SIGHUP relit) et note BOOT_TIME
+- DNS : jusqu'a trois serveurs, repli en TCP, domaines de recherche (search, domain, ndots), cache par processus borne par le TTL

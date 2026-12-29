@@ -43,10 +43,9 @@ int getaddrinfo(const char *noeud, const char *service, const struct addrinfo *v
         }
         endhostent();
         if (!na) {                                  /* inconnu de /etc/hosts : le serveur de noms */
-            int r = dns_cherche(noeud, 1, adr, 8, NULL, 0);
+            int r = dns_cherche(noeud, 1, adr, 8, NULL, 0, canon, sizeof canon);
             if (r < 0) return r;
             na = r;
-            snprintf(canon, sizeof canon, "%s", noeud);
         }
     }
     for (int i = 0; i < na; i++) for (int k = 0; k < 2; k++) if (bon[k]) {
