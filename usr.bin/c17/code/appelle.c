@@ -278,7 +278,8 @@ static void adresse(Noeud *n)
 {
     switch (n->genre) {
     case N_VAR:
-        if (n->var->local) lea_local(0, n->var->offset);
+        if (n->var->vla) { o3(0x48, 0x8B, 0x85); d32(n->var->offset); }
+        else if (n->var->local) lea_local(0, n->var->offset);
         else { o3(0x48, 0x8D, 0x05); relocation(SEC_CODE, sec[SEC_CODE].n, R_PC32, symbole_de(n->var), -4); d32(0); }
         return;
     case N_DEREF: genere(n->g); return;

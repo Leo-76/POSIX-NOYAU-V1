@@ -32,6 +32,7 @@ static void genere(Noeud *n)
 {
     switch (n->genre) {
     case N_NUM: immediat(tronque(n->val, n->type)); return;
+    case N_TAILLE: o3(0x48, 0x8B, 0x85); d32(n->vt->cache); return;
     case N_VAR: case N_DEREF: case N_LITTERAL: adresse(n); charge(n->type); return;
     case N_MEMBRE: adresse(n); if (champ(n)) charge_champ(n->membre); else charge(n->type); return;
     case N_ADRESSE: adresse(n->g); return;

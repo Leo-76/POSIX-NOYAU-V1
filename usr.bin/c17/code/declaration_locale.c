@@ -46,6 +46,18 @@ static void place_locale(Var *v)
     v->offset = -cadre;
 }
 static Noeud *instruction(void);
+static int fonction_vla;
+/* calcule une fois pour toutes les tailles variables contenues dans t */
+static Noeud *instancie(Type *t, Noeud *f)
+{
+    if (!t->var || !t->base) return f;
+    f = instancie(t->base, f);
+    if (t->k != K_TABLEAU || t->cache) return f;
+    Noeud *i = noeud(I_TAILLE);
+    i->g = taille_exp(t); i->vt = t;
+    cadre += 8; t->cache = -cadre;
+    return f->suite = i;
+}
 static Noeud *declaration_locale(void)
 {
     Noeud tete = { 0 }, *f = &tete;
@@ -59,7 +71,18 @@ static Noeud *declaration_locale(void)
         Type *t = declarateur(base, &nom);
         accepte_attributs(NULL);
         if (!nom) ERR_MOT(mot, "nom attendu");
+        f = instancie(t, f);
         if (stockage & S_TYPEDEF) { Var *v = declare(nom, t); v->typedef_ = 1; continue; }
+        if (t->var && t->k == K_TABLEAU) {
+            if (stockage & (S_STATIC | S_EXTERN)) ERR_MOT(mot, "un tableau de taille variable ne peut etre ni static ni extern");
+            if (est(mot, "=")) ERR_MOT(mot, "un tableau de taille variable n'a pas d'initialiseur");
+            Var *v = variable_locale(nom, t);
+            cadre += 8; v->offset = -cadre; v->vla = 1; fonction_vla = 1;
+            Noeud *n = noeud(I_VLA);
+            n->var = v;
+            f = f->suite = n;
+            continue;
+        }
         if (t->k == K_FONCTION) { Var *v = declare(nom, t); v->sym = -1; continue; }
         if (stockage & S_EXTERN) { declare(nom, t); continue; }
         if (stockage & S_STATIC) {
@@ -70,7 +93,7 @@ static Noeud *declaration_locale(void)
             emet_objet(v, n, 0, accepte("="));
             continue;
         }
-        if (t->k == K_TABLEAU && t->n < 0 && !est(mot, "=")) ERR_MOT(mot, "les tableaux de taille variable ne sont pas compiles par c17");
+        if (t->k == K_TABLEAU && t->n < 0 && !est(mot, "=")) ERR_MOT(mot, "%s : taille du tableau inconnue", nom);
         Var *v = variable_locale(nom, t);
         Noeud *elements = NULL;
         int init = accepte("=");
@@ -87,5 +110,6 @@ static Noeud *declaration_locale(void)
     }
     Noeud *b = noeud(I_BLOC);
     b->init = tete.suite;
+    b->val = 1;                                 /* des declarations : pas une portee */
     return b;
 }

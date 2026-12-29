@@ -9,22 +9,30 @@ static Type *suffixes(Type *t)
     if (accepte("[")) {
         while (accepte("static") || accepte("const") || accepte("restrict") || accepte("volatile")) { }
         long n = -1;
+        Noeud *ne = NULL;
         if (!est(mot, "]")) {
             if (est(mot, "*") && est(mot->s, "]")) avance();
             else {
-                message_constante = "les tableaux de taille variable ne sont pas compiles par c17";
-                n = constante_entiere();
-                message_constante = "expression non constante";
-                if (n < 0) ERR_MOT(mot, "taille de tableau negative");
+                Noeud *e = valeur(affectation());
+                exige_entier(e);
+                if (est_constante(e)) {
+                    n = evalue(e, NULL);
+                    if (n < 0) ERR_MOT(mot, "taille de tableau negative");
+                } else {
+                    if (!portee->s) ERR_MOT(mot, "tableau de taille variable hors d'une fonction");
+                    n = 0; ne = converti(e, &t_long);
+                }
             }
         }
         exige("]");
-        return tableau(suffixes(t), n);
+        Type *a = tableau(suffixes(t), n);
+        if (ne) { a->ne = ne; a->var = 1; a->taille = 0; }
+        return a;
     }
     if (accepte("(")) {
         Type *f = zalloc(sizeof *f);
         f->k = K_FONCTION; f->base = t; f->taille = f->align = 1;
-        f->params = zalloc(64 * sizeof *f->params); f->noms = zalloc(64 * sizeof *f->noms);
+        f->params = zalloc(64 * sizeof *f->params); f->noms = zalloc(64 * sizeof *f->noms); f->vars = zalloc(64 * sizeof *f->vars);
         if (accepte(")")) { f->ancien = 1; f->variadique = 1; return f; }
         if (est(mot, "void") && est(mot->s, ")")) { avance(); avance(); return f; }
         if (mot->genre == T_IDENT && !est_type(mot) && (est(mot->s, ",") || est(mot->s, ")"))) {
@@ -46,6 +54,7 @@ static Type *suffixes(Type *t)
             Type *pt = declarateur(specificateurs(&s), &n);
             accepte_attributs(NULL);
             if (f->nparams >= 63) ERR_MOT(mot, "trop de parametres");
+            if (n) f->vars[f->nparams] = declare(n, ajuste_parametre(pt));          /* pour [n] dans la suite */
             f->noms[f->nparams] = n; f->params[f->nparams++] = ajuste_parametre(pt);
         } while (accepte(","));
         sort();

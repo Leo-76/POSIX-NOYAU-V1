@@ -40,6 +40,8 @@ int main(void)
     verifie("lance langage", lance("/tmp/langage") == 0);
     verifie("compile ancien", lance("c17 -o /tmp/ancien /usr/share/c17/ancien.c") == 0);
     verifie("lance ancien", lance("/tmp/ancien") == 0);
+    verifie("compile variable", lance("c17 -o /tmp/variable /usr/share/c17/variable.c") == 0);
+    verifie("lance variable", lance("/tmp/variable") == 0);
     verifie("-c", lance("cd /tmp && c17 -c /usr/share/c17/systeme.c /usr/share/c17/autre.c && c17 -o s2 systeme.o autre.o && ./s2 >/dev/null") == 0);
     verifie("-D -U -I -E", lance("cd /tmp && printf 'A B __LINE__\\n' > e.c && test \"$(c17 -E -DA=1 -D B=deux e.c)\" = '1 deux 1' && test \"$(c17 -E -DA -UA e.c)\" = 'A B 1'") == 0);
     verifie("a.out et entree standard", lance("cd /tmp && echo 'int main(void){return 7;}' | c17 - && ./a.out; test $? = 7") == 0);
@@ -53,7 +55,8 @@ int main(void)
     refuse("struct s { int a : 3; } v; int main(void){int *p = &v.a; return 0;}", "adresse d'un champ de bits");
     refuse("int main(void){return ({ 1; });}", "expression attendue");
     refuse("struct s { int a : 33; }; int main(void){return 0;}", "largeur de champ de bits");
-    refuse("int main(void){int n = 3; int t[n]; return 0;}", "taille variable");
+    refuse("int n = 3; int t[n]; int main(void){return 0;}", "taille variable hors d'une fonction");
+    refuse("int main(void){int n = 3; static int t[n]; return 0;}", "static ni extern");
     refuse("#include <absent.h>\nint main(void){return 0;}", "absent.h");
     refuse("#error volontaire\n", "volontaire");
     refuse("int main(void){return 0;} int main(void){return 1;}", "redefinition");

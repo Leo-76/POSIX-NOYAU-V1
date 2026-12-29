@@ -85,7 +85,7 @@ static Noeud *affectation(void)
             if (g != N_ADD && g != N_SUB) ERR_MOT(m, "operation impossible sur un pointeur");
             exige_entier(b);
             t = &t_long;
-            b = binaire(N_MUL, converti(b, t), constante(a->type->base->taille, t), t);
+            b = binaire(N_MUL, converti(b, t), taille_exp(a->type->base), t);
         } else if (g == N_DECG || g == N_DECD) t = promu(nu(a->type));
         else { t = commun(nu(a->type), b->type, m); b = converti(b, t); }
         n->d = b; n->c = constante(0, t);           /* n->c porte le type du calcul */

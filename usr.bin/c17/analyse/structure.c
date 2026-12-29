@@ -3,6 +3,8 @@
 /* ---------- types ---------- */
 enum { K_VOID, K_BOOL, K_CHAR, K_SHORT, K_INT, K_LONG, K_FLOTTANT, K_PTR, K_TABLEAU, K_STRUCT, K_FONCTION };
 typedef struct membre Membre;
+typedef struct noeud Noeud;
+typedef struct var Var;
 typedef struct type {
     int k, uns, taille, align;
     struct type *base;              /* pointe, element ou resultat */
@@ -13,6 +15,10 @@ typedef struct type {
     char **noms;                    /* noms des parametres */
     int nanciens;                   /* definition a l'ancienne : nombre de noms */
     int qual;                       /* Q_CONST, Q_VOLATILE */
+    int var;                        /* taille variable, ou pointe sur un tel tableau */
+    Noeud *ne;                      /* nombre d'elements calcule a l'execution */
+    long cache;                     /* place (rbp) de la taille en octets, une fois calculee */
+    Var **vars;                     /* parametres nommes du prototype */
     struct type *sans, *copies, *copie_suivante;      /* le type sans qualificatif, et ses formes qualifiees */
 } Type;
 struct membre { char *nom; Type *type; int offset; Membre *s; int bit, largeur; };   /* champ de bits : largeur > 0 */
@@ -29,7 +35,11 @@ static Type *tableau(Type *b, long n);
 static Type *qualifie(Type *t, int q)
 {
     if (!q) return t;
-    if (t->k == K_TABLEAU) return tableau(qualifie(t->base, q), t->n);
+    if (t->k == K_TABLEAU) {
+        Type *a = tableau(qualifie(t->base, q), t->n);
+        a->ne = t->ne; a->var |= t->var; a->cache = t->cache;
+        return a;
+    }
     q |= t->qual;
     Type *o = nu(t);
     for (Type *c = o->copies; c; c = c->copie_suivante) if (c->qual == q) return c;
@@ -43,11 +53,12 @@ static void recopie_qualifies(Type *t)
 {
     for (Type *c = t->copies; c; c = c->copie_suivante) { c->membres = t->membres; c->align = t->align; c->taille = t->taille; c->complet = t->complet; }
 }
-static Type *pointeur(Type *b) { Type *t = zalloc(sizeof *t); t->k = K_PTR; t->uns = 1; t->taille = t->align = 8; t->base = b; return t; }
+static Type *pointeur(Type *b) { Type *t = zalloc(sizeof *t); t->k = K_PTR; t->uns = 1; t->taille = t->align = 8; t->base = b; t->var = b->var; return t; }
 static Type *tableau(Type *b, long n)
 {
     Type *t = zalloc(sizeof *t);
     t->k = K_TABLEAU; t->base = b; t->n = n; t->align = b->align; t->taille = n < 0 ? 0 : (int)(b->taille * n);
+    t->var = b->var;
     return t;
 }
 static int entier(Type *t) { return t->k >= K_BOOL && t->k <= K_LONG; }
@@ -56,15 +67,16 @@ static int scalaire(Type *t) { return entier(t) || reel(t) || t->k == K_PTR; }
 static int agregat(Type *t) { return t->k == K_STRUCT || t->k == K_TABLEAU; }
 
 /* ---------- symboles et portees ---------- */
-typedef struct var {
+struct var {
     char *nom;
     Type *type;
     int local, offset;              /* place par rapport a rbp */
     int sym;                        /* indice du symbole objet */
     int enum_, typedef_;
     long valeur;
+    int vla;                        /* tableau de taille variable : la place contient son adresse */
     struct var *s;
-} Var;
+};
 typedef struct etiquette { char *nom; Type *type; struct etiquette *s; } Etiquette;
 typedef struct portee { Var *vars; Etiquette *tags; struct portee *s; } Portee;
 static Portee *portee;
@@ -86,10 +98,10 @@ static Var *declare(const char *n, Type *t)
 /* ---------- arbre ---------- */
 enum { N_NUM, N_VAR, N_AFFECTE, N_COMPOSE, N_POSTINC, N_ADRESSE, N_DEREF, N_MEMBRE, N_NON, N_COMPL, N_NEG,
        N_ADD, N_SUB, N_MUL, N_DIV, N_MOD, N_ET, N_OU, N_XOR, N_DECG, N_DECD, N_EQ, N_NE, N_LT, N_LE,
-       N_ETLOG, N_OULOG, N_COND, N_VIRGULE, N_CONVERSION, N_CLASSE, N_APPEL, N_VA_DEBUT, N_VA_ARG, N_VA_COPIE, N_INIT, N_LITTERAL,
+       N_ETLOG, N_OULOG, N_COND, N_VIRGULE, N_CONVERSION, N_CLASSE, N_APPEL, N_VA_DEBUT, N_VA_ARG, N_VA_COPIE, N_INIT, N_LITTERAL, N_TAILLE,
        /* instructions */
-       I_RIEN, I_EXPR, I_SI, I_POUR, I_FAIRE, I_SELON, I_CAS, I_SORTIR, I_CONTINUER, I_ALLER, I_MARQUE, I_BLOC, I_RETOUR };
-typedef struct noeud {
+       I_RIEN, I_EXPR, I_SI, I_POUR, I_FAIRE, I_SELON, I_CAS, I_SORTIR, I_CONTINUER, I_ALLER, I_MARQUE, I_BLOC, I_RETOUR, I_TAILLE, I_VLA };
+struct noeud {
     int genre, op;
     Type *type;
     struct noeud *g, *d, *c, *init, *pas, *suite, *args;
@@ -100,7 +112,8 @@ typedef struct noeud {
     struct noeud *cas, *cas_suivant, *defaut;   /* switch */
     int lbl_fin, lbl_cont, lbl;
     Mot *mot;
-} Noeud;
+    Type *vt;                       /* N_TAILLE, I_TAILLE */
+};
 
 static Mot *mot;                    /* le mot courant */
 static void avance(void) { mot = mot->s ? mot->s : mot; }
@@ -112,6 +125,7 @@ static Noeud *constante(long v, Type *t) { Noeud *n = noeud(N_NUM); n->val = v; 
 
 static Noeud *expression(void), *affectation(void), *conditionnelle(void), *conversion_exp(void), *unaire(void);
 static long constante_entiere(void);
+static long evalue(Noeud *n, Var **sym);
 static Type *specificateurs(int *stockage);
 static Type *declarateur(Type *base, char **nom);
 static int est_type(Mot *m);
@@ -170,6 +184,21 @@ static void modifiable(Noeud *n)
     if (!(n->genre == N_VAR || n->genre == N_LITTERAL || n->genre == N_DEREF || n->genre == N_MEMBRE) || n->type->k == K_TABLEAU || n->type->k == K_FONCTION)
         ERR_MOT(n->mot, "on ne peut pas affecter cette expression");
 }
+/* la taille d'un objet de type t, comme expression */
+static Noeud *taille_exp(Type *t)
+{
+    if (!t->var || t->k != K_TABLEAU) return constante(t->taille, &t_long);
+    if (t->cache) { Noeud *n = noeud(N_TAILLE); n->type = &t_long; n->vt = t; return n; }
+    return binaire(N_MUL, t->ne ? t->ne : constante(t->n, &t_long), taille_exp(t->base), &t_long);
+}
+static int est_constante(Noeud *n)
+{
+    if (n->genre == N_NUM) return 1;
+    if (n->genre == N_CONVERSION || n->genre == N_NEG || n->genre == N_COMPL || n->genre == N_NON) return est_constante(n->g);
+    if (n->genre == N_COND) return est_constante(n->c) && est_constante(n->g) && est_constante(n->d);
+    if (n->genre >= N_ADD && n->genre <= N_OULOG) return est_constante(n->g) && est_constante(n->d);
+    return 0;
+}
 static Noeud *addition(Noeud *a, Noeud *b, int moins, Mot *m)
 {
     a = valeur(a); b = valeur(b);
@@ -177,12 +206,12 @@ static Noeud *addition(Noeud *a, Noeud *b, int moins, Mot *m)
     if (a->type->k == K_PTR && b->type->k == K_PTR) {
         if (!moins) ERR_MOT(m, "addition de deux pointeurs");
         Noeud *d = binaire(N_SUB, a, b, &t_long);
-        return binaire(N_DIV, d, constante(a->type->base->taille, &t_long), &t_long);
+        return binaire(N_DIV, d, taille_exp(a->type->base), &t_long);
     }
     if (b->type->k == K_PTR) { if (moins) ERR_MOT(m, "soustraction d'un pointeur a un entier"); Noeud *x = a; a = b; b = x; }
     if (a->type->k == K_PTR) {
         exige_entier(b);
-        Noeud *k = binaire(N_MUL, converti(b, &t_long), constante(a->type->base->taille, &t_long), &t_long);
+        Noeud *k = binaire(N_MUL, converti(b, &t_long), taille_exp(a->type->base), &t_long);
         return binaire(moins ? N_SUB : N_ADD, a, k, a->type);
     }
     Type *t = commun(a->type, b->type, m);

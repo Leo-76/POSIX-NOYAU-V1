@@ -32,7 +32,7 @@ static Type *parametres_anciens(Type *t, Type *prototype, Type **declares)
 static void fonction(Var *v, char *nom, Type *t, int statique)
 {
     fonction_courante = v; nom_fonction = nom;
-    cadre = 0; marques = NULL; va_zone = 0; va_gp = va_fp = va_pile = 0;
+    cadre = 0; marques = NULL; fonction_vla = 0; va_zone = 0; va_gp = va_fp = va_pile = 0;
     Var *params[64];
     Type *declares[64] = { 0 };
     if (t->nanciens) t = parametres_anciens(t, v->type->k == K_FONCTION && !v->type->ancien ? v->type : NULL, declares);
@@ -47,7 +47,10 @@ static void fonction(Var *v, char *nom, Type *t, int statique)
         if (!t->noms[i]) ERR_MOT(mot, "parametre sans nom");
         pas_long_double(pt, mot);
         if (pt->k == K_STRUCT && !pt->complet) ERR_MOT(mot, "parametre de type incomplet");
-        params[i] = variable_locale(t->noms[i], declares[i] ? declares[i] : pt);
+        if (t->vars && t->vars[i]) {
+            params[i] = t->vars[i]; params[i]->local = 1;
+            params[i]->s = portee->vars; portee->vars = params[i];
+        } else params[i] = variable_locale(t->noms[i], declares[i] ? declares[i] : pt);
         long ou = 0;
         place[i] = place_argument(pt, &k, &ou);
         if (!place[i].n) params[i]->offset = 16 + ou;
@@ -58,6 +61,8 @@ static void fonction(Var *v, char *nom, Type *t, int statique)
         va_gp = k.gp; va_fp = k.fp;
         va_pile = k.pile;
     }
+    Noeud tailles = { 0 }, *ft = &tailles;
+    for (int i = 0; i < t->nparams; i++) ft = instancie(params[i]->type, ft);
     exige("{");
     Noeud *corps = bloc();
     sort();
@@ -87,6 +92,11 @@ static void fonction(Var *v, char *nom, Type *t, int statique)
     }
     lbl_retour = etiquette_neuve();
     profondeur = 0;
+    if (fonction_vla) {
+        cadre += 8; sp_courant = -cadre;
+        o3(0x48, 0x89, 0xA5); d32(sp_courant);
+    }
+    for (Noeud *i = tailles.suite; i; i = i->suite) execute(i);
     execute(corps);
     if (!strcmp(nom, "main")) o2(0x31, 0xC0);
     ici(lbl_retour);

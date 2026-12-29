@@ -13,6 +13,13 @@ static Noeud *incremente(Noeud *a, int sens, int apres, Mot *m)
     exige_scalaire(a);
     pas_long_double(a->type, m);
     long pas = sens * (a->type->k == K_PTR ? a->type->base->taille : 1);
+    if (a->type->k == K_PTR && a->type->base->var) {          /* pas connu a l'execution */
+        Noeud *n = noeud(N_COMPOSE);
+        n->g = a; n->op = sens > 0 ? N_ADD : N_SUB; n->type = nu(a->type); n->c = constante(0, &t_long);
+        n->d = taille_exp(a->type->base);
+        if (!apres) return n;
+        return binaire(sens > 0 ? N_SUB : N_ADD, n, taille_exp(a->type->base), n->type);
+    }
     if (apres) { Noeud *n = noeud(N_POSTINC); n->g = a; n->val = pas; n->type = nu(a->type); return n; }
     Noeud *n = noeud(N_COMPOSE);
     Type *calcul = reel(a->type) ? nu(a->type) : &t_long;

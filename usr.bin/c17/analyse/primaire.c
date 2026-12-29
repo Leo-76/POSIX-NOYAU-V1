@@ -62,7 +62,7 @@ static int compatibles(Type *a, Type *b)
     if (b == &t_enum) b = &t_uint;
     if (a == b) return 1;
     if (a->k != b->k || (a->k != K_PTR && a->k != K_TABLEAU && a->k != K_FONCTION)) return 0;
-    if (a->k == K_TABLEAU && a->n >= 0 && b->n >= 0 && a->n != b->n) return 0;
+    if (a->k == K_TABLEAU && !a->var && !b->var && a->n >= 0 && b->n >= 0 && a->n != b->n) return 0;
     if (a->k == K_FONCTION) {
         if (a->nparams != b->nparams || a->variadique != b->variadique) return 0;
         for (int i = 0; i < a->nparams; i++) if (!compatibles(nu(a->params[i]), nu(b->params[i]))) return 0;
@@ -109,6 +109,7 @@ static Noeud *primaire(void)
         if (est(mot, "(") && est_type(mot->s)) { avance(); t = nom_de_type(); exige(")"); }
         else { Noeud *x = unaire(); if (champ(x)) ERR_MOT(m, "taille d'un champ de bits"); t = x->type; }
         if ((t->k == K_STRUCT && !t->complet) || (t->k == K_TABLEAU && t->n < 0)) ERR_MOT(m, "taille d'un type incomplet");
+        if (!al && t->var && t->k == K_TABLEAU) return converti(taille_exp(t), &t_ulong);
         return constante(al ? t->align : t->taille, &t_ulong);
     }
     if (accepte("__builtin_offsetof")) {
