@@ -1,4 +1,6 @@
 #!/bin/sh
+# PROVIDE: cron
+# REQUIRE: syslogd
 # le demon des travaux differes, lance au demarrage par init
 case $1 in
 start)

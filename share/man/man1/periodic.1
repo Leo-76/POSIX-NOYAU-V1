@@ -1,0 +1,9 @@
+periodic - lancer les taches d'une periode
+
+SYNOPSIS
+    periodic daily|weekly|monthly|/dossier
+
+DESCRIPTION
+    Execute les scripts de /etc/periodic/<periode>. Rien n'est programme
+    d'office : ajouter par exemple a la crontab de root
+    « 0 3 * * * periodic daily ».

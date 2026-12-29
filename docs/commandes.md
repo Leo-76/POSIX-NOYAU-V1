@@ -25,6 +25,8 @@
 - à la manière de BSD, administration : `adduser`, `vipw`, `nologin`, `syslogd`, `zdump` (sans heure d'été)
 - textes et outils : `test` et `[` externes, `fmt`, `install`, `sdiff`, `unifdef`, `vis`, `unvis`, `soelim`,
   `ident`, `shar`, `getent`, `apply`
+- système et administration : `w`, `vmstat`, `lastcomm`, `limits`, `locate`, `leave`, `ministat`, `pciconf`,
+  `mtree`, `sysrc`, `periodic`, `newsyslog`, `rcorder` ; réglages dans `/etc/rc.conf`
 
 ## Tâches différées
 

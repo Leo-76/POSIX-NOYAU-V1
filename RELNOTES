@@ -68,3 +68,4 @@ Ce qui a change (decembre 2026)
 - gnu/ : getfattr, setfattr, flock, inotifywait
 - sys/ : appels systeme ranges en petits fichiers comme dans XNU et FreeBSD (sys/bsd/kern : sysv_*.c, kern_sig.c, kern_prot.c, sys_pipe.c, kern_time.c... ; sys/bsd/vfs) ; comportement inchange
 - arborescence de FreeBSD completee avec du code ecrit ici : bin/test (et [ externe), usr.bin fmt, install, sdiff, unifdef, vis, unvis, soelim, ident, shar, getent, apply ; /etc/shells
+- usr.bin w, vmstat, lastcomm, limits, locate, leave, ministat ; usr.sbin pciconf, mtree, sysrc, periodic, newsyslog ; sbin/rcorder ; etc/rc.conf, etc/defaults, etc/periodic, etc/newsyslog.conf ; /etc/rc lit rc.conf et ordonne les services par rcorder

@@ -1,0 +1,6 @@
+#!/bin/sh
+# resume de la comptabilite, si elle tourne (monthly_accounting_enable)
+. /etc/defaults/rc.conf
+. /etc/rc.conf
+[ "$monthly_accounting_enable" = YES ] && [ -s /var/log/pacct ] || exit 0
+sa -u

@@ -1,4 +1,5 @@
 #!/bin/sh
+# PROVIDE: syslogd
 # le collecteur du journal
 pid=/var/run/syslogd.pid
 vivant() { [ -f $pid ] && kill -0 $(cat $pid) 2>/dev/null; }

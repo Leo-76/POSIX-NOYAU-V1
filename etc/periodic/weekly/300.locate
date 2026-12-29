@@ -1,0 +1,6 @@
+#!/bin/sh
+# reconstruit la base de locate (weekly_locate_enable)
+. /etc/defaults/rc.conf
+. /etc/rc.conf
+[ "$weekly_locate_enable" = YES ] || exit 0
+locate -u

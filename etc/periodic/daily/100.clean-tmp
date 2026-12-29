@@ -1,0 +1,6 @@
+#!/bin/sh
+# retire de /tmp les fichiers ordinaires anciens (daily_clean_tmp_enable)
+. /etc/defaults/rc.conf
+. /etc/rc.conf
+[ "$daily_clean_tmp_enable" = YES ] || exit 0
+find /tmp -type f -mtime +$daily_clean_tmp_days -exec rm -f {} \;

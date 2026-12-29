@@ -33,7 +33,7 @@ static void installe(void)
             strlcpy(p, b->nom, sizeof p);
             for (int i = 1; p[i]; i++) if (p[i] == '/') { p[i] = 0; if (namei(p, &ip)) fs_mkdir(p, 0755); p[i] = '/'; }
         }
-        if (fs_cree(p, S_IFREG | (donnees ? 0644 : 0755), 0, &ip) || inode_ecrit(ip, b->debut, 0, b->fin - b->debut) != b->fin - b->debut)
+        if (fs_cree(p, S_IFREG | (donnees && !(b->fin - b->debut > 2 && b->debut[0] == '#' && b->debut[1] == '!') ? 0644 : 0755), 0, &ip) || inode_ecrit(ip, b->debut, 0, b->fin - b->debut) != b->fin - b->debut)
             panique("installation de /bin");
     }
     static const char *utiles = "echo cat ls pwd mkdir rmdir rm mkfifo touch mv ln cp chmod wc head grep env id uname sleep kill free arret true false "

@@ -1,0 +1,7 @@
+#!/bin/sh
+# place libre (daily_status_disk_enable)
+. /etc/defaults/rc.conf
+. /etc/rc.conf
+[ "$daily_status_disk_enable" = YES ] || exit 0
+echo "Systemes de fichiers :"
+df -k

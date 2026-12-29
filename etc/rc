@@ -1,4 +1,12 @@
 #!/bin/sh
 # execute une fois par init au demarrage, avant le shell de la console et les getty.
-# Le demon des travaux differes (at, crontab) ; syslogd se lance a la main : service syslogd start
-[ -x /etc/rc.d/cron ] && /etc/rc.d/cron start >/dev/null
+# Les services de /etc/rc.d, dans l'ordre de rcorder, s'ils sont actives dans rc.conf
+# (cron_enable, syslogd_enable).
+. /etc/defaults/rc.conf
+. /etc/rc.conf
+for s in $(rcorder /etc/rc.d/cron /etc/rc.d/syslogd); do
+    case $s in
+    */cron) [ "$cron_enable" = YES ] && $s start >/dev/null ;;
+    */syslogd) [ "$syslogd_enable" = YES ] && $s start >/dev/null ;;
+    esac
+done

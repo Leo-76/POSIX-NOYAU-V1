@@ -1,0 +1,3 @@
+PROG = sysrc
+TOP = ../..
+include $(TOP)/share/mk/bsd.prog.mk

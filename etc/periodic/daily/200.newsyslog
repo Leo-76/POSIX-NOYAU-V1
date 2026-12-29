@@ -1,0 +1,6 @@
+#!/bin/sh
+# rotation des journaux (newsyslog_enable)
+. /etc/defaults/rc.conf
+. /etc/rc.conf
+[ "$newsyslog_enable" = YES ] || exit 0
+newsyslog
