@@ -24,6 +24,7 @@ void proc_exit(int statut)
     iput(cur->cwd); cur->cwd = NULL;
     if (cur->prac) iput(cur->prac), cur->prac = NULL;
     trace_arrete(cur);
+    ktrace_arrete(cur);
     if (cur->sid == cur->pid) tty_fin_session(cur->sid);
     vm_noyau(); vm_detruit(cur->pml4); cur->pml4 = NULL;
     struct proc *pere = NULL, *adopte = faucheur_de(cur);

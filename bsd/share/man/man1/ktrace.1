@@ -1,0 +1,22 @@
+ktrace - relever dans un fichier ce que font des processus
+
+SYNOPSIS
+    ktrace [-aid] [-f fichier] [-t crnsu] commande [arg...]
+    ktrace [-aid] [-f fichier] [-t crnsu] (-p pid | -g pgid)
+    ktrace -c [-d] [-t crnsu] (-p pid | -g pgid)
+    ktrace -c -f fichier
+    ktrace -C
+
+DESCRIPTION
+    Demande au noyau (appel ktrace) d'ecrire des enregistrements binaires dans
+    fichier, ktrace.out par defaut ; kdump les affiche. Points -t : c appels,
+    r retours, n chemins, s signaux livres, u enregistrements d'utrace.
+    -i suit aussi les fils a venir, -d les descendants actuels, -a ajoute au
+    fichier, -c arrete, -C arrete tout ce qui est permis.
+    Seul root releve le processus d'un autre ou un processus qui a change
+    d'identite. Une trace posee sans root cesse a l'execution d'un programme
+    set-uid. A la difference de trace, ktrace peut viser un processus deja
+    lance.
+
+VOIR AUSSI
+    kdump, trace, proccontrol

@@ -118,6 +118,9 @@ static long execute(const char *chemin, struct inode *donne)
     for (int i = 0; i < NSIG; i++) if (cur->act[i].sa_handler != SIG_IGN) memset(&cur->act[i], 0, sizeof cur->act[i]);
     for (int i = 0; i < OPEN_MAX; i++) if (cur->cloexec & (1u << i)) sys_close(i);
     if (((ip->mode & S_ISUID) && ip->uid != cur->euid) || ((ip->mode & S_ISGID) && ip->gid != cur->egid)) trace_arrete(cur), cur->suivi = 0, prof_arrete(cur);
+    /* une trace posee par un utilisateur ne suit pas un programme privilegie */
+    if (((ip->mode & S_ISUID) && ip->uid != cur->euid) || ((ip->mode & S_ISGID) && ip->gid != cur->egid))
+        if (!cur->ktr_root) ktrace_arrete(cur);
     prof_libere(cur);
     if (cur->suivi) signal_envoie(cur, SIGTRAP);
     /* PROC_NO_NEW_PRIVS : les bits set-uid et set-gid sont ignores */

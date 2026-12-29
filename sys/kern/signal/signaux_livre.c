@@ -17,6 +17,7 @@ void signaux_livre(struct cadre *c, int appel)
         siginfo_t info;
         signal_prend(moi, s, &info);
         struct sigaction a = cur->act[s];
+        if (cur->ktr) ktrace_signal(s, info.si_code, (u64)a.sa_handler);
         if (s == SIGKILL) proc_exit(s);
         if (cur->suivi) {                   /* le pere decide : il voit un arret, puis choisit le signal */
             moi->tf = c;

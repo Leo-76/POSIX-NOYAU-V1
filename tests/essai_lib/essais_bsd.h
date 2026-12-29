@@ -2,6 +2,7 @@
 #include <sys/unistd.h>
 #include <sys/procctl.h>
 #include <debogue.h>
+#include <sys/ktrace.h>
 
 static int fini_bien(pid_t p)
 {
@@ -131,4 +132,75 @@ static void essais_procctl(void)
     p = fork();
     if (!p) _exit(!(!setuid(1000) && procctl(P_PID, getppid(), PROC_TRACE_STATUS, &v1) == -1 && errno == EPERM));
     v("procctl : autre utilisateur refuse", fini_bien(p));
+}
+
+/* compte les enregistrements de chaque genre ; -1 si le fichier est abime */
+static int ktr_lit(const char *nom, int nb[6], char *chemin, char *usager)
+{
+    int fd = open(nom, O_RDONLY), total = 0;
+    struct ktr_header h;
+    char d[256];
+    memset(nb, 0, 6 * sizeof *nb);
+    if (fd < 0) return -1;
+    while (read(fd, &h, sizeof h) == sizeof h) {
+        if (h.ktr_len < 0 || h.ktr_len > 256 || h.ktr_type < 1 || h.ktr_type > 5 || read(fd, d, h.ktr_len) != h.ktr_len) { total = -1; break; }
+        nb[h.ktr_type]++, total++;
+        if (h.ktr_type == KTR_NAMEI && h.ktr_len == 9 && !memcmp(d, "/dev/null", 9)) strcpy(chemin, "vu");
+        if (h.ktr_type == KTR_USER && h.ktr_len == 4) memcpy(usager, d, 4);
+    }
+    close(fd);
+    return total;
+}
+
+static void essais_ktrace(void)
+{
+    const char *f = "/tmp/essai.ktr";
+    int nb[6], e = 0;
+    char chemin[8] = "", usager[8] = "";
+    unlink(f);
+    errno = 0;
+    v("ktrace : fichier absent", ktrace(f, KTROP_SET, KTRFAC_TOUS, getpid()) == -1 && errno == ENOENT);
+    close(open(f, O_WRONLY | O_CREAT, 0600));
+    v("ktrace : aucun point", ktrace(f, KTROP_SET, 0, getpid()) == -1 && errno == EINVAL);
+    v("ktrace : processus inconnu", ktrace(f, KTROP_SET, KTRFAC_TOUS, 30000) == -1 && errno == ESRCH);
+    v("utrace : sans trace", !utrace("abcd", 4) && utrace("", 1000) == -1 && errno == EINVAL);
+    fflush(stdout);
+    pid_t p = fork();
+    if (!p) {
+        if (ktrace(f, KTROP_SET, KTRFAC_TOUS | KTRFAC_INHERIT, getpid())) _exit(1);
+        close(open("/dev/null", O_RDONLY));
+        utrace("abcd", 4);
+        signal(SIGUSR1, note_signal);
+        raise(SIGUSR1);
+        pid_t q = fork();               /* le petit-fils herite de la trace */
+        if (!q) { utrace("efgh", 4); _exit(0); }
+        _exit(!fini_bien(q));
+    }
+    v("ktrace : fils releve", fini_bien(p));
+    v("ktrace : enregistrements", ktr_lit(f, nb, chemin, usager) > 0 && nb[KTR_SYSCALL] > 4 && nb[KTR_SYSRET] > 4);
+    v("ktrace : chemin, signal, utrace", !strcmp(chemin, "vu") && nb[KTR_PSIG] >= 1 && nb[KTR_USER] == 2 && !memcmp(usager, "efgh", 4));
+
+    /* un processus deja lance, puis arret */
+    close(open(f, O_WRONLY | O_TRUNC));
+    int aller[2], retour[2];
+    char c = 0;
+    v("pipe", !pipe(aller) && !pipe(retour));
+    fflush(stdout);
+    p = fork();
+    if (!p) {
+        while (read(aller[0], &c, 1) == 1 && c != 'f') { utrace("ijkl", 4); if (write(retour[1], &c, 1) != 1) break; }
+        _exit(0);
+    }
+    v("ktrace : attacher", !ktrace(f, KTROP_SET, KTRFAC_USER, p));
+    v("ktrace : releve d'un autre", write(aller[1], "a", 1) == 1 && read(retour[0], &c, 1) == 1
+      && ktr_lit(f, nb, chemin, usager) == 1 && nb[KTR_USER] == 1);
+    v("ktrace : arreter par fichier", !ktrace(f, KTROP_CLEARFILE, 0, 0) && write(aller[1], "b", 1) == 1
+      && read(retour[0], &c, 1) == 1 && ktr_lit(f, nb, chemin, usager) == 1);
+    v("ktrace : fin", write(aller[1], "f", 1) == 1 && waitpid(p, &e, 0) == p);
+    fflush(stdout);
+    p = fork();
+    if (!p) _exit(!(!setuid(1000) && ktrace(NULL, KTROP_CLEAR, KTRFAC_TOUS, getppid()) == -1 && errno == EPERM));
+    v("ktrace : autre utilisateur refuse", fini_bien(p));
+    close(aller[0]); close(aller[1]); close(retour[0]); close(retour[1]);
+    unlink(f);
 }

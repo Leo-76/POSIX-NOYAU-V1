@@ -154,4 +154,10 @@ static const struct { int num; const char *nom; } noms[] = {
     { SYS_pipe2, "pipe2" },
     { SYS_socket, "socket" },
     { SYS_accept4, "accept4" },
+    { SYS_ktrace, "ktrace" },
+    { SYS_utrace, "utrace" },
+    { SYS_procctl, "procctl" },
+    { SYS_rfork, "rfork" },
+    { SYS_close_range, "close_range" },
+    { SYS_issetugid, "issetugid" },
 };

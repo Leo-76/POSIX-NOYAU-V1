@@ -269,4 +269,8 @@ long sys_fexecve(int fd, u64 argv, u64 envp);
 long sys_rfork(int drapeaux), sys_close_range(u64 bas, u64 haut, int drapeaux), sys_issetugid(void);
 /* bsd/kern/kern_procctl.c */
 long sys_procctl(int, int, u64); struct proc *faucheur_de(struct proc *);
+/* bsd/kern/kern_ktrace.c */
+long sys_ktrace(u64, u64, int), sys_utrace(u64, u64);
+void ktrace_arrete(struct proc *), ktrace_herite(struct proc *), ktrace_appel(const struct trace_appel *, u64);
+void ktrace_retour(u64 num, long r), ktrace_signal(int sig, int code, u64 action);
 #endif

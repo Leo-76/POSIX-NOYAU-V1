@@ -40,5 +40,6 @@
 #include "systemv/gsync.c"
 #include "systemv/rfork.c"
 #include "systemv/procctl.c"
+#include "systemv/ktrace.c"
 #include "systemv/waitid.c"
 #include "systemv/ppoll.c"
