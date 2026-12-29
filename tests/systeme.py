@@ -57,7 +57,7 @@ res = [
     essai("# efface au prompt", b"echo abx#c-$((1+1))\n", b"\nabc-2"),
     essai("@ annule la ligne", b"faux@echo ok-$((2+2))\n", b"\nok-4"),
     essai_apres(b"cat\n", "# efface en mode canonique", b"zzq#-fin\n\x04", b"\nzz-fin"),
-    essai("stty sane retablit", b"stty sane; stty -a\n", b"erase = 127; kill = 21"),
+    essai("stty sane retablit", b"stty sane; stty -a\n", b"erase = ^?; kill = ^U"),
 ]
 def essai_brut(nom, envoi, motif):
     """Comme essai, mais sans retirer les retours chariot."""
