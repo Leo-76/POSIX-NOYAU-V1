@@ -1,6 +1,6 @@
 static void developpe(const char *s, struct champ *c, int guill, int doc)
 {
-    if (!guill && !doc && *s == '~' && (!s[1] || s[1] == '/')) { const char *h = lit_var("HOME"); if (h) { met_s(c, h, CITE); s++; } }
+    if (!guill && !doc && *s == '~' && (!s[1] || s[1] == '/' || (tilde_affectation && s[1] == ':'))) { const char *h = lit_var("HOME"); if (h) { met_s(c, h, CITE); s++; } }
     while (*s) {
         if (*s == '$' && s[1]) { s = dollar(s + 1, c, guill || doc); continue; }
         if (*s == '`') {
@@ -34,6 +34,12 @@ static void developpe(const char *s, struct champ *c, int guill, int doc)
             if (*s) s++;
             continue;
         }
-        met(c, *s++, guill || doc ? CITE : 0);
+        if (tilde_affectation && !guill && !doc && *s == ':' && s[1] == '~' && (!s[2] || s[2] == '/' || s[2] == ':') && lit_var("HOME")) {
+            met(c, ':', 0);
+            met_s(c, lit_var("HOME"), CITE);
+            s += 2;
+            continue;
+        }
+        met(c, *s++, guill || doc ? CITE : mot_parametre ? DECOUPE : 0);
     }
 }

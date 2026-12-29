@@ -85,14 +85,35 @@ static int suivant(struct entree *e) { int c = car(e); if (c) e->pos++; return c
 
 static void erreur(struct entree *e, const char *m) { if (!e->erreur) dprintf(2, "sh: erreur de syntaxe : %s\n", m); e->erreur = 1; }
 static void copie_quote(struct entree *e, struct tampon *t, char q);
-/* dans $( ), la ")" d'un motif de case ne ferme rien : on suit les mots case et esac */
-struct mots_case { char m[8]; int n, prof; };
+/* dans $( ), la ")" d'un motif de case ne ferme rien : on suit les mots case et esac, seulement
+   la ou un mot de commande peut se trouver */
+struct mots_case { char m[8]; int n, prof, argument; };
 static void suit_case(struct mots_case *k, int c)
 {
-    if (isalnum(c) || c == '_') { if (k->n < 7) k->m[k->n] = c; k->n++; return; }
-    if (k->n == 4 && !memcmp(k->m, "case", 4)) k->prof++;
-    else if (k->n == 4 && !memcmp(k->m, "esac", 4) && k->prof) k->prof--;
-    k->n = 0;
+    if (!strchr(" \t\n;&|()<>", c)) { if (k->n < 7) k->m[k->n] = c; k->n++; return; }
+    if (k->n) {
+        k->m[k->n < 7 ? k->n : 7] = 0;
+        if (!k->argument && k->n == 4 && !strcmp(k->m, "case")) k->prof++;
+        else if (!k->argument && k->n == 4 && !strcmp(k->m, "esac") && k->prof) k->prof--;
+        static const char *const avant[] = { "do", "then", "else", "elif", "if", "while", "until", "{", "!" };
+        int suit = 0;
+        for (int i = 0; i < 9; i++) if (k->n < 7 && !strcmp(k->m, avant[i])) suit = 1;
+        k->argument = !suit;
+        k->n = 0;
+    }
+    if (strchr(";&|()\n", c)) k->argument = 0;
+}
+/* un document en ligne dans $( ) : son texte ne compte pas pour les parentheses.
+   s pointe apres "<<" ; range le mot de fin */
+static const char *mot_de_fin(const char *s, char *fin, int max, int *sans_tab)
+{
+    int n = 0;
+    *sans_tab = *s == '-';
+    if (*sans_tab) s++;
+    while (*s == ' ' || *s == '\t') s++;
+    for (; *s && !strchr(" \t\n;&|()<>", *s); s++) if (*s != '\'' && *s != '"' && *s != '\\' && n < max - 1) fin[n++] = *s;
+    fin[n] = 0;
+    return s;
 }
 /* apres un $ ou un ` : copie la construction entiere dans le mot */
 static void copie_dollar(struct entree *e, struct tampon *t)
@@ -101,11 +122,34 @@ static void copie_dollar(struct entree *e, struct tampon *t)
     if (c != '(' && c != '{') return;
     char ouvre = c, ferme = c == '(' ? ')' : '}';
     ajoute(t, suivant(e));
-    struct mots_case k = { { 0 }, 0, 0 };
+    struct mots_case k = { { 0 }, 0, 0, 0 };
+    char fin_doc[64] = "";
+    int sans_tab = 0, arith = ouvre == '(' && car(e) == '(';
     for (int prof = 1; prof;) {
         c = suivant(e);
         if (!c) { erreur(e, "parenthese ou accolade non fermee"); return; }
         ajoute(t, c);
+        if (ouvre == '(' && !arith && c == '<' && car(e) == '<') {
+            /* le mot de fin est lu ; son corps sera saute a la fin de la ligne */
+            struct tampon l = { 0 }; ajoute_s(&l, "");
+            ajoute(t, suivant(e));
+            while ((c = car(e)) && c != '\n' && c != ')') { ajoute(&l, c); ajoute(t, suivant(e)); }
+            mot_de_fin(l.s, fin_doc, sizeof fin_doc, &sans_tab);
+            free(l.s);
+            continue;
+        }
+        if (c == '\n' && *fin_doc) {
+            struct tampon l = { 0 }; ajoute_s(&l, "");
+            while ((c = suivant(e))) {
+                ajoute(t, c);
+                if (c != '\n') { ajoute(&l, c); continue; }
+                if (!strcmp(l.s + (sans_tab ? strspn(l.s, "\t") : 0), fin_doc)) break;
+                l.n = 0; l.s[0] = 0;
+            }
+            free(l.s); *fin_doc = 0;
+            suit_case(&k, '\n');
+            continue;
+        }
         if (c == '\\') { if ((c = suivant(e))) ajoute(t, c); }
         else if (c == '\'' || c == '"' || c == '`') copie_quote(e, t, c);
         else if (c == ouvre) prof++;

@@ -699,4 +699,26 @@ colrm 0 2>/dev/null </dev/null; v colrm-usage $? 1
 echo donnees > /tmp/fs.$$; fsync /tmp/fs.$$; v fsync $? 0
 fsync /tmp/absent 2>/dev/null; v fsync-absent $? 1
 rm -f /tmp/fs.$$
+# defauts trouves en rejouant les cas de contrib/function-posix-17
+v case-dans-subst "$(echo "$(case a in a) echo case-in-sub;; esac)")" case-in-sub
+v subst-doc "$(cat <<FIN
+texte ) entre
+FIN
+)" "texte ) entre"
+v read-protege "$(printf 'a\\ b c\n' | { read x y; echo "$x|$y"; })" "a b|c"
+v read-reste "$(printf 'k:v:\n' | { IFS=: read a b; echo "$a|$b"; })" "k|v"
+v trap-noms "$(trap ':' INT; trap; trap - INT)" "trap -- ':' INT"
+x=1; lit_x() { echo $x; }; v affectation-fonction "$(x=2 lit_x) $(x=3 lit_x >/dev/null; echo $x)" "2 1"
+v affectation-fonction-rendue "$(x=4 lit_x >/dev/null; x=5 true; echo $x)" 1
+v command-v-reserve "$(command -v if)" if
+v tilde-affectation "$(HOME=/h; x=~/a:~/b; echo $x)" /h/a:/h/b
+v mot-decoupe "$(unset u; printf '<%s>' ${u:-a  b} "${u:-c  d}")" "<a><b><c  d>"
+v piege-sortie "$(sh -c "trap 'echo fin' 0; exit 3"; echo $?)" "fin
+3"
+printf 'alpha\nbeta\n' > /tmp/ed.$$
+v ed-g-liste "$(printf 'g/al/a\\\napres\n,p\nQ\n' | ed -s /tmp/ed.$$ | tr '\n' /)" "alpha/apres/beta/"
+v ed-G "$(printf 'G/a$/\ns/a/A/\n&\n,p\nQ\n' | ed -s /tmp/ed.$$ | tr '\n' /)" "alpha/beta/Alpha/betA/"
+v ed-r-commande "$(printf 'r !echo venu\n,p\nQ\n' | ed -s /tmp/ed.$$ | tr '\n' /)" "alpha/beta/venu/"
+v ed-w-commande "$(printf 'w !cat\nQ\n' | ed -s /tmp/ed.$$ | tr '\n' /)" "alpha/beta/"
+rm -f /tmp/ed.$$
 echo "shell : $((n-e))/$n"

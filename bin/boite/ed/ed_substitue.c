@@ -7,6 +7,7 @@ struct ed {
     char nom[PATH_MAX], motif[256], rempl[256];
     int modifie, silence, prompt, aide, global;
     const char *erreur, *invite;
+    const char *suite;                          /* lignes restantes d'une commande g */
 };
 static int ed_echec(struct ed *e, const char *m) { e->erreur = m; return -1; }
 static void ed_place(struct ed *e, long n)
@@ -127,10 +128,11 @@ static int ed_montre(struct ed *e, long a, long b, int num, int liste)
 static long ed_lit(struct ed *e, const char *nom, long apres)
 {
     long octets = 0, n = 0; char *t = NULL; size_t cap = 0;
-    FILE *f = fopen(nom, "r");
+    FILE *f = *nom == '!' ? popen(nom + 1, "r") : fopen(nom, "r");
     if (!f) { printf("%s: %s\n", nom, strerror(errno)); return ed_echec(e, "lecture impossible"); }
     while (ligne_de(f, &t, &cap)) { ed_insere(e, apres + n, strdup(t)); n++; octets += strlen(t) + 1; }
-    fclose(f); free(t);
+    if (*nom == '!') pclose(f); else fclose(f);
+    free(t);
     e->cur = apres + n;
     if (!e->silence) printf("%ld\n", octets);
     return n;
@@ -138,19 +140,30 @@ static long ed_lit(struct ed *e, const char *nom, long apres)
 static int ed_ecrit(struct ed *e, const char *nom, long a, long b, const char *mode)
 {
     long octets = 0;
-    FILE *f = fopen(nom, mode);
+    FILE *f = *nom == '!' ? popen(nom + 1, "w") : fopen(nom, mode);
     if (!f) { printf("%s: %s\n", nom, strerror(errno)); return ed_echec(e, "ecriture impossible"); }
     for (long i = a; i >= 1 && i <= b; i++) { fputs(e->l[i], f); fputc('\n', f); octets += strlen(e->l[i]) + 1; }
-    if (fclose(f)) return ed_echec(e, "ecriture impossible");
+    if (*nom == '!' ? pclose(f) < 0 : fclose(f)) return ed_echec(e, "ecriture impossible");
     if (!e->silence) printf("%ld\n", octets);
     return 0;
+}
+/* la ligne suivante : de la liste d'une commande g, sinon de l'entree */
+static int ed_ligne(struct ed *e, char **t, size_t *cap)
+{
+    if (!e->suite) return ligne_de(stdin, t, cap);
+    if (!*e->suite) return 0;
+    size_t n = strcspn(e->suite, "\n");
+    if (n + 1 > *cap) { *cap = n + 64; *t = realloc(*t, *cap); if (!*t) exit(2); }
+    memcpy(*t, e->suite, n); (*t)[n] = 0;
+    e->suite += n + (e->suite[n] == '\n');
+    return 1;
 }
 /* saisie jusqu'a une ligne reduite a un point */
 static void ed_saisie(struct ed *e, long apres)
 {
     char *t = NULL; size_t cap = 0;
     e->cur = apres;
-    while (ligne_de(stdin, &t, &cap) && strcmp(t, ".")) { ed_insere(e, e->cur, strdup(t)); e->cur++; }
+    while (ed_ligne(e, &t, &cap) && strcmp(t, ".")) { ed_insere(e, e->cur, strdup(t)); e->cur++; }
     free(t);
 }
 static int ed_substitue(struct ed *e, long a, long b, const char **s)

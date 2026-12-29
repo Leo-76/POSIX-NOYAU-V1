@@ -8,7 +8,10 @@ static int affectation(const char *s)
 static void affecte(const char *mot, int exporte)
 {
     const char *e = strchr(mot, '=');
-    char *nom = copie(mot, e - mot), *val = simple(e + 1);
+    char *nom = copie(mot, e - mot);
+    tilde_affectation = 1;
+    char *val = simple(e + 1);
+    tilde_affectation = 0;
     if (pose_var(nom, val, exporte) && !interactif) quitte(2);
     free(nom); free(val);
 }
@@ -24,6 +27,33 @@ static void appelle(struct fonction *f, int ac, char **av)
         free(l->nom); free(l->val); free(l);
     }
     dans_fonction--; dans_boucle = boucle; params = ap; nparams = an;
+}
+/* les commandes internes speciales gardent les affectations qui les precedent */
+static int speciale(const char *c)
+{
+    static const char *const s[] = { ":", ".", "break", "continue", "eval", "exec", "exit", "export", "readonly", "return", "set", "shift", "times", "trap", "unset" };
+    for (int i = 0; i < 15; i++) if (!strcmp(c, s[i])) return 1;
+    return 0;
+}
+/* les autres commandes internes et les fonctions les rendent apres l'execution */
+struct garde { char *nom, *val; int existait, exportee; };
+static void garde_var(struct garde *g, const char *mot)
+{
+    g->nom = copie(mot, strchr(mot, '=') - mot);
+    struct var *v = cherche_var(g->nom);
+    g->existait = v != NULL;
+    g->exportee = v && v->exportee;
+    g->val = v && v->val ? copie(v->val, strlen(v->val)) : NULL;
+}
+static void rend_var(struct garde *g)
+{
+    retire_var(g->nom);
+    if (g->existait) {
+        pose_var(g->nom, g->val, g->exportee);
+        struct var *v = cherche_var(g->nom);
+        if (v) { v->exportee = g->exportee; if (!g->exportee) unsetenv(g->nom); }
+    }
+    free(g->nom); free(g->val);
 }
 /* commande simple deja dans le processus voulu ; dans_fils : une commande externe remplace le processus */
 static void commande_simple(struct noeud *n, int dans_fils)
@@ -49,11 +79,16 @@ static void commande_simple(struct noeud *n, int dans_fils)
     if (f || est_interne(av.v[0])) {
         struct sauve *s = 0;
         int reste = !strcmp(av.v[0], "exec") && av.n == 1;
-        for (int i = 0; i < k; i++) affecte(n->mots.v[i], 0);
+        struct garde *g = k && (f || !speciale(av.v[0])) ? alloue(k * sizeof *g) : NULL;
+        for (int i = 0; i < k; i++) {
+            if (g) garde_var(&g[i], n->mots.v[i]);
+            affecte(n->mots.v[i], g != NULL);
+        }
         if (redirige(n->redirs, reste ? 0 : &s)) statut = 1;
         else if (f) appelle(f, av.n, av.v);
         else statut = interne(av.n, av.v);
         restaure(s);
+        if (g) { for (int i = k - 1; i >= 0; i--) rend_var(&g[i]); free(g); }
     } else if (dans_fils) {
         for (int i = 0; i < k; i++) affecte(n->mots.v[i], 1);
         if (redirige(n->redirs, 0)) _exit(1);

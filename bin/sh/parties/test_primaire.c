@@ -76,7 +76,7 @@ static void quitte(int st)
 {
     char *p = pieges[0];
     statut = st;
-    if (p) { pieges[0] = 0; execute_texte(p); st = statut; }
+    if (p) { pieges[0] = 0; execute_texte(p); }     /* le code de sortie reste st */
     exit(st);
 }
 /* dans un processus fils : les pieges attrapes reprennent leur action par defaut */

@@ -1,3 +1,12 @@
+static int mot_parametre;       /* on developpe le mot de ${x:-mot} */
+static int tilde_affectation;   /* "~" apres ":" dans une affectation */
+static void developpe_mot(const char *p, struct champ *c, int guill)
+{
+    int avant = mot_parametre;
+    mot_parametre = !guill;
+    developpe(p, c, guill, 0);
+    mot_parametre = avant;
+}
 static void substitue_commande(const char *cmd, struct champ *c, int guill)
 {
     int t[2];
@@ -6,7 +15,7 @@ static void substitue_commande(const char *cmd, struct champ *c, int guill)
     pid_t p = fork();
     if (p == 0) {
         close(t[0]); dup2(t[1], 1); if (t[1] != 1) close(t[1]);
-        sous_shell = 1; interactif = 0; pieges[0] = 0;
+        sous_shell = 1; interactif = 0; pieges[0] = 0; mot_parametre = tilde_affectation = 0;
         execute_texte(cmd);
         quitte(statut);
     }
@@ -61,10 +70,26 @@ static const char *fin_guillemets(const char *f)
 static const char *fin_substitution(const char *s)
 {
     char ouvre = *s, ferme = ouvre == '(' ? ')' : '}';
-    struct mots_case mc = { { 0 }, 0, 0 };
+    struct mots_case mc = { { 0 }, 0, 0, 0 };
+    char fin_doc[64] = "";
+    int sans_tab = 0, arith = ouvre == '(' && s[1] == '(';
     int prof = 1;
     const char *f = s + 1;
     for (; *f; f++) {
+        if (ouvre == '(' && !arith && f[0] == '<' && f[1] == '<') { f = mot_de_fin(f + 2, fin_doc, sizeof fin_doc, &sans_tab) - 1; continue; }
+        if (*f == '\n' && *fin_doc) {                  /* saute le corps du document */
+            size_t n = strlen(fin_doc);
+            const char *l = f + 1;
+            while (*l) {
+                const char *d = l + (sans_tab ? strspn(l, "\t") : 0), *nl = strchr(l, '\n');
+                if (!strncmp(d, fin_doc, n) && (!d[n] || d[n] == '\n')) { f = d + n - 1; break; }
+                if (!nl) { f = l + strlen(l) - 1; break; }
+                l = nl + 1;
+            }
+            *fin_doc = 0;
+            suit_case(&mc, '\n');
+            continue;
+        }
         if (*f == '\\' && f[1]) { f++; continue; }
         if (*f == '"') { f = fin_guillemets(f + 1); if (!*f) break; continue; }
         if (*f == '\'' || *f == '`') { char q = *f; for (f++; *f && *f != q; f++) if (q == '`' && *f == '\\' && f[1]) f++; if (!*f) break; continue; }
@@ -114,8 +139,8 @@ static const char *dollar(const char *s, struct champ *c, int guill)
             int deux = *p == ':'; if (deux) p++;
             char op = *p; if (op) p++;
             int absent = !v || (deux && !*v);
-            if (op == '-') { if (absent) developpe(p, c, guill, 0); else met_s(c, v, d); }
-            else if (op == '+') { if (!absent) developpe(p, c, guill, 0); }
+            if (op == '-') { if (absent) developpe_mot(p, c, guill); else met_s(c, v, d); }
+            else if (op == '+') { if (!absent) developpe_mot(p, c, guill); }
             else if (op == '=') {
                 if (absent) { char *w = simple(p); pose_var(nom, w, 0); met_s(c, w, d); free(w); } else met_s(c, v, d);
             } else if (op == '?') {

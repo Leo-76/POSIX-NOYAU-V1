@@ -28,3 +28,4 @@ Ce qui a change (decembre 2026)
 - sys/bsd : kqueue et kevent (lecture, ecriture, minuteur, signal volontaire), <sys/event.h>
 - sys/gnu/kern : charge moyenne a la maniere de GNU Mach (host_statistics HOST_LOAD_INFO, getloadavg), affichee par uptime
 - sys/xnu/osfmk/ipc : ports et messages a la maniere de Mach (mach_port_allocate, mach_msg, bootstrap_register), <mach/message.h>
+- sh : corrections (case et document en ligne dans $( ), read sans -r, affectations devant une fonction, ${x:-mot} decoupe, piege EXIT, trap par noms) ; ed : G, V, !, r !, w !, liste de g

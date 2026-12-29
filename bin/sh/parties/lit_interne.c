@@ -11,31 +11,46 @@ static int test_expr(char **a, int *i, int n)
     return r;
 }
 #include "../../printf.h"
+/* read : un caractere precede de "\" (sans -r) ne separe jamais deux champs */
 static int lit_interne(int ac, char **av)
 {
     int i = 1, brut = 0;
     if (i < ac && !strcmp(av[i], "-r")) brut = 1, i++;
-    struct tampon l = { 0 }; ajoute_s(&l, "");
+    struct tampon l = { 0 }, q = { 0 }; ajoute_s(&l, ""); ajoute_s(&q, "");
     char c; ssize_t r;
     while ((r = read(0, &c, 1)) == 1 && c != '\n') {
-        if (c == '\\' && !brut) { if (read(0, &c, 1) != 1) break; if (c == '\n') continue; }
-        ajoute(&l, c);
+        int protege = 0;
+        if (c == '\\' && !brut) {
+            if (read(0, &c, 1) != 1) break;
+            if (c == '\n') continue;
+            protege = 1;
+        }
+        ajoute(&l, c); ajoute(&q, protege ? '1' : '0');
     }
     const char *ifs = lit_var("IFS"); if (!ifs) ifs = " \t\n";
-    char *p = l.s;
-    while (*p && strchr(ifs, *p) && strchr(" \t\n", *p)) p++;
-    if (i >= ac) pose_var("REPLY", p, 0);
+#define SEPARE(j) (q.s[j] == '0' && strchr(ifs, l.s[j]))
+#define BLANC(j) (SEPARE(j) && strchr(" \t\n", l.s[j]))
+    size_t p = 0, n = l.n;
+    while (p < n && BLANC(p)) p++;
+    while (n > p && BLANC(n - 1)) n--;
+    if (i >= ac) { l.s[n] = 0; pose_var("REPLY", l.s + p, 0); }
     for (; i < ac; i++) {
-        char *d = p;
-        if (i == ac - 1) {
-            size_t n = strlen(d);
-            while (n && strchr(ifs, d[n - 1]) && strchr(" \t\n", d[n - 1])) d[--n] = 0;
-        } else {
-            while (*p && !strchr(ifs, *p)) p++;
-            if (*p) { *p++ = 0; while (*p && strchr(ifs, *p) && strchr(" \t\n", *p)) p++; }
-        }
-        pose_var(av[i], d, 0);
+        size_t d = p, f = p;
+        while (f < n && !SEPARE(f)) f++;
+        size_t s = f;                       /* apres le separateur : blancs, un autre caractere, blancs */
+        while (s < n && BLANC(s)) s++;
+        if (s < n && SEPARE(s) && !BLANC(s)) s++;
+        while (s < n && BLANC(s)) s++;
+        if (i == ac - 1) {                  /* la derniere variable prend le reste */
+            if (s < n) f = n;
+            p = n;
+        } else p = s < n ? s : n;
+        char *v = copie(l.s + d, f - d);
+        pose_var(av[i], v, 0);
+        free(v);
     }
-    free(l.s);
+#undef SEPARE
+#undef BLANC
+    free(l.s); free(q.s);
     return r == 1 ? 0 : 1;
 }

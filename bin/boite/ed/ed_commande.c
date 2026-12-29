@@ -15,7 +15,8 @@ static int ed_commande(struct ed *e, const char *p)
     char c = *p ? *p++ : 0;
     if (a > b) return ed_echec(e, "intervalle inverse");
 
-    if (c == 'g' || c == 'v') {
+    if (c == 'g' || c == 'v' || c == 'G' || c == 'V') {
+        int demande = c == 'G' || c == 'V';
         if (e->global) return ed_echec(e, "g imbrique");
         if (!nb) a = 1, b = e->n;
         char sep = *p, m[256];
@@ -25,15 +26,43 @@ static int ed_commande(struct ed *e, const char *p)
         if (ed_compile(e, m, &re)) return -1;
         /* les lignes choisies sont reperees par leur adresse memoire, qui survit aux deplacements */
         long k = 0; char **choisies = malloc((e->n + 1) * sizeof *choisies);
-        for (long i = a; i >= 1 && i <= b; i++) if (!regexec(&re, e->l[i], 1, &rm, 0) == (c == 'g')) choisies[k++] = e->l[i];
+        for (long i = a; i >= 1 && i <= b; i++) if (!regexec(&re, e->l[i], 1, &rm, 0) == (c == 'g' || c == 'G')) choisies[k++] = e->l[i];
         regfree(&re);
+        /* la liste de commandes continue tant qu'une ligne finit par "\" */
+        char *liste = NULL, *lu = NULL, *dernier = NULL; size_t ln = 0, lc = 0, cap = 0;
+        ajoute_c(&liste, &ln, &lc, "", 0);
+        if (!demande) {
+            const char *s = p;
+            for (;;) {
+                size_t n = strlen(s), barres = 0;
+                while (barres < n && s[n - 1 - barres] == '\\') barres++;
+                ajoute_c(&liste, &ln, &lc, s, barres & 1 ? n - 1 : n);
+                if (!(barres & 1) || !ed_ligne(e, &lu, &cap)) break;
+                ajoute_c(&liste, &ln, &lc, "\n", 1);
+                s = lu;
+            }
+        }
         e->global = 1; r = 0;
+        char *cmd = NULL; size_t cc = 0;
         for (long j = 0; j < k && r >= 0; j++) {
             long i = 1; while (i <= e->n && e->l[i] != choisies[j]) i++;
             if (i > e->n) continue;
             e->cur = i;
-            r = ed_commande(e, *p ? p : "p");
+            if (demande) {                  /* G et V : montre la ligne, lit sa commande */
+                puts(e->l[i]); fflush(stdout);
+                if (!ligne_de(stdin, &cmd, &cc)) break;
+                if (!*cmd) continue;
+                if (!strcmp(cmd, "&")) { if (!dernier) { r = ed_echec(e, "pas de commande precedente"); break; } }
+                else { free(dernier); dernier = strdup(cmd); }
+                r = ed_commande(e, dernier);
+                continue;
+            }
+            e->suite = liste;
+            if (!*liste) r = ed_commande(e, "p");
+            while (r >= 0 && e->suite && ed_ligne(e, &cmd, &cc)) r = ed_commande(e, cmd);
+            e->suite = NULL;
         }
+        free(liste); free(lu); free(cmd); free(dernier);
         free(choisies); e->global = 0;
         return r;
     }
@@ -101,15 +130,15 @@ static int ed_commande(struct ed *e, const char *p)
             puts(e->nom);
             return 0;
         }
-        if (*p == '!') return ed_echec(e, "commande shell non prise en charge");
+        if (*p == '!' && c != 'r' && c != 'w') return ed_echec(e, "commande shell non admise ici");
         const char *nom = *p ? p : e->nom;
         if (!*nom) return ed_echec(e, "pas de nom de fichier");
-        if (*p && (!e->nom[0] || c == 'e' || c == 'E')) strncpy(e->nom, p, sizeof e->nom - 1);
+        if (*p && *p != '!' && (!e->nom[0] || c == 'e' || c == 'E')) strncpy(e->nom, p, sizeof e->nom - 1);
         if (c == 'r') { ed_memorise(e); return ed_lit(e, nom, nb ? b : e->n) < 0 ? -1 : 0; }
         if (c == 'w') {
             if (!nb) a = 1, b = e->n;
             if (ed_ecrit(e, nom, a, b, "w")) return -1;
-            if (a <= 1 && b == e->n) e->modifie = 0;
+            if (a <= 1 && b == e->n && *nom != '!') e->modifie = 0;
             return ajoute_;
         }
         if (c == 'e' && e->modifie) { e->modifie = 0; return ed_echec(e, "texte modifie non ecrit"); }
@@ -123,6 +152,11 @@ static int ed_commande(struct ed *e, const char *p)
     } else if (c == 'H') {
         e->aide = !e->aide;
         if (e->aide && e->erreur) puts(e->erreur);
+    } else if (c == '!') {
+        fflush(stdout);
+        if (system(p) < 0) return ed_echec(e, "commande impossible");
+        if (!e->silence) puts("!");
+        return 0;
     } else if (c == 'h') { if (e->erreur) puts(e->erreur); }
     else if (c == 'P') e->prompt = !e->prompt;
     else if (!c) {

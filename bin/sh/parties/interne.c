@@ -1,3 +1,21 @@
+static const char *nom_signal(int s)
+{
+    static char t[12];
+    static const char *const noms[] = { "EXIT", "HUP", "INT", "QUIT", "ILL", "TRAP", "ABRT", "BUS", "FPE", "KILL", "USR1", "SEGV", "USR2", "PIPE", "ALRM", "TERM" };
+    if (s < 16) return noms[s];
+    if (s == SIGCHLD) return "CHLD";
+    if (s == SIGCONT) return "CONT";
+    if (s == SIGSTOP) return "STOP";
+    if (s == SIGTSTP) return "TSTP";
+    snprintf(t, sizeof t, "%d", s);
+    return t;
+}
+static int mot_reserve(const char *m)
+{
+    static const char *const r[] = { "if", "then", "else", "elif", "fi", "do", "done", "case", "esac", "while", "until", "for", "in", "{", "}", "!" };
+    for (int i = 0; i < 16; i++) if (!strcmp(m, r[i])) return 1;
+    return 0;
+}
 static int interne(int ac, char **av)
 {
     const char *c = av[0];
@@ -138,7 +156,7 @@ static int interne(int ac, char **av)
             pose_var(av[i], e ? e + 1 : "", 0);
         }
     } else if (!strcmp(c, "trap")) {
-        if (ac == 1) { for (int s = 0; s < NSIG; s++) if (pieges[s]) printf("trap -- '%s' %d\n", pieges[s], s); return 0; }
+        if (ac == 1) { for (int s = 0; s < NSIG; s++) if (pieges[s]) printf("trap -- '%s' %s\n", pieges[s], nom_signal(s)); return 0; }
         int i = 1;
         const char *action = isdigit(*av[1]) ? "-" : av[i++];
         for (; i < ac; i++) {
@@ -206,6 +224,7 @@ static int interne(int ac, char **av)
         int r = 0;
         for (; i < ac; i++) {
             char chemin[PATH_MAX] = ""; int trouve = 0;
+            if (mot_reserve(av[i])) { if (voir_ == 2) puts(av[i]); else printf("%s : mot reserve\n", av[i]); continue; }
             if (est_interne(av[i]) || cherche_fonction(av[i])) { if (voir_ == 2) puts(av[i]); else printf("%s : %s\n", av[i], est_interne(av[i]) ? "commande interne" : "fonction"); continue; }
             const char *p = lit_var("PATH"); if (!p) p = "/bin";
             while (*p && !trouve) {
