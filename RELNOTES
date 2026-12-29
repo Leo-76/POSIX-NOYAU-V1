@@ -26,3 +26,4 @@ Ce qui a change (decembre 2026)
 - bsd/ : pgrep, pkill, killall, getopt, uuidgen, whereis, colrm, fsync
 - libc : err.h (err, errx, warn, warnx), getopt_long, sys/queue.h (SLIST, STAILQ, LIST, TAILQ), strsep, strcasestr, daemon
 - sys/bsd : kqueue et kevent (lecture, ecriture, minuteur, signal volontaire), <sys/event.h>
+- sys/gnu/kern : charge moyenne a la maniere de GNU Mach (host_statistics HOST_LOAD_INFO, getloadavg), affichee par uptime

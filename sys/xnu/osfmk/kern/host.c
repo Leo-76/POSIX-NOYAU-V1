@@ -4,10 +4,10 @@
 
 struct vm_compteurs vm_compteurs;
 
-/* genre : HOST_BASIC_INFO ou HOST_VM_INFO ; rend le nombre d'octets ecrits */
+/* genre : HOST_BASIC_INFO, HOST_VM_INFO ou HOST_LOAD_INFO ; rend le nombre d'octets ecrits */
 long sys_host_info(u64 genre, u64 adresse, u64 taille)
 {
-    union { struct host_basic_info base; struct vm_statistics vm; } u;
+    union { struct host_basic_info base; struct vm_statistics vm; struct host_load_info charge; } u;
     u64 n;
     memset(&u, 0, sizeof u);
     if (genre == HOST_BASIC_INFO) {
@@ -23,6 +23,9 @@ long sys_host_info(u64 genre, u64 adresse, u64 taille)
         u.vm.releases = vm_compteurs.rendues;
         u.vm.fork_copies = vm_compteurs.copies;
         n = sizeof u.vm;
+    } else if (genre == HOST_LOAD_INFO) {
+        charge_lit(&u.charge);
+        n = sizeof u.charge;
     } else return -EINVAL;
     if (taille < n) return -EINVAL;
     return copyout(adresse, &u, n) ? -EFAULT : (long)n;

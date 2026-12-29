@@ -620,7 +620,7 @@ v sysctl-hostname "$(sysctl -n kern.hostname)" essai.local
 sysctl kern.hostname=noyau >/dev/null; v sysctl-pose "$(hostname)" noyau
 su -c 'hostname pirate' invite 2>/dev/null; v hostname-refus "$? $(hostname)" "1 noyau"
 v groups "$(groups root | cut -d' ' -f1)" root
-v uptime "$(uptime | grep -c 'en marche depuis')" 1
+v uptime "$(uptime | grep -c 'en marche depuis .*, charge : [0-9]*\.[0-9][0-9], ')" 1
 v column "$(printf 'a\nb\nc\nd\n' | column -c 4 | tr '\n' /)" "a  c/b  d/"
 v column-x "$(printf 'a\nb\nc\nd\n' | column -x -c 4 | tr '\n' /)" "a  b/c  d/"
 v column-t "$(printf 'a:bb\nccc:d\n' | column -t -s : | tr '\n' /)" "a    bb/ccc  d/"

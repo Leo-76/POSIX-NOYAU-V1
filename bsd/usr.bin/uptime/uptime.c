@@ -12,6 +12,9 @@ int main(int ac, char **av)
     long m = t.tv_sec / 60, j = m / 1440;
     printf(" %s en marche depuis ", h);
     if (j) printf("%ld jour%s, ", j, j > 1 ? "s" : "");
-    printf("%ld:%02ld\n", m / 60 % 24, m % 60);
+    printf("%ld:%02ld", m / 60 % 24, m % 60);
+    double c[3];
+    if (getloadavg(c, 3) == 3) printf(", charge : %.2f, %.2f, %.2f", c[0], c[1], c[2]);
+    printf("\n");
     return 0;
 }

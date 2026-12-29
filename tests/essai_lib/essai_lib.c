@@ -13,6 +13,7 @@
 #include <getopt.h>
 #include <sys/queue.h>
 #include <sys/event.h>
+#include <mach/mach_host.h>
 
 static int total, bons;
 static void v(const char *nom, int ok)
@@ -466,6 +467,20 @@ static void essais_kqueue(void)
     v("kqueue : places rendues", (q = kqueue()) >= 0 && !close(q));
 }
 
+static void essai_charge(void)
+{
+    struct host_load_info h;
+    mach_msg_type_number_t n = HOST_LOAD_INFO_COUNT;
+    double c[4] = { -1, -1, -1, -1 };
+    v("getloadavg : trois valeurs", getloadavg(c, 4) == 3 && c[0] >= 0 && c[1] >= 0 && c[2] >= 0 && c[3] == -1);
+    v("getloadavg : une valeur ou aucune", getloadavg(c, 1) == 1 && !getloadavg(c, 0) && getloadavg(c, -1) < 0);
+    /* occuper le processeur pendant plus de deux releves */
+    for (time_t fin = time(NULL) + 12; time(NULL) < fin; ) { }
+    v("charge : monte quand le processeur travaille", getloadavg(c, 3) == 3 && c[0] > 0.1 && c[0] >= c[2]);
+    v("charge : host_statistics", host_statistics(mach_host_self(), HOST_LOAD_INFO, (host_info_t)&h, &n) == KERN_SUCCESS
+      && n == HOST_LOAD_INFO_COUNT && h.avenrun[0] > 100 && h.mach_factor[0] < LOAD_SCALE && h.mach_factor[0] > 0);
+}
+
 int main(void)
 {
     essais_posix();
@@ -479,6 +494,7 @@ int main(void)
     essais_err();
     essai_daemon();
     essais_kqueue();
+    essai_charge();
     printf("bibliotheques : %d/%d\n", bons, total);
     return bons != total;
 }

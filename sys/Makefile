@@ -15,15 +15,15 @@ ARCHIVES = $(addprefix $(B)/,libl.a liby.a libcodec.a libjson.a libini.a librese
 PAGES = $(wildcard $(TOP)/share/man/man1/*.1 $(TOP)/gnu/share/man/man1/*.1 $(TOP)/xnu/share/man/man1/*.1 $(TOP)/bsd/share/man/man1/*.1)
 ETC = $(addprefix $(TOP)/etc/,passwd group hosts networks protocols services motd aide shadow)
 # l'ordre des objets est celui de l'edition des liens
-KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o ecran.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o ipc.o trace.o entropie.o sha256.o fil.o sock.o ata.o disque.o etc.o binaires.o pilotes.o pci.o clavier.o sata.o reseau.o son.o usb.o disque_brut.o compta.o debogue.o serie.o subr_msgbuf.o kern_sysctl.o host.o kern_event.o)
+KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o ecran.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o ipc.o trace.o entropie.o sha256.o fil.o sock.o ata.o disque.o etc.o binaires.o pilotes.o pci.o clavier.o sata.o reseau.o son.o usb.o disque_brut.o compta.o debogue.o serie.o subr_msgbuf.o kern_sysctl.o host.o kern_event.o mach_factor.o)
 
-vpath %.c kern vm fs net dev bsd/kern xnu/osfmk/kern
+vpath %.c kern vm fs net dev bsd/kern xnu/osfmk/kern gnu/kern
 vpath %.S amd64
 
 .DEFAULT_GOAL := all
 all: $(B)/noyau.elf
 
-$(B)/k/%.o: %.c sys/k.h $(TOP)/include/abi.h $(TOP)/include/sys/event.h dev/claviers.h dev/pilote.h $(TOP)/include/reseau_dev.h $(wildcard */*/*.c netinet/*) | $(B)/k
+$(B)/k/%.o: %.c sys/k.h $(TOP)/include/abi.h $(TOP)/include/sys/event.h $(TOP)/include/mach/mach_host.h dev/claviers.h dev/pilote.h $(TOP)/include/reseau_dev.h $(wildcard */*/*.c netinet/*) | $(B)/k
 	$(CC) $(KFLAGS) -c $< -o $@
 # SHA-256 de crypto/, compile comme le noyau
 $(B)/k/sha256.o: $(TOP)/crypto/libcrypto/sha256.c $(TOP)/include/crypto.h | $(B)/k

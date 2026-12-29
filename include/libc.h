@@ -126,4 +126,5 @@ char *tempnam(const char *, const char *);
 int siginterrupt(int, int);
 #define _setjmp(e) setjmp(e)
 #define _longjmp(e, v) longjmp(e, v)
+int getloadavg(double v[], int n);
 #endif

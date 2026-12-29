@@ -218,6 +218,9 @@ long tty_ioctl(u32 rdev, int, u64); void console_putc(char);
 /* xnu/osfmk/kern/host.c */
 extern struct vm_compteurs { u64 defauts, lues, donnees, rendues, copies; } vm_compteurs;
 long sys_host_info(u64, u64, u64);
+/* gnu/kern/mach_factor.c */
+struct host_load_info;
+void compute_mach_factor(void), charge_lit(struct host_load_info *);
 /* bsd/kern/kern_event.c */
 long sys_kqueue(int), sys_kevent(int, u64); void kqueue_ferme(struct kqueue *); void knote_fdclose(int);
 /* bsd/kern/kern_sysctl.c */

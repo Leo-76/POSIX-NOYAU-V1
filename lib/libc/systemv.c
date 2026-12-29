@@ -35,5 +35,6 @@
 #include "systemv/fexecve.c"
 #include "systemv/getentropy.c"
 #include "systemv/host_info.c"
+#include "systemv/getloadavg.c"
 #include "systemv/waitid.c"
 #include "systemv/ppoll.c"

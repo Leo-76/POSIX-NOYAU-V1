@@ -1,0 +1,9 @@
+Code noyau a la maniere de GNU Mach, sous la licence MIT du depot, range comme
+GNU Mach. Ce code n'est pas compatible binaire avec GNU Mach ni le Hurd.
+
+Sources consultees, non recopiees (GNU Mach) :
+    kern/mach_factor.c      kern/mach_factor.c
+
+mach_factor.c releve les fils prets toutes les cinq secondes et lisse sur 1, 5
+et 15 minutes. Les valeurs se lisent par host_statistics(HOST_LOAD_INFO) ou
+getloadavg ; uptime les affiche.
