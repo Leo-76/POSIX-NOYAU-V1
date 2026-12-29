@@ -35,3 +35,8 @@ Ce qui a change (decembre 2026)
 - droits : bits set-uid et set-gid retires a l'ecriture, groupe des repertoires set-gid ; getgrouplist et initgroups (su, login) ; getty ; at/cron .allow et .deny ; serveur de noms DNS et host ; netstat ; eth0 dans if_nameindex ; SO_BROADCAST exige pour diffuser
 - options de POSIX.1-2024 ajoutees : find (operateurs et primaires), ps (-o, -p, -u...), dd (conv, ibs, obs, cbs), tr, pr, logger, date, locale, getconf, compress -d, split, tsort -w, comm --, read -d, command -p -V, jobs -l -p, wait a plusieurs pid
 - sys/gnu/kern : gsync (gsync_wait, gsync_wake, gsync_requeue) et releve du compteur de programme (task_enable_pc_sampling, task_get_sampled_pcs)
+- options de pax, file (-d -M -m), compress (-g -m), ulimit, set (-b -h -m), ps (-t -n, tty et vsz) ; limites par processus dans le noyau
+- locales : localedef, setlocale lit les fichiers compiles, caracteres en UTF-8 dans la libc, wc -m, sort, tr
+- lp et pilote du port parallele (/dev/lp0) ; pas de file d'impression
+- stty : modes, caracteres, vitesses et -g
+- ex et vi : -t et tag ; od : ancienne position ; iconv : fichiers charmap ; at : utc ; crontab -e ouvre vi

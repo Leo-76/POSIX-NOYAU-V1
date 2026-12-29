@@ -51,10 +51,9 @@ static int lzw_comprime(FILE *e, FILE *s, int maxbits)
     free(cles); free(codes);
     return 0;
 }
-/* 0, ou -1 si l'entree n'est pas au format .Z ou est abimee */
+/* les deux octets 1f 9d sont deja lus ; 0, ou -1 si la suite n'est pas au format .Z ou est abimee */
 static int lzw_decomprime(FILE *e, FILE *s)
 {
-    if (fgetc(e) != 0x1f || fgetc(e) != 0x9d) return -1;
     int d = fgetc(e);
     if (d == EOF) return -1;
     int maxbits = d & 31, bloc = d & 0x80;

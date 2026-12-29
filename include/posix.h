@@ -101,7 +101,14 @@ int strcasecmp_l(const char *, const char *, locale_t), strncasecmp_l(const char
 char *strerror_l(int, locale_t); size_t strftime_l(char *, size_t, const char *, const struct tm *, locale_t);
 FILE *fmemopen(void *, size_t, const char *), *open_memstream(char **, size_t *);
 ssize_t getline(char **, size_t *, FILE *), getdelim(char **, size_t *, int, FILE *);
-struct lconv { char *decimal_point, *thousands_sep, *currency_symbol; };
+struct lconv {
+    char *decimal_point, *thousands_sep, *currency_symbol;
+    char *grouping, *int_curr_symbol, *mon_decimal_point, *mon_thousands_sep, *mon_grouping, *positive_sign, *negative_sign;
+    char int_frac_digits, frac_digits, p_cs_precedes, p_sep_by_space, n_cs_precedes, n_sep_by_space, p_sign_posn, n_sign_posn;
+    char int_p_cs_precedes, int_p_sep_by_space, int_n_cs_precedes, int_n_sep_by_space, int_p_sign_posn, int_n_sign_posn;
+};
+size_t __mb_cur_max(void);
+#define MB_CUR_MAX __mb_cur_max()
 char *setlocale(int, const char *); struct lconv *localeconv(void);
 
 typedef u64 jmp_buf[8];

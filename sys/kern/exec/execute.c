@@ -91,7 +91,9 @@ static long execute(const char *chemin, struct inode *donne)
     u64 *pml4 = vm_nouveau(), entree, fin;
     if (!pml4) return -ENOMEM;
     if ((r = charge(ip, pml4, &entree, &fin))) goto echec;
-    for (int i = 1; i <= USER_PILE_PAGES; i++) if ((r = vm_map(pml4, USER_PILE_HAUT - i * PAGE, 1))) goto echec;
+    int pages = (int)((cur->lim[5].cur + PAGE - 1) / PAGE);           /* ulimit -s */
+    if (args.n + (args.argc + args.envc + 3) * 8UL + 64 > pages * PAGE) { r = -E2BIG; goto echec; }
+    for (int i = 1; i <= pages; i++) if ((r = vm_map(pml4, USER_PILE_HAUT - i * PAGE, 1))) goto echec;
     /* pile : chaines, puis argc, argv[], NULL, envp[], NULL */
     u64 chaines = USER_PILE_HAUT - args.n;
     ecrit_va(pml4, chaines, args.buf, args.n);

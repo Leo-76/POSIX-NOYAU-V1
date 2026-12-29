@@ -71,6 +71,11 @@ static int fait_tr(int ac, char **av)
         if (c) { for (int k = 0; k < 256; k++) if (ens[k]) table[k] = b[nb - 1]; }
         else for (int k = 0; k < na; k++) table[a[k]] = b[k < nb ? k : nb - 1];
     }
+    if (!d && !c && i + 1 < ac) {                   /* [:lower:] vers [:upper:] : la table de LC_CTYPE, pas les rangs */
+        int haut = !strcmp(av[i], "[:lower:]") && !strcmp(av[i + 1], "[:upper:]");
+        int bas = !strcmp(av[i], "[:upper:]") && !strcmp(av[i + 1], "[:lower:]");
+        if (haut || bas) for (int k = 0; k < 256; k++) table[k] = haut ? toupper(k) : tolower(k);
+    }
     if (s) { if (d || nb) for (int k = 0; k < nb; k++) serre[b[k]] = 1; else memcpy(serre, ens, sizeof serre); }
     int x, dernier = -1;
     while ((x = getchar()) != EOF) {

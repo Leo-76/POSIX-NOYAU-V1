@@ -4,9 +4,12 @@ SYNOPSIS
     wc [-c|-m] [-lw] [fichier...]
 
 DESCRIPTION
-    Sans option, donne les trois comptes. Un caractere vaut un octet.
+    Sans option, donne les trois comptes. -m compte les caracteres de la
+    locale (LC_CTYPE) : en UTF-8, un caractere peut tenir sur plusieurs
+    octets.
 
 OPTIONS
     -l  lignes
     -w  mots
-    -c, -m  octets
+    -c  octets
+    -m  caracteres

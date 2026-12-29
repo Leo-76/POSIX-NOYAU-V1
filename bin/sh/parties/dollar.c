@@ -36,7 +36,7 @@ static const char *parametre(const char *nom, char *num)
 {
     if (isdigit(*nom)) { int i = atoi(nom); return i == 0 ? nom0 : i <= nparams ? params[i - 1] : NULL; }
     if (!nom[1] && strchr("?$#!-", *nom)) {
-        if (*nom == '-') { snprintf(num, 24, "%s%s%s%s", interactif ? "i" : "", opt_e ? "e" : "", opt_x ? "x" : "", opt_u ? "u" : ""); return num; }
+        if (*nom == '-') { snprintf(num, 24, "%s%s%s%s%s%s%s", interactif ? "i" : "", opt_e ? "e" : "", opt_x ? "x" : "", opt_u ? "u" : "", opt_b ? "b" : "", opt_h ? "h" : "", opt_m ? "m" : ""); return num; }
         if (*nom == '!' && !dernier_fond) return NULL;
         snprintf(num, 24, "%d", *nom == '?' ? statut : *nom == '$' ? (int)shell_pid : *nom == '#' ? nparams : (int)dernier_fond);
         return num;

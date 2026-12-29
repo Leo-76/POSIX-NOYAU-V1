@@ -10,9 +10,26 @@ static int en_condition;
 static void teste(struct noeud *n) { en_condition++; execute(n); en_condition--; }
 static void sort_si_echec(void) { if (opt_e && statut && !en_condition && !saute()) quitte(statut); }
 
+/* set -h : a la definition d'une fonction, retenir ou sont les commandes qu'elle appelle */
+static void retient_corps(struct noeud *n)
+{
+    if (!n) return;
+    if (n->type == N_CMD) {
+        int k = 0;
+        while (k < n->mots.n && affectation(n->mots.v[k])) k++;
+        if (k < n->mots.n) {
+            const char *m = n->mots.v[k];
+            if (!strpbrk(m, "$`\"'\\/*?[") && !est_interne(m) && !cherche_fonction(m)) retient(m);
+        }
+        return;
+    }
+    retient_corps(n->a); retient_corps(n->b); retient_corps(n->c);
+    for (struct cas *x = n->cas; x; x = x->suiv) retient_corps(x->corps);
+}
 static void execute(struct noeud *n)
 {
     if (!n || saute() || (opt_n && !interactif)) return;
+    if (opt_b && recu[SIGCHLD]) ramasse();
     verifie_pieges();
     if (n->redirs && n->type != N_CMD && n->type != N_SOUS) {
         struct sauve *s = 0; struct redir *r = n->redirs;
@@ -85,6 +102,7 @@ static void execute(struct noeud *n)
         struct fonction *f = cherche_fonction(n->nom);
         if (!f) { f = alloue(sizeof *f); f->nom = copie(n->nom, strlen(n->nom)); f->suiv = fonctions; fonctions = f; }
         f->corps = n->a; statut = 0;
+        if (opt_h) retient_corps(f->corps);
         break;
     }
     }

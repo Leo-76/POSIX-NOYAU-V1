@@ -1,4 +1,13 @@
 file - type d'un fichier
 
 SYNOPSIS
-    file [-hi] fichier...
+    file [-dh] [-M fichier] [-m fichier] fichier...
+    file -i [-h] fichier...
+
+DESCRIPTION
+    Les fichiers de -m et -M contiennent un test par ligne : position, type
+    (d, u, avec C S I L ou une taille et &masque, ou s), valeur (precedee de
+    = < > & ^, ou x), puis le message, au format de printf. Une position
+    commencant par > complete le test precedent. -m passe avant les tests du
+    systeme ; -M les remplace, sauf avec -d. -i ne regarde pas le contenu ;
+    -h ne suit pas les liens symboliques.

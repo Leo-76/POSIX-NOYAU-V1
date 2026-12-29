@@ -144,7 +144,7 @@ static int fait_crontab(int ac, char **av)
         if (!fils) {
             setgid(getgid()); setuid(getuid());
             const char *ed = getenv("EDITOR");
-            execlp(ed && *ed ? ed : "ed", ed && *ed ? ed : "ed", copie, (char *)0);
+            execlp(ed && *ed ? ed : "vi", ed && *ed ? ed : "vi", copie, (char *)0);
             echec("editeur"); _exit(127);
         }
         int e = 1; while (fils > 0 && waitpid(fils, &e, 0) < 0 && errno == EINTR) {}
@@ -189,7 +189,10 @@ static int nomme(const char **s, const char **noms, int nb)
 static time_t date_at(const char *s)
 {
     time_t maintenant = time(0);
-    struct tm t = *localtime(&maintenant);
+    /* "utc" apres l'heure : tout se compte alors en temps universel */
+    const char *z = strstr(s, "utc");
+    int utc = z != NULL;
+    struct tm t = utc ? *gmtime(&maintenant) : *localtime(&maintenant);
     int instant = 0, n, k;
     if (mot(&s, "now")) instant = 1;
     else {
@@ -205,6 +208,7 @@ static time_t date_at(const char *s)
         if (t.tm_hour > 23 || t.tm_min > 59) return -1;
         t.tm_sec = 0;
     }
+    mot(&s, "utc");
     int date = 0, m, j;
     if (mot(&s, "today")) date = 1;
     else if (mot(&s, "tomorrow")) t.tm_mday++, date = 1;
@@ -217,13 +221,13 @@ static time_t date_at(const char *s)
         date = 2;
     } else if ((j = nomme(&s, jours_, 7)) >= 0) t.tm_mday += (j - t.tm_wday + 7) % 7, date = 1;
     t.tm_isdst = -1;
-    time_t quand = mktime(&t);
-    if (!instant && !date && quand <= maintenant) t.tm_mday++, quand = mktime(&t);
+    time_t quand = (utc ? timegm(&t) : mktime(&t));
+    if (!instant && !date && quand <= maintenant) t.tm_mday++, quand = (utc ? timegm(&t) : mktime(&t));
     int plus = mot(&s, "+"), suivant = !plus && mot(&s, "next");
     if (plus || suivant) {
         n = 1;
         if (plus && !chiffres(&s, &n)) return -1;
-        t = *localtime(&quand);
+        t = utc ? *gmtime(&quand) : *localtime(&quand);
         if (mot(&s, "minute")) t.tm_min += n;
         else if (mot(&s, "hour")) t.tm_hour += n;
         else if (mot(&s, "day")) t.tm_mday += n;
@@ -232,7 +236,7 @@ static time_t date_at(const char *s)
         else if (mot(&s, "year")) t.tm_year += n;
         else return -1;
         mot(&s, "s");
-        quand = mktime(&t);
+        quand = (utc ? timegm(&t) : mktime(&t));
     }
     blancs(&s);
     return *s ? -1 : quand;

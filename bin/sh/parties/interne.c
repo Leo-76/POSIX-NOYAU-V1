@@ -86,16 +86,24 @@ static int interne(int ac, char **av)
             int val = av[i][0] == '-';
             static const struct { char c; const char *nom; int *v; } options[] = {
                 { 'e', "errexit", &opt_e }, { 'x', "xtrace", &opt_x }, { 'u', "nounset", &opt_u }, { 'f', "noglob", &opt_f },
-                { 'C', "noclobber", &opt_C }, { 'a', "allexport", &opt_a }, { 'n', "noexec", &opt_n } };
+                { 'C', "noclobber", &opt_C }, { 'a', "allexport", &opt_a }, { 'n', "noexec", &opt_n }, { 'b', "notify", &opt_b },
+                { 'h', "hashall", &opt_h }, { 'm', "monitor", &opt_m } };
+            enum { NO = sizeof options / sizeof *options };
             for (char *p = av[i] + 1; *p; p++) {
                 int k = 0;
                 if (*p == 'o') {
-                    if (i + 1 >= ac) { for (k = 0; k < 7; k++) printf("%-10s %s\n", options[k].nom, *options[k].v ? "on" : "off"); continue; }
+                    if (i + 1 >= ac) {
+                        for (k = 0; k < NO; k++)
+                            if (val) printf("%-10s %s\n", options[k].nom, *options[k].v ? "on" : "off");
+                            else printf("set %co %s\n", *options[k].v ? '-' : '+', options[k].nom);
+                        continue;
+                    }
                     i++;
-                    while (k < 7 && strcmp(options[k].nom, av[i])) k++;
-                } else while (k < 7 && options[k].c != *p) k++;
-                if (k == 7) { dprintf(2, "set: option non prise en charge\n"); return 2; }
+                    while (k < NO && strcmp(options[k].nom, av[i])) k++;
+                } else while (k < NO && options[k].c != *p) k++;
+                if (k == NO) { dprintf(2, "set: option non prise en charge\n"); return 2; }
                 *options[k].v = val;
+                if (options[k].v == &opt_b || options[k].v == &opt_m) disposition(SIGCHLD, opt_b && opt_m ? note : pieges[SIGCHLD] ? note : SIG_DFL);
                 if (*p == 'o') break;
             }
         }
@@ -208,6 +216,7 @@ static int interne(int ac, char **av)
         struct job *j = choisit(ac > 1 ? av[1] : 0);
         if (!j) { dprintf(2, "sh: pas de travail\n"); return 1; }
         puts(j->cmd); j->arrete = 0;
+        if (!j->groupe) { dprintf(2, "sh: travail lance sans controle des travaux (set -m)\n"); return 1; }
         if (c[0] == 'f') { if (interactif) tcsetpgrp(0, j->pgid); kill(-j->pgid, SIGCONT); premier_plan(j); return statut; }
         kill(-j->pgid, SIGCONT);
     } else if (!strcmp(c, "wait")) {
@@ -215,15 +224,14 @@ static int interne(int ac, char **av)
         if (ac > 1) {
             int r = 0;
             for (int k = 1; k < ac; k++) {
-                int st; pid_t p = atoi(av[k]);
-                r = -1;
-                while (waitpid(p, &st, 0) < 0) if (errno != EINTR) { r = 127; break; }
-                if (r < 0) r = code(st);
+                struct job *j = *av[k] == '%' ? choisit(av[k]) : NULL;
+                r = *av[k] == '%' && !j ? 127 : attend_pid(j ? j->dernier : atoi(av[k]));
             }
             return r;                   /* celui du dernier */
         }
-        for (int i = 0; i < NJ; i++) if (jobs[i].pgid && !jobs[i].arrete) premier_plan(&jobs[i]);
+        for (int i = 0; i < NJ; i++) if (jobs[i].pgid && !jobs[i].arrete && jobs[i].proprio == getpid()) premier_plan(&jobs[i]);
         if (!interactif) { int st; while (wait(&st) > 0) { } }
+        statut = 0;
         return statut;
     } else if (!strcmp(c, "command") || !strcmp(c, "type")) {
         int voir_ = c[0] == 't', i = 1;

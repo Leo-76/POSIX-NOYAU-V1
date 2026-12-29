@@ -118,6 +118,7 @@ static long appel(struct cadre *c)
     }
     case SYS_brk: {
         if (a < cur->brk_debut || a > cur->brk_debut + 0x4000000) return (long)cur->brk;
+        if (a > cur->brk && (a - cur->brk_debut > cur->lim[2].cur || vm_taille(cur) + (a - cur->brk) > cur->lim[6].cur)) return (long)cur->brk;
         for (u64 v = (cur->brk + PAGE - 1) & ~(PAGE - 1); v < a; v += PAGE)
             if (vm_map(cur->pml4, v, 1)) return (long)cur->brk;
         cur->brk = a;               /* les pages liberees restent projetees jusqu'a exec ou exit */
@@ -519,15 +520,30 @@ static long appel(struct cadre *c)
     case SYS_sync: disque_sync(); return 0;
     case SYS_getpriority: return priorite((int)a, (int)b, 0, 0);
     case SYS_setpriority: return priorite((int)a, (int)b, 1, (int)d);
-    case SYS_getrlimit: { struct noyau_limite l = { cur->lim_fichier, cur->lim_fichier_max }; return copyout(a, &l, sizeof l); }
-    case SYS_setrlimit: {                   /* seule la taille de fichier se regle */
+    case SYS_getrlimit: {                   /* a : resultat, b : la ressource */
+        if (b >= 7) return -EINVAL;
+        struct noyau_limite l = { cur->lim_fichier, cur->lim_fichier_max };
+        if (b != 3) l = cur->lim[b];
+        return copyout(a, &l, sizeof l);
+    }
+    case SYS_setrlimit: {
         struct noyau_limite l;
+        if (b >= 7) return -EINVAL;
         if (copyin(&l, a, sizeof l)) return -EFAULT;
         if (l.cur > l.max) return -EINVAL;
-        if (l.max > TAILLE_MAX) l.max = TAILLE_MAX;
-        if (l.cur > TAILLE_MAX) l.cur = TAILLE_MAX;
-        if (l.max > cur->lim_fichier_max && cur->euid) return -EPERM;
-        cur->lim_fichier = l.cur; cur->lim_fichier_max = l.max;
+        if (b == 3) {                       /* taille de fichier */
+            if (l.max > TAILLE_MAX) l.max = TAILLE_MAX;
+            if (l.cur > TAILLE_MAX) l.cur = TAILLE_MAX;
+            if (l.max > cur->lim_fichier_max && cur->euid) return -EPERM;
+            cur->lim_fichier = l.cur; cur->lim_fichier_max = l.max;
+            return 0;
+        }
+        /* descripteurs et pile ont une taille fixe dans le noyau : "sans limite" veut dire celle-la */
+        u64 plafond = b == 4 ? OPEN_MAX : b == 5 ? USER_PILE_PAGES * PAGE : ~0UL;
+        if (l.max > plafond) l.max = plafond;
+        if (l.cur > plafond) l.cur = plafond;
+        if (l.max > cur->lim[b].max && cur->euid) return -EPERM;
+        cur->lim[b] = l;
         return 0;
     }
     case SYS_statvfs: { CHEMIN(p, a); if ((r = namei(p, &ip))) return r; return systeme_etat(ip, b); }
@@ -537,7 +553,7 @@ static long appel(struct cadre *c)
         for (int i = 0; i < NPROC && n < (long)b; i++) {
             struct proc *p = &procs[i];
             if (p->etat == LIBRE) continue;
-            struct procinfo pi = { p->pid, p->ppid, p->pgid, p->sid, p->uid, p->etat == ZOMBIE, p->utime + p->stime, "", p->gid, p->euid, p->nice, tics - p->debut };
+            struct procinfo pi = { p->pid, p->ppid, p->pgid, p->sid, p->uid, p->etat == ZOMBIE, p->utime + p->stime, "", p->gid, p->euid, p->nice, tics - p->debut, tty_de_session(p->sid), vm_taille(p) / 1024 };
             memcpy(pi.nom, p->nom, sizeof pi.nom);
             if (copyout(a + n * sizeof pi, &pi, sizeof pi)) return -EFAULT;
             n++;

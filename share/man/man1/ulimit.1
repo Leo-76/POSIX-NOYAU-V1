@@ -1,11 +1,16 @@
-ulimit - limite la taille des fichiers
+ulimit - limites de ressources du shell et de ses fils
 
 SYNOPSIS
-    ulimit [-HSf] [blocs|unlimited]
+    ulimit [-H|-S] -a
+    ulimit [-H|-S] [-c|-d|-f|-n|-s|-t|-v] [valeur|unlimited]
 
 DESCRIPTION
-    Seule la taille de fichier existe, en blocs de 512 octets. Interne au
-    shell.
+    -c fichiers core et -f taille de fichier (blocs de 512 octets), -d
+    donnees, -s pile et -v memoire virtuelle (Kio), -n fichiers ouverts, -t
+    temps processeur (s). Sans lettre : -f. Interne au shell.
+    Ce noyau n'ecrit pas de fichier core. La pile compte 128 Kio au plus et
+    la nouvelle valeur vaut a partir du programme suivant ; 32 fichiers
+    ouverts au plus.
 
 VOIR AUSSI
     sh

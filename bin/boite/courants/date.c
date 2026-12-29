@@ -27,7 +27,7 @@ static int fait_date(int ac, char **av)
     if (i < ac && av[i][0] != '+') return date_regle(av[i], u);
     time_t t = time(0); char b[256];
     struct tm *m = u ? gmtime(&t) : localtime(&t);
-    const char *f = i < ac ? av[i] + 1 : "%a %b %d %H:%M:%S %Z %Y";
+    const char *f = i < ac ? av[i] + 1 : "%a %b %e %H:%M:%S %Z %Y";
     b[0] = 0;
     if (!strftime(b, sizeof b, f, m) && *f) return 1;
     puts(b);

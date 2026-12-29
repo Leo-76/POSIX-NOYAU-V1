@@ -17,7 +17,7 @@ static void lance(struct noeud *n, int fond)
     if (!j) { dprintf(2, "sh: trop de travaux\n"); statut = 1; return; }
     struct tampon t = { 0 }; ajoute_s(&t, ""); decrit(n, &t);
     snprintf(j->cmd, sizeof j->cmd, "%s", t.s); free(t.s);
-    j->pgid = 0; j->vivants = 0; j->arrete = 0; j->statut = 0;
+    j->pgid = 0; j->vivants = 0; j->arrete = 0; j->statut = 0; j->n = 0; j->proprio = getpid(); j->groupe = opt_m;
     int entree = -1; pid_t ids[16];
     for (int c = 0; c < ne; c++) {
         int tu[2] = { -1, -1 };
@@ -25,13 +25,14 @@ static void lance(struct noeud *n, int fond)
         pid_t p = fork();
         if (p < 0) { perror("fork"); if (tu[0] >= 0) { close(tu[0]); close(tu[1]); } break; }
         if (p == 0) {
+            if (opt_m) setpgid(0, j->pgid);
             if (interactif) {
-                setpgid(0, j->pgid);
-                if (!fond) tcsetpgrp(0, getpgrp());
+                if (!fond && opt_m) tcsetpgrp(0, getpgrp());
                 disposition(SIGINT, SIG_DFL); disposition(SIGQUIT, SIG_DFL); disposition(SIGTSTP, SIG_DFL);
                 disposition(SIGTTIN, SIG_DFL); disposition(SIGTTOU, SIG_DFL);
                 interactif = 0;
-            } else if (fond) { disposition(SIGINT, SIG_IGN); disposition(SIGQUIT, SIG_IGN); }
+                opt_m = 0;
+            } else if (fond && !opt_m) { disposition(SIGINT, SIG_IGN); disposition(SIGQUIT, SIG_IGN); }
             if (entree >= 0) { dup2(entree, 0); close(entree); }
             if (tu[1] >= 0) { close(tu[0]); dup2(tu[1], 1); close(tu[1]); }
             fils();
@@ -41,9 +42,9 @@ static void lance(struct noeud *n, int fond)
             else execute(elem[c]);
             quitte(statut);
         }
-        if (!j->pgid) j->pgid = interactif ? p : getpgrp();
-        if (interactif) setpgid(p, j->pgid);
-        ids[j->vivants++] = p; j->dernier = p;
+        if (!j->pgid) j->pgid = opt_m || fond ? p : getpgrp();
+        if (opt_m) setpgid(p, j->pgid);
+        ids[j->vivants++] = p; j->ids[j->n++] = p; j->dernier = p;
         if (entree >= 0) close(entree);
         if (tu[1] >= 0) close(tu[1]);
         entree = tu[0];
@@ -53,8 +54,7 @@ static void lance(struct noeud *n, int fond)
     if (fond) {
         dernier_fond = j->dernier; statut = 0;
         if (interactif) printf("[%d] %d\n", (int)(j - jobs) + 1, j->dernier);
-        else j->pgid = 0;
-    } else if (interactif) premier_plan(j);
+    } else if (interactif || opt_m) premier_plan(j);
     else {
         for (int i = 0; i < j->vivants; i++) {
             int st; pid_t p;

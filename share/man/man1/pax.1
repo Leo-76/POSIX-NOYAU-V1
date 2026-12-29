@@ -1,7 +1,26 @@
 pax - archiver des fichiers
 
 SYNOPSIS
-    pax [-r|-w] [-dkvHL] [-f archive] [-x ustar] [motif|fichier...]
+    pax [-cdnv] [-H|-L] [-f archive] [-o options] [-s remplacement] [motif...]
+    pax -r [-cdiknuv] [-f archive] [-o options] [-p droits] [-s remplacement]
+        [motif...]
+    pax -w [-adituvX] [-H|-L] [-b taille] [-f archive] [-o options]
+        [-s remplacement] [-x cpio|pax|ustar] [fichier...]
+    pax -rw [-diklntuvX] [-H|-L] [-p droits] [-s remplacement]
+        fichier... repertoire
 
 DESCRIPTION
-    pax -rw copie vers un repertoire.
+    Sans -r ni -w, liste l'archive ; -r extrait, -w cree, les deux copient.
+    Le format est reconnu a la lecture ; ustar par defaut a l'ecriture.
+    -a ajoute a la fin de l'archive ; -b taille de bloc ; -c choisit ce que
+    les motifs ne designent pas ; -i renomme a la main ; -k n'ecrase pas ;
+    -l lie au lieu de copier ; -n un seul membre par motif ; -t remet la
+    date d'acces ; -u seulement ce qui est plus recent ; -X reste sur le
+    meme systeme de fichiers.
+    -p : a (ne pas garder la date d'acces), e (tout), m (ne pas garder la
+    date de modification), o (proprietaire), p (droits).
+    -o : listopt=format (avec -v), delete=motif, mot:=valeur, times.
+    linkdata et exthdr.name sont refuses.
+    -s /ancien/nouveau/[gp], expressions rationnelles de base.
+
+    Les noms absolus ou contenant ".." ne sont pas extraits.

@@ -23,8 +23,10 @@ static void pousse(struct liste *l, char *s)
 /* ---------- etat du shell ---------- */
 static struct var { char *nom, *val; int exportee, lecture_seule; struct var *suiv; } *vars;
 static struct fonction { char *nom; struct noeud *corps; struct fonction *suiv; } *fonctions;
-static struct job { pid_t pgid, dernier; int vivants, arrete, statut; char cmd[64]; } jobs[NJ];
-static int statut, interactif, sous_shell, opt_e, opt_x, opt_u, opt_f, opt_C, opt_a, opt_n;
+static struct job { pid_t pgid, dernier; int vivants, arrete, statut; char cmd[64]; pid_t ids[16], proprio; int n, groupe; } jobs[NJ];
+/* codes des processus de fond deja ramasses, pour un wait posterieur */
+static struct { pid_t pid; int st; } finis[32]; static int fini_suivant;
+static int statut, interactif, sous_shell, opt_e, opt_x, opt_u, opt_f, opt_C, opt_a, opt_n, opt_b, opt_h, opt_m;
 static struct alias { char *nom, *val; struct alias *suiv; } *aliases;
 static struct alias *cherche_alias(const char *n) { for (struct alias *a = aliases; a; a = a->suiv) if (!strcmp(a->nom, n)) return a; return NULL; }
 static int nsubst;

@@ -1,5 +1,7 @@
 /* caracteres larges (locale C), catalogues de messages, fmtmsg, ulimit */
 #include <libc.h>
+#include <posix.h>
+#include <loc_bin.h>
 #include <wchar.h>
 #include <nl_types.h>
 #include <fmtmsg.h>

@@ -1,0 +1,19 @@
+localedef - compiler une definition de locale
+
+SYNOPSIS
+    localedef [-c] [-f charmap] [-i source] [-u jeu] nom
+
+DESCRIPTION
+    Lit une definition au format POSIX (LC_CTYPE, LC_COLLATE, LC_MONETARY,
+    LC_NUMERIC, LC_TIME, LC_MESSAGES) et ecrit
+    /usr/share/locale/nom/locale, ou le fichier nom s'il contient un "/".
+    setlocale la charge ; LANG et LC_* la choisissent. Sans -f ni -u, le jeu
+    est UTF-8 ; sinon UTF-8 ou un jeu d'un octet.
+    Non pris en charge (avertissement) : copy d'une autre locale que POSIX,
+    collating-element, backward, position, classes ajoutees, ere et chiffres
+    alternatifs, plus de trois niveaux d'ordre. Une erreur ou un
+    avertissement sans -c n'ecrit rien.
+    Retour : 0, 1 (ecrit avec avertissements), 4 (rien d'ecrit).
+
+VOIR AUSSI
+    locale

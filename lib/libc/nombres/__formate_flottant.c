@@ -122,7 +122,7 @@ size_t __formate_flottant(char *dest, size_t cap, size_t deja, long double v, in
         long corps = 1 + (nh || diese ? 1 : 0) + nh + 1 + ne;
         champ(&s, larg, gauche, zero, signe, corps, 0);
         met(&s, h[tete]);
-        if (nh || diese) met(&s, '.');
+        if (nh || diese) met(&s, __radix);
         for (int i = 0; i < nh; i++, f <<= 4) met(&s, h[f >> 60]);
         met(&s, maj ? 'P' : 'p');
         for (int i = 0; i < ne; i++) met(&s, ev[i]);
@@ -162,7 +162,7 @@ size_t __formate_flottant(char *dest, size_t cap, size_t deja, long double v, in
         int k = exposant ? i : point > 0 ? i : -1;
         met(&s, k >= 0 && k < n ? d[k] : '0');
     }
-    if (apres || diese) met(&s, '.');
+    if (apres || diese) met(&s, __radix);
     for (long i = 0; i < apres; i++) { long k = debut + i; met(&s, k >= 0 && k < n ? d[k] : '0'); }
     for (int i = 0; i < ne; i++) met(&s, ev[i]);
     champ(&s, larg, gauche, zero, signe, corps, 1);

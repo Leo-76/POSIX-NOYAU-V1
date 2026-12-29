@@ -1,5 +1,7 @@
 /* poll, readv/writev, libgen, search, glob, ftw, syslog, langinfo, limites de ressources */
 #include <libc.h>
+#include <posix.h>
+#include <loc_bin.h>
 #include <poll.h>
 #include <sys/uio.h>
 #include <sys/resource.h>

@@ -15,3 +15,9 @@ struct tty *tty_de(u32 rdev, int *cote_maitre)
     if (rdev >= RDEV_ESCLAVE && rdev < RDEV_ESCLAVE + NPTY) return &ttys[1 + rdev - RDEV_ESCLAVE];
     return NULL;
 }
+/* pour ps : -1 sans terminal, 0 la console, n + 1 le pseudo-terminal n */
+int tty_de_session(int sid)
+{
+    for (int i = 1; i <= NPTY; i++) if (ttys[i].maitre && ttys[i].session == sid) return i;
+    return CONSOLE->session == sid ? 0 : -1;
+}

@@ -108,6 +108,7 @@ long sys_mmap(u64 u)
         if (!(a >= MMAP_BAS && a < MMAP_HAUT && a + n <= MMAP_HAUT && libre_entre(a, a + n))) a = cherche_place(n);
         if (!a) return -ENOMEM;
     }
+    if (vm_taille(cur) + n > cur->lim[6].cur) return -ENOMEM;
     struct region *r = region_libre();
     if (!r) return -ENOMEM;
     if (!ip && n / PAGE >= pages_libres()) return -ENOMEM;

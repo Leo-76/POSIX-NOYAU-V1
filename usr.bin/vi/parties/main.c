@@ -18,16 +18,18 @@ int main(int ac, char **av)
     const char *nom = strrchr(av[0], '/'); nom = nom ? nom + 1 : av[0];
     ex_mode = !strcmp(nom, "ex");
     lecture_seule = !strcmp(nom, "view");
-    char *apres = NULL;
+    char *apres = NULL, *etiquette = NULL;
     int i = 1;
     for (; i < ac; i++) {
         if (!strcmp(av[i], "-s") || !strcmp(av[i], "-")) silencieux = 1;
         else if (!strcmp(av[i], "-R")) lecture_seule = 1;
         else if (!strcmp(av[i], "-v")) ex_mode = 0;
         else if (!strcmp(av[i], "-c") && i + 1 < ac) apres = av[++i];
+        else if (!strcmp(av[i], "-t") && i + 1 < ac) etiquette = av[++i];
+        else if (!strcmp(av[i], "-w") && i + 1 < ac) i++;          /* la fenetre suit la taille du terminal */
         else if (av[i][0] == '+') apres = av[i][1] ? av[i] + 1 : "$";
         else if (!strcmp(av[i], "--")) { i++; break; }
-        else if (av[i][0] == '-') { dprintf(2, "usage: %s [-R] [-s] [-v] [-c commande] [fichier...]\n", nom); return 2; }
+        else if (av[i][0] == '-') { dprintf(2, "usage: %s [-R] [-s] [-v] [-t etiquette] [-w lignes] [-c commande] [fichier...]\n", nom); return 2; }
         else break;
     }
     liste = av + i; nliste = ac - i;
@@ -38,6 +40,7 @@ int main(int ac, char **av)
     ouvre(nliste ? liste[0] : "");
     if (!ex_mode && lig >= nb) lig = 0;
     if (ex_mode && nb) lig = nb - 1;
+    if (etiquette) va_etiquette(etiquette);
     if (apres) { char l[512]; snprintf(l, sizeof l, "%s", apres); execute_ex(l); }
     while (!termine) {
         if (ex_mode) {

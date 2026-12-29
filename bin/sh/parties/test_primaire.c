@@ -8,35 +8,68 @@ static void restaure(struct sauve *s)
 
 /* ---------- travaux ---------- */
 static int code(int st) { return WIFEXITED(st) ? WEXITSTATUS(st) : WIFSIGNALED(st) ? 128 + WTERMSIG(st) : 128 + WSTOPSIG(st); }
-static struct job *job_libre(void) { for (int i = 0; i < NJ; i++) if (!jobs[i].pgid) return &jobs[i]; return NULL; }
+static void ramasse(void);
+static void verifie_pieges(void);
+static struct job *job_libre(void)
+{
+    for (int k = 0; k < 2; k++) {
+        for (int i = 0; i < NJ; i++) if (!jobs[i].pgid) return &jobs[i];
+        ramasse();
+    }
+    if (!interactif) { jobs[0].pgid = 0; return &jobs[0]; }    /* script : le plus ancien est oublie */
+    return NULL;
+}
+static void note_fini(pid_t p, int st) { finis[fini_suivant].pid = p; finis[fini_suivant].st = st; fini_suivant = (fini_suivant + 1) % 32; }
 static void premier_plan(struct job *j)
 {
-    if (interactif) tcsetpgrp(0, j->pgid);
+    int terminal = interactif && j->groupe;
+    if (terminal) tcsetpgrp(0, j->pgid);
     int arretes = 0;
     while (j->vivants > arretes) {
-        int st; pid_t p = waitpid(-j->pgid, &st, WUNTRACED);
-        if (p < 0) { if (errno == EINTR) continue; break; }
+        int st; pid_t p = waitpid(j->groupe ? -j->pgid : -1, &st, WUNTRACED);
+        if (p < 0) { if (errno == EINTR) { verifie_pieges(); continue; } break; }
+        int k = 0;
+        while (k < j->n && j->ids[k] != p) k++;
+        if (k == j->n) { note_fini(p, code(st)); continue; }
         if (WIFSTOPPED(st)) arretes++;
-        else { j->vivants--; if (WIFSIGNALED(st) && WTERMSIG(st) == SIGINT) write(1, "\n", 1); }
-        if (p == j->dernier || WIFSTOPPED(st)) statut = code(st);
+        else { j->vivants--; j->ids[k] = 0; if (WIFSIGNALED(st) && WTERMSIG(st) == SIGINT) write(1, "\n", 1); }
+        if (p == j->dernier || WIFSTOPPED(st)) { statut = code(st); if (!WIFSTOPPED(st)) note_fini(p, statut); }
     }
-    if (interactif) tcsetpgrp(0, shell_pgid);
+    if (terminal) tcsetpgrp(0, shell_pgid);
     if (j->vivants && arretes) { j->arrete = 1; printf("\n[%d] suspendu  %s\n", (int)(j - jobs) + 1, j->cmd); }
     else j->pgid = 0;
 }
+/* releve les travaux de fond finis ; un sous-shell montre ceux de son pere sans les attendre */
 static void ramasse(void)
 {
-    for (int i = 0; i < NJ; i++) if (jobs[i].pgid) {
-        int st; pid_t p;
-        while ((p = waitpid(-jobs[i].pgid, &st, WNOHANG | WUNTRACED)) > 0) {
-            if (WIFSTOPPED(st)) jobs[i].arrete = 1;
-            else { jobs[i].vivants--; if (p == jobs[i].dernier) jobs[i].statut = code(st); }
+    recu[SIGCHLD] = pieges[SIGCHLD] ? recu[SIGCHLD] : 0;
+    for (int i = 0; i < NJ; i++) if (jobs[i].pgid && jobs[i].proprio == getpid()) {
+        struct job *j = &jobs[i];
+        for (int k = 0; k < j->n; k++) if (j->ids[k]) {
+            int st; pid_t p = waitpid(j->ids[k], &st, WNOHANG | WUNTRACED);
+            if (!p) continue;
+            if (p > 0 && WIFSTOPPED(st)) { j->arrete = 1; continue; }
+            if (p > 0) { if (p == j->dernier) j->statut = code(st); note_fini(p, code(st)); }
+            j->ids[k] = 0; j->vivants--;
         }
-        if (jobs[i].vivants <= 0 || p < 0) {
-            if (interactif) printf("[%d] termine (%d)  %s\n", i + 1, jobs[i].statut, jobs[i].cmd);
-            jobs[i].pgid = 0;
+        if (j->vivants <= 0) {
+            if (interactif || opt_m) printf("[%d] termine (%d)  %s\n", i + 1, j->statut, j->cmd);
+            j->pgid = 0;
         }
     }
+}
+/* le code d'un processus de fond, fini ou non ; 127 s'il est inconnu */
+static int attend_pid(pid_t p)
+{
+    int st;
+    for (int k = 0; k < 32; k++) if (finis[k].pid == p) { finis[k].pid = 0; return finis[k].st; }
+    while (waitpid(p, &st, 0) < 0) if (errno != EINTR) return 127; else verifie_pieges();
+    for (int i = 0; i < NJ; i++) for (int k = 0; jobs[i].pgid && k < jobs[i].n; k++) if (jobs[i].ids[k] == p) {
+        jobs[i].ids[k] = 0;
+        if (p == jobs[i].dernier) jobs[i].statut = code(st);
+        if (!--jobs[i].vivants) jobs[i].pgid = 0;
+    }
+    return code(st);
 }
 static struct job *choisit(const char *a)
 {
@@ -67,7 +100,7 @@ static void note(int s) { if (s > 0 && s < NSIG) recu[s] = 1; }
 static void disposition(int s, sighandler_t h) { struct sigaction a = { { h }, 0, 0, 0 }; sigaction(s, &a, 0); }
 static void verifie_pieges(void)
 {
-    for (int s = 1; s < NSIG; s++) if (recu[s]) {
+    for (int s = 1; s < NSIG; s++) if (recu[s] && !(s == SIGCHLD && opt_b && !pieges[s])) {
         recu[s] = 0;
         if (pieges[s] && *pieges[s]) { int st = statut; execute_texte(pieges[s]); statut = st; }
     }

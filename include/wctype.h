@@ -1,4 +1,4 @@
-/* classification des caracteres larges : seule la locale C existe */
+/* classification des caracteres larges */
 #ifndef WCTYPE_H
 #define WCTYPE_H
 #include "libc.h"

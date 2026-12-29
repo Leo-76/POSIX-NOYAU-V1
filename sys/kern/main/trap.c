@@ -16,6 +16,9 @@ void trap(struct cadre *c)
             if (cur) {
                 if (user) cur->utime++; else cur->stime++;
                 moi->temps++;
+                u64 conso = cur->utime + cur->stime;       /* ulimit -t : SIGXCPU chaque seconde, puis SIGKILL */
+                if (cur->lim[1].cur != ~0UL && conso % HZ == 0 && conso / HZ >= cur->lim[1].cur)
+                    signal_envoie(cur, conso / HZ >= cur->lim[1].max ? SIGKILL : SIGXCPU);
                 for (int k = 0; k < 2; k++)        /* VIRTUAL : mode programme seul ; PROF : les deux */
                     if (cur->it_reste[k] && (k || user) && !--cur->it_reste[k]) {
                         cur->it_reste[k] = cur->it_periode[k];

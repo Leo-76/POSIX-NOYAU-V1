@@ -85,6 +85,24 @@ static int fait_od(int ac, char **av)
             if (!court || !od_types(court, t, &n)) goto faux;
         }
     }
+    /* [+]position[.][b] apres les fichiers (XSI), sans -A -j -N ni -t */
+    int ancien = 1;
+    for (int k = 1; k < i; k++) if (av[k][0] == '-' && strpbrk(av[k] + 1, "AjNtv")) ancien = 0;
+    if (ancien && i < ac && ac - i <= 2 && (av[ac - 1][0] == '+' || (ac - i == 2 && isdigit((unsigned char)av[ac - 1][0])))) {
+        const char *d = av[ac - 1] + (av[ac - 1][0] == '+');
+        size_t l = strlen(d);
+        int blocs = l && d[l - 1] == 'b'; if (blocs) l--;
+        int decimal = l && d[l - 1] == '.'; if (decimal) l--;
+        unsigned long v = 0;
+        for (size_t k = 0; k < l; k++) {
+            unsigned c = d[k] - '0';
+            if (c >= (decimal ? 10u : 8u)) goto faux;
+            v = v * (decimal ? 10 : 8) + c;
+        }
+        if (!l) goto faux;
+        saut = v * (blocs ? 512 : 1); if (decimal) base = 'd';
+        ac--;
+    }
     if (!n) od_types("o2", t, &n);
     unsigned char b[17], avant[16];
     size_t k = 0, premier = 1;

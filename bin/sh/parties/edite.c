@@ -10,7 +10,13 @@ static int edite(char *l, int cap)
     for (;;) {
         unsigned char c;
         ssize_t r = read(0, &c, 1);
-        if (r < 0 && errno == EINTR) { if (recu[SIGINT]) { res = -2; break; } continue; }
+        if (r < 0 && errno == EINTR) { if (recu[SIGINT]) { res = -2; break; }
+            if (opt_b && recu[SIGCHLD]) {          /* set -b : annoncer la fin d'un travail tout de suite */
+                write(1, "\n", 1); ramasse();
+                printf("%s", invite_courante); affiche = ou = 0; redessine(l, n, pos, &affiche, &ou);
+            }
+            continue;
+        }
         if (r != 1) { res = 0; break; }
         if (c == '\n' || c == '\r') break;
         if (c == 4) { if (!n) { res = 0; break; } if (pos < n) { memmove(l + pos, l + pos + 1, n - pos - 1); n--; } }

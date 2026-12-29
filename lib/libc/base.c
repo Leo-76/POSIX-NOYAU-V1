@@ -1,4 +1,6 @@
 #include "libc.h"
+#include <posix.h>
+#include <loc_bin.h>
 #include <sys/reboot.h>
 #include "base/__brut.c"
 #include "base/syscall.c"

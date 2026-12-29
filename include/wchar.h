@@ -4,7 +4,7 @@
 #include "libc.h"
 #include "wctype.h"
 typedef __WCHAR_TYPE__ wchar_t;
-typedef struct { int inutilise; } mbstate_t;
+typedef struct { unsigned valeur; int reste; } mbstate_t;
 #define WCHAR_MIN (-__WCHAR_MAX__ - 1)
 #define WCHAR_MAX __WCHAR_MAX__
 wint_t btowc(int); int wctob(wint_t); int mbsinit(const mbstate_t *);

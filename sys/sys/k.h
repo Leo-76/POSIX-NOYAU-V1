@@ -72,6 +72,7 @@ struct proc {
     u8 suivi; int suivi_sig;    /* ptrace : suivi par le pere ; signal a livrer a la reprise */
     struct inode *prof; u32 *prof_pages[16];    /* releve de profil */
     u64 lim_fichier, lim_fichier_max;   /* RLIMIT_FSIZE, en octets */
+    struct noyau_limite lim[7];  /* les autres limites, indices RLIMIT_* (la case 3 reste libre) */
     struct inode *trace;        /* fichier qui recoit la trace des appels, ou NULL */
 };
 /* un fil d'execution : ce que l'ordonnanceur choisit */
@@ -235,6 +236,7 @@ extern char nom_machine[64]; long sys_sysctl(u64, long, u64);
 /* bsd/kern/subr_msgbuf.c */
 void msgbuf_ajoute(char); long msgbuf_copie(u64, u64); void msgbuf_efface(void); void clavier_irq(void); void serie_irq(void);
 int pty_ouvre_maitre(struct file *); int tty_ouvre(struct file *, int drapeaux); void tty_ferme(struct file *);
+int tty_de_session(int sid); u64 vm_taille(struct proc *p); void limites_initiales(struct proc *p);
 void tty_fin_session(int sid); void tty_minuteur(void);
 
 /* entropie.c : alea de repli, sans RDRAND */

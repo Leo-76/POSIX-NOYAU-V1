@@ -1,11 +1,15 @@
 set - options et parametres du shell
 
 SYNOPSIS
-    set [-+aCefnux] [-+o nom] [--] [argument...]
+    set [-+abCefhmnux] [-+o nom] [--] [argument...]
 
 DESCRIPTION
     -e arret sur erreur ; -u variable absente interdite ; -x trace ; -f sans
-    jokers ; -C pas d'ecrasement ; -a exporte tout ; -n lit sans executer.
+    jokers ; -C pas d'ecrasement ; -a exporte tout ; -n lit sans executer ;
+    -b annonce tout de suite la fin d'un travail de fond (avec -m) ; -h
+    retient ou sont les commandes d'une fonction des sa definition ; -m
+    controle des travaux, actif dans un shell interactif.
+    set -o montre l'etat, set +o l'ecrit sous forme de commandes.
     Sans argument, liste les variables.
 
 VOIR AUSSI
