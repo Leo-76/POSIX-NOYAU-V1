@@ -13,10 +13,10 @@ long sock_ioctl(int req, u64 arg)
     if (s->utilise) {
         p.domaine = s->domaine; p.type = s->type;
         p.etat = s->ecoute ? PRISE_ECOUTE : s->connecte ? PRISE_CONNECTEE : s->lie ? PRISE_LIEE : PRISE_OUVERTE;
-        if (s->domaine == AF_INET) {
+        if (internet(s->domaine)) {
             const struct sockaddr_in *x = (const void *)s->adr, *y = (const void *)s->adr_pair;
-            if (s->lie) p.adr_loc = x->sin_addr.s_addr, p.port_loc = x->sin_port;
-            if (s->connecte) p.adr_dist = y->sin_addr.s_addr, p.port_dist = y->sin_port;
+            if (s->lie) p.adr_loc = cle(s->adr), p.port_loc = x->sin_port;
+            if (s->connecte) p.adr_dist = cle(s->adr_pair), p.port_dist = y->sin_port;
         } else if (s->adr_n) {
             const struct sockaddr_un *x = (const void *)s->adr;
             for (int i = 0; i < 63 && i < (int)sizeof x->sun_path && x->sun_path[i]; i++) p.chemin[i] = x->sun_path[i];

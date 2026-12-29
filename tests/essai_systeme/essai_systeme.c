@@ -2,7 +2,9 @@
    interfaces et diffusion. A lancer par root, sur une machine dont la pile IP est eteinte. */
 #include <libc.h>
 #include <poll.h>
+#include <utmpx.h>
 #include <stdlib.h>
+#include <sys/mman.h>
 #include <unistd.h>
 #include <netdb.h>
 #include <net/if.h>
@@ -37,6 +39,39 @@ static int ecrit_autre(void)
     if (f < 0 || ftruncate(f, 0)) return 5;
     return 0;
 }
+/* projections partagees : la premiere ecriture d'un non-root retire les bits set-uid et set-gid */
+static int ecrit_projete(void)
+{
+    if (ordinaire()) return 1;
+    int f = open("/tmp/essai_sys/proj", O_RDWR), g = open("/tmp/essai_sys/prot", O_RDWR);
+    char *a = mmap(0, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, f, 0);
+    char *b = mmap(0, 4096, PROT_READ, MAP_SHARED, g, 0);
+    if (a == MAP_FAILED || b == MAP_FAILED || a[0] != 'a') return 2;
+    if (mode_de("/tmp/essai_sys/proj") != 06777) return 3;          /* projeter sans ecrire ne change rien */
+    a[0] = 'z';
+    if (mode_de("/tmp/essai_sys/proj") != 0777 || a[0] != 'z') return 4;
+    if (mprotect(b, 4096, PROT_READ | PROT_WRITE)) return 5;
+    if (mode_de("/tmp/essai_sys/prot") != 06777) return 6;
+    int z = open("/dev/zero", O_RDONLY);                             /* ecriture faite par le noyau */
+    if (read(z, b, 1) != 1 || mode_de("/tmp/essai_sys/prot") != 0777) return 7;
+    cree("/tmp/essai_sys/apres", 0600);                              /* bits poses apres la projection */
+    int h = open("/tmp/essai_sys/apres", O_RDWR);
+    char *c = mmap(0, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, h, 0);
+    c[0] = '1';
+    if (chmod("/tmp/essai_sys/apres", 04700)) return 8;
+    c[0] = '2';
+    return mode_de("/tmp/essai_sys/apres") == 0700 ? 0 : 9;
+}
+static int root_projete(void)
+{
+    int f = open("/tmp/essai_sys/projroot", O_RDWR);
+    char *a = mmap(0, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, f, 0);
+    a[0] = 'r';
+    if (mode_de("/tmp/essai_sys/projroot") != 04777) return 1;       /* root garde les bits */
+    if (ordinaire()) return 2;
+    a[1] = 'o';
+    return mode_de("/tmp/essai_sys/projroot") == 0777 ? 0 : 3;       /* mais plus apres les avoir quittes */
+}
 static int change_mode(void)
 {
     if (ordinaire()) return 1;
@@ -62,6 +97,9 @@ static void droits(void)
     for (int i = 0; i < 4; i++) cree(noms[i], 06777);
     V(dans_un_fils(ecrit_autre) == 0);
     for (int i = 0; i < 4; i++) V(mode_de(noms[i]) == 0777);
+    cree("/tmp/essai_sys/proj", 06777); cree("/tmp/essai_sys/prot", 06777); cree("/tmp/essai_sys/projroot", 04777);
+    V(dans_un_fils(ecrit_projete) == 0);
+    V(dans_un_fils(root_projete) == 0);
     cree("/tmp/essai_sys/root", 04755);
     int f = open("/tmp/essai_sys/root", O_WRONLY);
     V(write(f, "y", 1) == 1 && mode_de("/tmp/essai_sys/root") == 04755);
@@ -74,6 +112,18 @@ static void droits(void)
     cree("/tmp/essai_sys/equipe/f", 0644);
     V(!stat("/tmp/essai_sys/equipe/f", &s) && s.st_gid == 100 && !(s.st_mode & S_ISGID));
 }
+static int nom_de_connexion(void)
+{
+    char t[LOGIN_NAME_MAX];
+    setenv("LOGNAME", "personne", 1);
+    if (!getlogin() || strcmp(getlogin(), "root")) return 1;          /* la variable ne compte pas */
+    if (getlogin_r(t, 2) != ERANGE) return 2;
+    if (setlogin("invite") || getlogin_r(t, sizeof t) || strcmp(t, "invite")) return 3;
+    if (setlogin("un-nom-bien-trop-long-pour-le-noyau-ici") != -1 || errno != EINVAL) return 4;
+    if (ordinaire()) return 5;
+    if (setlogin("root") != -1 || errno != EPERM) return 6;
+    return getlogin() && !strcmp(getlogin(), "invite") ? 0 : 7;
+}
 static void groupes(void)
 {
     gid_t g[8];
@@ -82,6 +132,8 @@ static void groupes(void)
     n = 1;
     V(getgrouplist("invite", 1000, g, &n) == -1 && n == 2 && g[0] == 1000);
     V(dans_un_fils(groupes_poses) == 0);
+    V(dans_un_fils(nom_de_connexion) == 0);
+    V(getlogin() && !strcmp(getlogin(), "root"));    /* le fils n'a rien change ici */
 }
 
 /* lit sur m jusqu'a voir le texte attendu */
@@ -114,6 +166,70 @@ static void getty(void)
     close(m);
 }
 
+/* ce que le maitre recoit quand l'esclave ecrit "a\r\nb" avec ces reglages de sortie */
+static int sortie(unsigned oflag, const char *voulu)
+{
+    int m = posix_openpt(O_RDWR | O_NOCTTY);
+    if (m < 0 || grantpt(m) || unlockpt(m)) return 0;
+    int e = open(ptsname(m), O_RDWR | O_NOCTTY);
+    struct termios t;
+    char r[32];
+    int bon = e >= 0 && !tcgetattr(e, &t);
+    t.c_oflag = oflag;
+    bon = bon && !tcsetattr(e, TCSANOW, &t) && write(e, "a\r\nb", 4) == 4;
+    ssize_t n = bon ? read(m, r, sizeof r) : 0;
+    close(e); close(m);
+    return n == (ssize_t)strlen(voulu) && !memcmp(r, voulu, n);
+}
+static void terminaux(void)
+{
+    V(ttyname(0) && !strcmp(ttyname(0), "/dev/console"));
+    V(sortie(OPOST | ONLCR, "a\r\r\nb"));
+    V(sortie(OPOST, "a\r\nb"));
+    V(sortie(OPOST | OCRNL, "a\n\nb"));
+    V(sortie(OPOST | OCRNL | ONLCR, "a\n\r\nb"));
+    V(sortie(OPOST | ONLRET, "a\r\nb"));
+    V(sortie(ONLCR | OCRNL, "a\r\nb"));                /* sans OPOST : rien n'est change */
+}
+static int ecrit_ttys(const char *texte)
+{
+    int f = open("/etc/ttys", O_WRONLY | O_TRUNC);
+    int bon = f >= 0 && write(f, texte, strlen(texte)) == (ssize_t)strlen(texte);
+    close(f);
+    return bon && !kill(1, SIGHUP);
+}
+static void init_lance_getty(void)
+{
+    struct utmpx *u;
+    int demarrage = 0;
+    setutxent();
+    while ((u = getutxent())) if (u->ut_type == BOOT_TIME && u->ut_tv.tv_sec > 0) demarrage++;
+    endutxent();
+    V(demarrage == 1);
+
+    char avant[1024];
+    int f = open("/etc/ttys", O_RDONLY);
+    ssize_t n = read(f, avant, sizeof avant - 1);
+    close(f);
+    V(n > 0);
+    avant[n > 0 ? n : 0] = 0;
+    int m = posix_openpt(O_RDWR | O_NOCTTY);
+    V(m >= 0 && !grantpt(m) && !unlockpt(m) && !strcmp(ptsname(m), "/dev/pts/0"));
+    V(ecrit_ttys("pts/0 getty\n") && attend(m, "login : "));
+    V(write(m, "invite\n", 7) == 7 && attend(m, "Mot de passe : "));
+    sleep(3);                                            /* au-dela de ce qu'init tient pour un arret rapide */
+    V(write(m, "rien\n", 5) == 5 && attend(m, "login: refuse"));
+    sleep(2);                                             /* entre deux getty, l'esclave est ferme */
+    V(attend(m, "login : "));                            /* init relance getty */
+    V(ecrit_ttys(avant));                                /* et l'arrete quand la ligne est retiree */
+    sleep(1);
+    struct pollfd p = { m, POLLIN, 0 };
+    char t[256];
+    while (poll(&p, 1, 0) > 0 && read(m, t, sizeof t) > 0) { }
+    write(m, "\n", 1);
+    V(!attend(m, "login : "));
+    close(m);
+}
 /* ---------- un petit serveur de noms sur la boucle locale ---------- */
 static int question(const unsigned char *q, const char *nom)
 {
@@ -143,8 +259,26 @@ static void serveur(int s)
             boucle[13] = n + 12;
             m[7] = 1; memcpy(m + n, boucle, sizeof boucle); n += sizeof boucle;
         } else if (question(m, "coupe.essai")) { m[7] = 1; memcpy(m + n, a + 14, 8); n += 8; }     /* reponse tronquee */
+        else if (type == 1 && question(m, "gros.essai")) m[2] |= 2;          /* tronquee : redemander en TCP */
         else m[3] = 0x83;
         sendto(s, m, n, 0, (struct sockaddr *)&de, l);
+    }
+}
+static void serveur_tcp(int s)
+{
+    for (;;) {
+        unsigned char m[600];
+        int c = accept(s, NULL, NULL);
+        if (c < 0) continue;
+        int n = recv(c, m, 500, 0);
+        if (n >= 19 && question(m + 2, "gros.essai")) {
+            static const unsigned char a[] = { 0xc0, 12, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 10, 7, 7, 7 };
+            m[4] = 0x81; m[5] = 0x80; m[9] = 1;                  /* apres les deux octets de longueur */
+            memcpy(m + n, a, sizeof a); n += sizeof a;
+            m[0] = (n - 2) >> 8; m[1] = n - 2;
+            send(c, m, n, 0);
+        }
+        close(c);
     }
 }
 static int adresses(const char *nom, char *t)
@@ -189,6 +323,11 @@ static void noms(void)
     pid_t p = fork();
     if (!p) serveur(s);
     close(s);
+    int e = socket(AF_INET, SOCK_STREAM, 0);
+    V(!bind(e, (struct sockaddr *)&a, sizeof a) && !listen(e, 4));
+    pid_t pt = fork();
+    if (!pt) serveur_tcp(e);
+    close(e);
     resolution("# essai\nnameserver 127.0.0.1\n");
     V(!adresses("machine.essai", t) && !strcmp(t, "10.1.2.3 10.1.2.4 "));
     V(!adresses("localhost", t) && !strcmp(t, "127.0.0.1 "));      /* /etc/hosts passe d'abord */
@@ -200,11 +339,82 @@ static void noms(void)
     V(!inverse("10.1.2.3", t, sizeof t, NI_NUMERICHOST) && !strcmp(t, "10.1.2.3"));
     V(!inverse("10.9.9.9", t, sizeof t, 0) && !strcmp(t, "10.9.9.9"));
     V(inverse("10.8.8.8", t, sizeof t, NI_NAMEREQD) == EAI_NONAME);
+    V(!adresses("gros.essai", t) && !strcmp(t, "10.7.7.7 "));     /* reponse tronquee, puis TCP */
+    resolution("nameserver 127.0.0.2\nnameserver 127.0.0.1\noptions timeout:1 attempts:1\n");
+    V(!adresses("machine.essai", t) && !strcmp(t, "10.1.2.3 10.1.2.4 "));     /* le premier serveur se tait */
+    resolution("nameserver 127.0.0.1\nsearch ailleurs essai\n");
+    struct addrinfo v = { 0 }, *l = NULL;
+    v.ai_family = AF_INET; v.ai_flags = AI_CANONNAME;
+    V(!getaddrinfo("machine", NULL, &v, &l) && !strcmp(l->ai_canonname, "machine.essai"));
+    if (l) freeaddrinfo(l);
+    V(adresses("machine.", t) == EAI_NONAME);                     /* nom absolu : pas de recherche */
     kill(p, SIGKILL);
+    kill(pt, SIGKILL);
     waitpid(p, NULL, 0);
+    waitpid(pt, NULL, 0);
+    V(!adresses("machine", t) && !strcmp(t, "10.1.2.3 10.1.2.4 "));            /* le cache, serveurs arretes */
+    resolution("nameserver 127.0.0.1\noptions timeout:1 attempts:1\n");
+    V(adresses("autre.essai", t) == EAI_AGAIN);                   /* une panne n'est pas une absence */
     resolution(ancien);
 }
 
+/* la boucle locale IPv6 : un flot, des datagrammes, les noms */
+static void ipv6(void)
+{
+    struct sockaddr_in6 a = { 0 }, de;
+    socklen_t l = sizeof a;
+    char b[INET6_ADDRSTRLEN], service[16];
+    a.sin6_family = AF_INET6; a.sin6_addr = in6addr_loopback;
+    int e = socket(AF_INET6, SOCK_STREAM, 0), oui = 1, non = 0;
+    V(e >= 0 && !bind(e, (struct sockaddr *)&a, sizeof a) && !listen(e, 2));
+    V(!setsockopt(e, IPPROTO_IPV6, IPV6_V6ONLY, &oui, sizeof oui) && setsockopt(e, IPPROTO_IPV6, IPV6_V6ONLY, &non, sizeof non) == -1);
+    V(!getsockname(e, (struct sockaddr *)&a, &l) && l == sizeof a && a.sin6_family == AF_INET6 && a.sin6_port);
+    pid_t p = fork();
+    if (!p) {
+        int c = socket(AF_INET6, SOCK_STREAM, 0);
+        _exit(connect(c, (struct sockaddr *)&a, sizeof a) || write(c, "six", 3) != 3);
+    }
+    l = sizeof de;
+    int c = accept(e, (struct sockaddr *)&de, &l);
+    char t[8] = "";
+    V(c >= 0 && l == sizeof de && de.sin6_family == AF_INET6 && IN6_IS_ADDR_LOOPBACK(&de.sin6_addr));
+    V(read(c, t, sizeof t) == 3 && !memcmp(t, "six", 3));
+    int st;
+    V(waitpid(p, &st, 0) == p && WIFEXITED(st) && !WEXITSTATUS(st));
+    close(c);
+    /* les ports des deux familles sont a part */
+    struct sockaddr_in q = { 0 };
+    q.sin_family = AF_INET; q.sin_port = a.sin6_port; q.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    int c4 = socket(AF_INET, SOCK_STREAM, 0);
+    V(connect(c4, (struct sockaddr *)&q, sizeof q) == -1 && errno == ECONNREFUSED);
+    close(c4); close(e);
+    int u = socket(AF_INET6, SOCK_DGRAM, 0), v = socket(AF_INET6, SOCK_DGRAM, 0);
+    a.sin6_port = htons(5353);
+    V(!bind(u, (struct sockaddr *)&a, sizeof a) && sendto(v, "udp", 3, 0, (struct sockaddr *)&a, sizeof a) == 3);
+    l = sizeof de;
+    V(recvfrom(u, t, sizeof t, 0, (struct sockaddr *)&de, &l) == 3 && l == sizeof de && IN6_IS_ADDR_LOOPBACK(&de.sin6_addr));
+    V(sendto(u, "ok", 2, 0, (struct sockaddr *)&de, l) == 2 && recv(v, t, sizeof t, 0) == 2);
+    close(u); close(v);
+    int d = socket(AF_INET6, SOCK_DGRAM, 0);
+    inet_pton(AF_INET6, "2001:db8::1", &a.sin6_addr);
+    V(bind(d, (struct sockaddr *)&a, sizeof a) == -1 && errno == EADDRNOTAVAIL);
+    V(sendto(d, "x", 1, 0, (struct sockaddr *)&a, sizeof a) == -1 && errno == ENETUNREACH);
+    close(d);
+
+    V(inet_pton(AF_INET6, "::1", &a.sin6_addr) == 1 && !strcmp(inet_ntop(AF_INET6, &a.sin6_addr, b, sizeof b), "::1"));
+    struct addrinfo w = { 0 }, *r = NULL;
+    w.ai_family = AF_INET6; w.ai_socktype = SOCK_STREAM;
+    V(!getaddrinfo("localhost", "80", &w, &r) && r->ai_family == AF_INET6 && !r->ai_next
+        && IN6_IS_ADDR_LOOPBACK(&((struct sockaddr_in6 *)r->ai_addr)->sin6_addr));
+    V(!getnameinfo(r->ai_addr, r->ai_addrlen, b, sizeof b, service, sizeof service, NI_NUMERICHOST | NI_NUMERICSERV)
+        && !strcmp(b, "::1") && !strcmp(service, "80"));
+    V(!getnameinfo(r->ai_addr, r->ai_addrlen, b, sizeof b, NULL, 0, 0) && !strcmp(b, "localhost"));
+    freeaddrinfo(r);
+    w.ai_family = AF_UNSPEC;
+    V(!getaddrinfo(NULL, "80", &w, &r) && r->ai_family == AF_INET && r->ai_next && r->ai_next->ai_family == AF_INET6);
+    freeaddrinfo(r);
+    V(getaddrinfo("127.0.0.1", NULL, &(struct addrinfo){ .ai_family = AF_INET6 }, &r) == EAI_NONAME);
+}
 static int lit_config(void)
 {
     if (ordinaire()) return 1;
@@ -245,8 +455,11 @@ int main(void)
     signal(SIGPIPE, SIG_IGN);
     droits();
     groupes();
+    terminaux();
     getty();
+    init_lance_getty();
     noms();
+    ipv6();
     interfaces();
     printf("essai_systeme : %d/%d\n", total - echecs, total);
     return echecs != 0;

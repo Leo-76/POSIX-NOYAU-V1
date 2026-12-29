@@ -242,7 +242,7 @@ static void adresses(void)
     V(!strcmp(inet_ntoa(ia), "10.0.0.1"));
     ERREUR(inet_pton(7, "1", o), EAFNOSUPPORT);
     struct addrinfo v = { .ai_socktype = SOCK_STREAM, .ai_flags = AI_CANONNAME }, *r = NULL;
-    V(getaddrinfo("localhost", "http", &v, &r) == 0 && r && !r->ai_next && !strcmp(r->ai_canonname, "localhost"));
+    V(getaddrinfo("localhost", "http", &v, &r) == 0 && r && r->ai_family == AF_INET && r->ai_next && r->ai_next->ai_family == AF_INET6 && !r->ai_next->ai_next && !strcmp(r->ai_canonname, "localhost"));
     if (r) {
         V(getnameinfo(r->ai_addr, r->ai_addrlen, h, sizeof h, s, sizeof s, 0) == 0 && !strcmp(h, "localhost") && !strcmp(s, "http"));
         V(getnameinfo(r->ai_addr, r->ai_addrlen, h, sizeof h, s, sizeof s, NI_NUMERICHOST | NI_NUMERICSERV) == 0 && !strcmp(h, "127.0.0.1") && !strcmp(s, "80"));

@@ -69,7 +69,7 @@ static int pose_partagee(struct region *r, u64 va)
     u8 *p = inode_page(r->ip, pos / PAGE);
     if (!p) return -ENOMEM;
     page_ref(p);
-    int e = vm_pose(cur->pml4, va, (u64)p, r->prot, 1);
+    int e = vm_pose(cur->pml4, va, (u64)p, prot_partagee(r), 1);
     if (e) page_free(p);
     return e;
 }

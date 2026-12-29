@@ -4,11 +4,12 @@ static long option_lit(struct sock *s, int niveau, int nom, u64 u, u64 ulen)
     u32 n = sizeof v.i;
     memset(&v, 0, sizeof v);
     if (niveau == IPPROTO_TCP && nom == TCP_NODELAY) v.i = s->nodelay;
+    else if (niveau == IPPROTO_IPV6 && nom == IPV6_V6ONLY && s->domaine == AF_INET6) v.i = 1;
     else if (niveau != SOL_SOCKET) return -ENOPROTOOPT;
     else switch (nom) {
     case SO_TYPE: v.i = s->type; break;
     case SO_DOMAIN: v.i = s->domaine; break;
-    case SO_PROTOCOL: v.i = s->protocole ? s->protocole : s->domaine != AF_INET ? 0 : s->type == SOCK_STREAM ? IPPROTO_TCP : IPPROTO_UDP; break;
+    case SO_PROTOCOL: v.i = s->protocole ? s->protocole : !internet(s->domaine) ? 0 : s->type == SOCK_STREAM ? IPPROTO_TCP : IPPROTO_UDP; break;
     case SO_ERROR: v.i = s->erreur; s->erreur = 0; break;
     case SO_ACCEPTCONN: v.i = s->ecoute; break;
     case SO_SNDBUF: case SO_RCVBUF: v.i = SBUF; break;

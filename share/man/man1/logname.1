@@ -2,3 +2,9 @@ logname - nom de connexion
 
 SYNOPSIS
     logname
+
+DESCRIPTION
+    Ecrit le nom sous lequel la session a ete ouverte, tel que le noyau le
+    tient (login le pose avec setlogin, root seulement ; les processus issus
+    de la session en heritent). La variable LOGNAME ne compte pas, et su ne
+    change pas ce nom.

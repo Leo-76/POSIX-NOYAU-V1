@@ -13,7 +13,7 @@ struct reseau_ip { unsigned int adresse, masque, passerelle; };   /* en ordre re
 enum { PRISE_LIBRE, PRISE_ECOUTE, PRISE_CONNECTEE, PRISE_LIEE, PRISE_OUVERTE };
 struct reseau_prise {
     int rang, domaine, type, etat;                  /* rang : donne par l'appelant */
-    unsigned int adr_loc, adr_dist;                 /* IPv4, en ordre reseau */
+    unsigned int adr_loc, adr_dist;                 /* IPv4, en ordre reseau ; AF_INET6 : 0 pour ::, sinon ::1 */
     unsigned short port_loc, port_dist;
     char chemin[64];                                /* AF_UNIX */
 };

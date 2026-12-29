@@ -70,7 +70,7 @@ static long sur_prise(struct cadre *c, struct file *f)
         if (s->pair) reveiller(s->pair);
         return 0;
     case SYS_getsockname:
-        if (!s->adr_n) { sa_family_t fam = s->domaine; if (s->domaine == AF_INET) pose_inet(adr, 0, 0); else memcpy(adr, &fam, sizeof fam); return adresse_rend(adr, s->domaine == AF_INET ? sizeof(struct sockaddr_in) : sizeof fam, a2, a3); }
+        if (!s->adr_n) { sa_family_t fam = s->domaine; if (internet(s->domaine)) pose_ip(s->domaine, adr, 0, 0); else memcpy(adr, &fam, sizeof fam); return adresse_rend(adr, internet(s->domaine) ? taille_adr(s->domaine) : sizeof fam, a2, a3); }
         return adresse_rend(s->adr, s->adr_n, a2, a3);
     case SYS_getpeername:
         if (!s->connecte || (a_connexion(s) && !s->pair && !s->tcp)) return -ENOTCONN;

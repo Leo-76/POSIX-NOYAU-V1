@@ -29,6 +29,7 @@ static struct sock socks[NSOCK];
 
 static int messages(struct sock *s) { return s->type != SOCK_STREAM; }
 static int a_connexion(struct sock *s) { return s->type != SOCK_DGRAM; }
+static int internet(int domaine) { return domaine == AF_INET || domaine == AF_INET6; }
 static u16 echange(u16 v) { return (u16)(v << 8 | v >> 8); }
 static u32 octet_de(struct sock *s, u32 i) { return i % SBUF; }
 static void met(struct sock *s, const void *src, u32 n)

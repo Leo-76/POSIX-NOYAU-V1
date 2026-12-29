@@ -372,7 +372,7 @@ static void lance(const struct passwd *p, const char *commande, int entree)
     while (n < NGROUPS_MAX && (gr = getgrent()))
         for (char **m = gr->gr_mem; *m; m++) if (!strcmp(*m, p->pw_name)) { g[n++] = gr->gr_gid; break; }
     endgrent();
-    if (setgroups(n, g) || setgid(p->pw_gid) || setuid(p->pw_uid)) _exit(126);
+    if (setlogin(p->pw_name) || setgroups(n, g) || setgid(p->pw_gid) || setuid(p->pw_uid)) _exit(126);
     setenv("HOME", p->pw_dir, 1); setenv("LOGNAME", p->pw_name, 1); setenv("SHELL", "/bin/sh", 1); setenv("PATH", "/bin", 1);
     if (chdir(p->pw_dir)) chdir("/");
     if (commande) execl("/bin/sh", "sh", "-c", commande, (char *)0);

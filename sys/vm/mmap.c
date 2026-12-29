@@ -2,6 +2,7 @@
    Les pages sont fournies des l'appel. MAP_SHARED sur un fichier projette les pages memes du
    fichier (il vit en memoire) : read, write et les projections voient la meme chose. */
 #include "k.h"
+#include "mmap/protege_suid.c"
 #include "mmap/sys_mmap.c"
 #include "mmap/mmap_segment.c"
 #include "mmap/mmap_detache.c"

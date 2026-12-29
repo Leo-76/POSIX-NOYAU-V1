@@ -43,3 +43,9 @@ Ce qui a change (decembre 2026)
 - c17 : long double (x87, ABI System V, printf %Lf, fonctions de <math.h>)
 - c17 : _Complex (float, double, long double) et <complex.h>
 - c17 : __builtin_tgmath, pour <tgmath.h> ; <threads.h> annonce
+- projections partagees : la premiere ecriture par un non-root retire les bits set-uid et set-gid, comme write
+- getlogin, getlogin_r et logname ne lisent plus LOGNAME : le noyau tient le nom de connexion (setlogin, root ; pose par login et cron, herite par la session)
+- ttyname rend /dev/console sur la console ; sortie des terminaux (console comprise) selon OPOST, ONLCR, OCRNL, ONLRET (stty opost onlcr ocrnl onlret)
+- init execute /etc/rc (cron), lance getty sur les terminaux marques dans /etc/ttys (aucun par defaut : la console garde le shell root ; SIGHUP relit) et note BOOT_TIME
+- DNS : jusqu'a trois serveurs, repli en TCP, domaines de recherche (search, domain, ndots), cache par processus borne par le TTL
+- IPv6, boucle locale seulement : prises AF_INET6 (flots et datagrammes) sur ::1, getaddrinfo et netstat ; pas d'IPv6 sur la carte reseau (ni ICMPv6, ni adresses, ni routes), pas de double pile ni AI_V4MAPPED, pas de requetes DNS AAAA ni PTR IPv6

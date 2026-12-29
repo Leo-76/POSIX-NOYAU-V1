@@ -2,10 +2,14 @@
 static long option_pose(struct sock *s, int niveau, int nom, u64 u, u64 n)
 {
     int v;
-    if (niveau == IPPROTO_TCP && nom == TCP_NODELAY && s->domaine == AF_INET && s->type == SOCK_STREAM) {
+    if (niveau == IPPROTO_TCP && nom == TCP_NODELAY && internet(s->domaine) && s->type == SOCK_STREAM) {
         if (n < sizeof v || copyin(&v, u, sizeof v)) return -EINVAL;
         s->nodelay = v != 0;                  /* rien n'est jamais retarde sur la boucle locale */
         return 0;
+    }
+    if (niveau == IPPROTO_IPV6 && nom == IPV6_V6ONLY && s->domaine == AF_INET6) {
+        if (n < sizeof v || copyin(&v, u, sizeof v)) return -EINVAL;
+        return v ? 0 : -EOPNOTSUPP;           /* pas de double pile */
     }
     if (niveau != SOL_SOCKET) return -ENOPROTOOPT;
     if (nom == SO_RCVTIMEO || nom == SO_SNDTIMEO) {

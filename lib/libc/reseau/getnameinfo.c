@@ -19,7 +19,7 @@ int getnameinfo(const struct sockaddr *sa, socklen_t n, char *hote, socklen_t nh
             const unsigned char *o = a;
             char inverse[40];
             snprintf(inverse, sizeof inverse, "%u.%u.%u.%u.in-addr.arpa", o[3], o[2], o[1], o[0]);
-            if (dns_cherche(inverse, 12, NULL, 1, t, sizeof t) < 0) *t = 0;
+            if (dns_cherche(inverse, 12, NULL, 1, t, sizeof t, NULL, 0) < 0) *t = 0;
             else if (fl & NI_NOFQDN) t[strcspn(t, ".")] = 0;
         }
         if (!*t) { if (fl & NI_NAMEREQD) return EAI_NONAME; inet_ntop(f, a, t, sizeof t); }

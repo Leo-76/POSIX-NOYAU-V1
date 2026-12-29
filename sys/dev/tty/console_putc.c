@@ -6,6 +6,8 @@ static void serie_putc(u8 c)
     for (int i = 0; i < 100000 && !(inb(COM + 5) & 0x20); i++) { }
     outb(COM, c);
 }
+/* sans traduction : la sortie des programmes, traitee selon c_oflag (voir emet) */
+static void console_brut(u8 c) { serie_putc(c); vga_putc(c); }
 void console_putc(char c)
 {
     if (c == '\n') { serie_putc('\r'); vga_putc('\r'); }

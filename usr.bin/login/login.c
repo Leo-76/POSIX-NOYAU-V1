@@ -22,10 +22,12 @@ int main(int ac, char **av)
     struct utmpx u = { .ut_type = USER_PROCESS, .ut_pid = getpid() };
     const char *tn = isatty(0) ? ttyname(0) : NULL;
     strlcpy(u.ut_line, tn && !strncmp(tn, "/dev/", 5) ? tn + 5 : "?", sizeof u.ut_line);
-    strlcpy(u.ut_id, u.ut_line, sizeof u.ut_id);
+    size_t nl = strlen(u.ut_line);                 /* les derniers caracteres : pts/0 et pts/1 different */
+    strlcpy(u.ut_id, u.ut_line + (nl > 3 ? nl - 3 : 0), sizeof u.ut_id);
     strlcpy(u.ut_user, nom, sizeof u.ut_user);
     u.ut_tv.tv_sec = time(NULL);
     pututxline(&u);
+    if (setlogin(nom)) { perror("login: setlogin"); return 1; }
     devient(nom, NULL);
     dprintf(2, "login: impossible d'ouvrir la session\n");
     return 1;

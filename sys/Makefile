@@ -13,7 +13,7 @@ SOURCES_SHARE = $(B)/share/zoneinfo/zones.tab \
         $(patsubst $(TOP)/share/%,$(B)/share/%,$(wildcard $(TOP)/share/locale/*.loc $(TOP)/share/claviers/*.kbd $(TOP)/share/dict/* $(TOP)/share/learn/*/*))
 ARCHIVES = $(addprefix $(B)/,libl.a liby.a libcodec.a libjson.a libini.a libreseau.a libson.a libv7.a libutil.a libsbuf.a libmd.a libexecinfo.a)
 PAGES = $(wildcard $(TOP)/share/man/man1/*.1 $(TOP)/gnu/share/man/man1/*.1 $(TOP)/xnu/share/man/man1/*.1 $(TOP)/bsd/share/man/man1/*.1)
-ETC = $(addprefix $(TOP)/etc/,passwd group hosts networks protocols services motd aide shadow at.deny cron.deny resolv.conf syslog.conf rc.d/syslogd rc.d/cron)
+ETC = $(addprefix $(TOP)/etc/,passwd group hosts networks protocols services motd aide shadow at.deny cron.deny resolv.conf syslog.conf rc.d/syslogd rc.d/cron rc ttys)
 # l'ordre des objets est celui de l'edition des liens
 KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o ecran.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o ipc.o trace.o entropie.o sha256.o fil.o sock.o ata.o disque.o etc.o binaires.o pilotes.o pci.o clavier.o sata.o reseau.o son.o usb.o disque_brut.o compta.o debogue.o serie.o subr_msgbuf.o kern_sysctl.o host.o kern_event.o mach_factor.o gsync.o pc_sample.o ipc_port.o mach_msg.o)
 

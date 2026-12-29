@@ -4,4 +4,19 @@ SYNOPSIS
     init
 
 DESCRIPTION
-    Lance par le noyau ; il ouvre les sessions.
+    Lance par le noyau. Il note l'heure du demarrage (enregistrement
+    BOOT_TIME de /var/run/utmpx), execute une fois /etc/rc avec sh, puis
+    ouvre les sessions et recueille les processus orphelins.
+
+    Par defaut la console garde un shell root, relance quand il se termine.
+    Une ligne "terminal getty" de /etc/ttys (console, pts/0 ...) fait lancer
+    getty sur ce terminal et le relancer a sa fin ; avec "console getty" le
+    shell root n'est plus relance. kill -HUP 1 fait relire le fichier ; une
+    ligne retiree voit son getty arrete. Un getty qui s'arrete cinq fois de
+    suite en moins de deux secondes est abandonne jusqu'au prochain SIGHUP.
+
+FICHIERS
+    /etc/rc, /etc/ttys, /var/run/utmpx
+
+VOIR AUSSI
+    getty, login, cron, service
