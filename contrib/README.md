@@ -7,3 +7,6 @@ Du code qui a sa propre construction et que V1 ne compile pas.
 - `v-24/` : des fonctions de POSIX.1-2024 pour Linux x86-64, préfixées `px_`, du même auteur
   que V1, sous la licence MIT de V1. Elles s'appuient sur le noyau Linux et la glibc : la construction de V1
   ne les compile pas et le noyau ne les utilise pas. Voir leur README.
+- `bsd-kernel-design/` : des modèles en espace utilisateur de mécanismes d'un noyau de type FreeBSD,
+  du même auteur que V1, avec leurs essais (`make check`). La construction de V1 ne les compile pas
+  et le noyau ne les utilise pas. Voir leur README.
