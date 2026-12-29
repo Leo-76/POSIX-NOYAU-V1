@@ -2,6 +2,7 @@ static long read_fichier(struct file *f, u64 buf, u64 n)
 {
     if (!user_ok(buf, n, 1)) return -EFAULT;
     if (f->kq) return -ENXIO;
+    if (f->gl) return gl_lit(f, buf, n);
     if (f->pipe) return pipe_lit(f, buf, n);
     if (f->sock) return sock_lit(f, buf, n);
     struct inode *ip = f->ip;

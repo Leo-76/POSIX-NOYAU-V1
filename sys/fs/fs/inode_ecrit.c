@@ -13,5 +13,6 @@ long inode_ecrit(struct inode *ip, const void *s, u64 off, u64 n)
     }
     if (fait && off + fait > ip->size) ip->size = off + fait;
     if (fait) ip->mtime = ip->ctime = maintenant(), disque_inode(ip);
+    if (fait && !S_ISDIR(ip->mode)) inotify_note(ip, IN_MODIFY, "");
     return fait || !n ? (long)fait : -ENOSPC;
 }

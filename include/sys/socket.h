@@ -7,6 +7,10 @@ int accept(int, struct sockaddr *, socklen_t *), accept4(int, struct sockaddr *,
 ssize_t send(int, const void *, size_t, int), recv(int, void *, size_t, int);
 ssize_t sendto(int, const void *, size_t, int, const struct sockaddr *, socklen_t), recvfrom(int, void *, size_t, int, struct sockaddr *, socklen_t *);
 ssize_t sendmsg(int, const struct msghdr *, int), recvmsg(int, struct msghdr *, int);
+/* sys/gnu/linux ; recvmmsg : le delai doit etre nul */
+#include "../gnu_linux.h"
+struct mmsghdr { struct msghdr msg_hdr; unsigned int msg_len; };
+int sendmmsg(int, struct mmsghdr *, unsigned int, int), recvmmsg(int, struct mmsghdr *, unsigned int, int, struct timespec *);
 int shutdown(int, int), sockatmark(int);
 int getsockname(int, struct sockaddr *, socklen_t *), getpeername(int, struct sockaddr *, socklen_t *);
 int setsockopt(int, int, int, const void *, socklen_t), getsockopt(int, int, int, void *, socklen_t *);

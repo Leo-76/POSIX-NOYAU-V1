@@ -17,4 +17,5 @@ void inode_tronque(struct inode *ip, u64 taille)
     }
     ip->size = taille; ip->mtime = ip->ctime = maintenant();
     disque_inode(ip);
+    if (ip->nlink && !S_ISDIR(ip->mode)) inotify_note(ip, IN_MODIFY, "");
 }

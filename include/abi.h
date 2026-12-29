@@ -25,7 +25,12 @@ enum {
     SYS_clock_settime=227, SYS_clock_gettime=228, SYS_clock_getres=229,
     SYS_mmap=9, SYS_mprotect=10, SYS_munmap=11, SYS_msync=26, SYS_mlock=149, SYS_gettid=186, SYS_tkill=200, SYS_futex=202,
     SYS_meminfo=500, SYS_arret=501, SYS_fil_cree=502, SYS_fil_fin=503, SYS_fil_tls=504, SYS_fil_sched=505, SYS_fil_temps=506, SYS_setreuid_effectif=507, SYS_procliste=508, SYS_trace=510, SYS_etat=511, SYS_prof=512, SYS_msgbuf=513, SYS_sysctl=514, SYS_host_info=515, SYS_kqueue=516, SYS_kevent=517, SYS_mach_port=518, SYS_mach_msg=519, SYS_gsync=520, SYS_pc_sample=521, SYS_getlogin=522, SYS_setlogin=523,
-    SYS_fichiers=509, SYS_getrlimit=97, SYS_statvfs=137, SYS_getpriority=140, SYS_setpriority=141, SYS_setrlimit=160,
+    SYS_fichiers=509,
+    /* sys/gnu/linux : a partir de 560 */
+    SYS_eventfd=560, SYS_timerfd_create, SYS_timerfd_settime, SYS_timerfd_gettime, SYS_signalfd,
+    SYS_inotify_init, SYS_inotify_add_watch, SYS_inotify_rm_watch, SYS_epoll_create, SYS_epoll_ctl, SYS_epoll_wait,
+    SYS_memfd_create, SYS_mincore, SYS_mremap, SYS_madvise, SYS_flock, SYS_copy_file_range, SYS_close_range,
+    SYS_prctl, SYS_sendmmsg, SYS_recvmmsg, SYS_sysinfo, SYS_setxattr, SYS_getxattr, SYS_listxattr, SYS_removexattr, SYS_getrlimit=97, SYS_statvfs=137, SYS_getpriority=140, SYS_setpriority=141, SYS_setrlimit=160,
     SYS_lstat=6, SYS_symlink=88, SYS_readlink=89, SYS_lchown=94,
     SYS_fchdir=81, SYS_openat=257, SYS_mkdirat=258, SYS_mknodat=259, SYS_fchownat=260, SYS_fstatat=262, SYS_unlinkat=263,
     SYS_renameat=264, SYS_linkat=265, SYS_symlinkat=266, SYS_readlinkat=267, SYS_fchmodat=268, SYS_faccessat=269,
@@ -40,7 +45,7 @@ enum {
     EPERM=1, ENOENT, ESRCH, EINTR, EIO, ENXIO, E2BIG, ENOEXEC, EBADF, ECHILD, EAGAIN, ENOMEM, EACCES, EFAULT,
     EBUSY=16, EEXIST, EXDEV, ENODEV, ENOTDIR, EISDIR, EINVAL, ENFILE, EMFILE, ENOTTY, EFBIG=27, ENOSPC, ESPIPE,
     EROFS, EMLINK, EPIPE, EDOM, ERANGE, EDEADLK=35, ENAMETOOLONG=36, ENOLCK=37, ENOSYS=38, ENOTEMPTY=39, ELOOP=40,
-    ENOMSG=42, EIDRM=43, EBADMSG=74, EOVERFLOW=75, EILSEQ=84, EMSGSIZE=90, ENOTSUP=95, ETIMEDOUT=110, EPROTO=71, ENOTSOCK=88, EDESTADDRREQ=89, EPROTOTYPE=91, ENOPROTOOPT=92, EPROTONOSUPPORT=93,
+    ENOMSG=42, EIDRM=43, EBADMSG=74, EOVERFLOW=75, EILSEQ=84, EMSGSIZE=90, ENODATA=61, ENOTSUP=95, ETIMEDOUT=110, EPROTO=71, ENOTSOCK=88, EDESTADDRREQ=89, EPROTOTYPE=91, ENOPROTOOPT=92, EPROTONOSUPPORT=93,
     EAFNOSUPPORT=97, EADDRINUSE=98, EADDRNOTAVAIL=99, ENETDOWN=100, ENETUNREACH=101, ENETRESET=102, ECONNABORTED=103, ECONNRESET=104,
     ENOBUFS=105, EISCONN=106, ENOTCONN=107, ECONNREFUSED=111, EHOSTUNREACH=113, EALREADY=114, EOWNERDEAD=130, ENOTRECOVERABLE=131, EINPROGRESS=115, ECANCELED=125
 };

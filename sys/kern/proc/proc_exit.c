@@ -34,6 +34,7 @@ void proc_exit(int statut)
     /* les orphelins sont adoptes par init */
     for (int i = 0; i < NPROC; i++) if (procs[i].etat != LIBRE && procs[i].ppid == cur->pid) {
         procs[i].ppid = 1;
+        if (procs[i].pdeathsig && procs[i].etat != ZOMBIE) signal_envoie(&procs[i], procs[i].pdeathsig);
         if (procs[i].suivi) procs[i].suivi = 0, signal_envoie(&procs[i], SIGKILL);
         if (procs[i].etat == ZOMBIE) { signal_envoie(init, SIGCHLD); reveiller(init); }
         if (procs[i].pgid != cur->pgid) previent_orphelins(procs[i].pgid);

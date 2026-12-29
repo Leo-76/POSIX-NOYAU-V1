@@ -1,8 +1,9 @@
-static int etat_poll(struct file *f, int voulu)
+int poll_etat(struct file *f, int voulu)
 {
     struct pipe *p = f->pipe;
     int r = 0;
-    if (f->sock) {
+    if (f->gl) r = gl_etat(f);
+    else if (f->sock) {
         int s = sock_poll(f->sock);
         if (s & 1) r |= POLLIN | POLLRDNORM;
         if (s & 4) r |= POLLHUP;
@@ -29,7 +30,7 @@ static long attend_poll(u64 u, u64 nb, int borne, u64 fin)
         int n = 0;
         for (u64 i = 0; i < nb; i++) {
             struct file *f = v[i].fd >= 0 && v[i].fd < OPEN_MAX ? fd_get(v[i].fd) : NULL;
-            v[i].revents = v[i].fd < 0 ? 0 : !f ? POLLNVAL : etat_poll(f, v[i].events);
+            v[i].revents = v[i].fd < 0 ? 0 : !f ? POLLNVAL : poll_etat(f, v[i].events);
             if (v[i].revents) n++;
         }
         if (n || (borne && tics >= fin)) {

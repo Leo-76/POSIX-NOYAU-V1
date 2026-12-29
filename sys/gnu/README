@@ -14,3 +14,38 @@ gsync.c attend sur l'adresse d'un mot (<mach/gsync.h>) : la tache est le
 processus courant seulement. pc_sample.c releve, a chaque tic passe en mode
 programme, l'adresse executee (<mach/pc_sample.h>) : 4 processus releves a la
 fois, les 512 derniers releves de chacun ; il n'y a pas de releve par fil.
+
+sys/gnu/linux : appels nommes comme ceux de Linux
+--------------------------------------------------
+Ce ne sont pas les appels de Linux : ni les numeros (ici a partir de 560) ni
+toutes les structures ne sont les siens, et aucun programme Linux ne tourne.
+Seuls les noms et l'usage general sont repris, pour des programmes compiles ici.
+
+Sources consultees : une couche « appels Linux » pour le noyau XNU, fournie par
+le demandeur comme etant de lui (linux_*.c et emulations-macos). Elle a servi a
+la liste des fonctions, au decoupage et a la logique ; le code d'ici est ecrit
+pour V1. Ce qui vient d'Apple (XNU, licence) n'est pas repris.
+
+    attente.c       epoll (niveau et EPOLLONESHOT ; pas d'EPOLLET)
+    evenements.c    eventfd, timerfd, signalfd, inotify (CREATE, DELETE, MODIFY,
+                    DELETE_SELF ; un renommage donne CREATE et DELETE)
+    memoire.c       memfd_create, mincore, mremap (projection anonyme privee
+                    entiere), madvise (DONTNEED)
+    fichiers.c      flock, copy_file_range, close_range
+    processus.c     prctl (nom, signal a la mort du pere)
+    reseau_linux.c  sendmmsg, recvmmsg (sans delai)
+    systeme.c       sysinfo
+    xattr.c         attributs « user. », en memoire : ni /disque ni apres un arret
+    aiguillage.c    aiguillage des appels
+
+Dans la libc seulement (lib/libc/linux) : sendfile, preadv, pwritev (en
+plusieurs lectures ou ecritures), semtimedop (par essais), epoll_pwait (masque
+pose a part), sethostname, setdomainname, settimeofday.
+
+Deja dans V1, donc pas refaits : futex (et gsync), poll et select, signaux,
+termios et ioctl, IPC System V, horloges et minuteurs, ordonnancement, prises,
+dup3, pipe2, accept4, getrandom, waitid, getrusage, mount, reboot.
+
+Laisses de cote : clone et les espaces de noms, chargement de binaires Linux,
+traduction de chemins, capacites, setfsuid, statx, fallocate, getcpu et
+affinite (un seul processeur), handles de fichiers, vhangup.
