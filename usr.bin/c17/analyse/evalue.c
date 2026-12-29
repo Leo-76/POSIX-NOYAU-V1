@@ -21,6 +21,46 @@ static long tronque(long v, Type *t)
 }
 /* valeur d'une expression constante ; "sym" recoit la variable dont on prend l'adresse */
 static long evalue(Noeud *n, Var **sym);
+/* les bits d'un nombre a virgule de type t */
+static long bits_reels(Type *t, double x)
+{
+    long v = 0;
+    if (t->taille == 4) { float f = (float)x; memcpy(&v, &f, 4); }
+    else memcpy(&v, &x, 8);
+    return v;
+}
+static double reel_de(Type *t, long v)
+{
+    if (t->taille == 4) { float f; memcpy(&f, &v, 4); return f; }
+    double x; memcpy(&x, &v, 8); return x;
+}
+/* valeur d'une expression constante, en virgule */
+static double evalue_reel(Noeud *n)
+{
+    double r = 0;
+    if (!reel(n->type)) {
+        long v = evalue(n, NULL);
+        return n->type->uns && n->type->taille == 8 ? (double)(unsigned long)v : (double)v;
+    }
+    switch (n->genre) {
+    case N_NUM: return reel_de(n->type, n->val);
+    case N_CONVERSION:
+        if (!reel(n->g->type) && n->type->taille == 4) {          /* un seul arrondi */
+            long v = evalue(n->g, NULL);
+            return n->g->type->uns && n->g->type->taille == 8 ? (float)(unsigned long)v : (float)v;
+        }
+        r = evalue_reel(n->g); break;
+    case N_NEG: return -evalue_reel(n->g);
+    case N_COND: r = evalue(n->c, NULL) ? evalue_reel(n->g) : evalue_reel(n->d); break;
+    case N_VIRGULE: r = evalue_reel(n->d); break;
+    case N_ADD: r = evalue_reel(n->g) + evalue_reel(n->d); break;
+    case N_SUB: r = evalue_reel(n->g) - evalue_reel(n->d); break;
+    case N_MUL: r = evalue_reel(n->g) * evalue_reel(n->d); break;
+    case N_DIV: r = evalue_reel(n->g) / evalue_reel(n->d); break;
+    default: ERR_MOT(n->mot, "%s", message_constante);
+    }
+    return n->type->taille == 4 ? (float)r : r;
+}
 static long adresse_de(Noeud *n, Var **sym)
 {
     if (n->genre == N_VAR && !n->var->local && sym) { *sym = n->var; return 0; }
@@ -32,6 +72,16 @@ static long adresse_de(Noeud *n, Var **sym)
 static long evalue(Noeud *n, Var **sym)
 {
     long a, b;
+    if (reel(n->type)) return bits_reels(n->type, evalue_reel(n));
+    if (n->genre >= N_EQ && n->genre <= N_LE && reel(n->g->type)) {
+        double x = evalue_reel(n->g), y = evalue_reel(n->d);
+        return n->genre == N_EQ ? x == y : n->genre == N_NE ? x != y : n->genre == N_LT ? x < y : x <= y;
+    }
+    if (n->genre == N_CONVERSION && n->type->k != K_VOID && reel(n->g->type)) {
+        double x = evalue_reel(n->g);
+        if (n->type->k == K_BOOL) return x != 0;
+        return n->type->uns && n->type->taille == 8 ? (long)(unsigned long)x : tronque((long)x, n->type);
+    }
     switch (n->genre) {
     case N_NUM: return tronque(n->val, n->type);
     case N_ADRESSE: return adresse_de(n->g, sym);
@@ -72,6 +122,7 @@ static long evalue(Noeud *n, Var **sym)
 static long constante_entiere(void)
 {
     Noeud *n = conditionnelle();
+    if (reel(n->type)) ERR_MOT(n->mot, "constante entiere attendue");
     return evalue(n, NULL);
 }
 static int evalue_si(Mot *m)

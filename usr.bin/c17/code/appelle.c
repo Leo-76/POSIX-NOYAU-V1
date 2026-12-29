@@ -52,6 +52,7 @@ static Var *chaine_anonyme(const char *o, int n)
 }
 
 static int cadre;                  /* octets de variables locales */
+static void genere(Noeud *n);
 
 /* ---------- instructions machine ---------- */
 static void o1(int a) { unsigned char c = a; octets(&sec[SEC_CODE], &c, 1); }
@@ -105,10 +106,123 @@ static void normalise(Type *t)
     else if (t->taille == 2) { if (t->uns) o3(0x0F, 0xB7, 0xC0); else o4(0x48, 0x0F, 0xBF, 0xC0); }
     else if (t->taille == 4) { if (t->uns) o2(0x89, 0xC0); else o3(0x48, 0x63, 0xC0); }
 }
+/* ---------- nombres a virgule : la valeur reste dans rax sous forme de bits ---------- */
+static int sse(Type *t) { return t->taille == 4 ? 0xF3 : 0xF2; }          /* prefixe ss ou sd */
+static void vers_xmm(int x) { o4(0x66, 0x48, 0x0F, 0x6E); o1(0xC0 | x << 3); }          /* movq xmmx,rax */
+static void depuis_xmm0(void) { o4(0x66, 0x48, 0x0F, 0x7E); o1(0xC0); }                  /* movq rax,xmm0 */
+static void compare_xmm(Type *t, int signale, int modrm)          /* comis ou ucomis */
+{
+    if (t->taille == 8) o1(0x66);
+    o3(0x0F, signale ? 0x2F : 0x2E, modrm);
+}
+static void entier_vers_reel(Type *t)            /* rax (avec signe) -> xmm0 */
+{
+    o1(sse(t)); o4(0x48, 0x0F, 0x2A, 0xC0);
+}
+/* la valeur de rax, de type "de", prend le type "vers" */
+static void convertit(Type *de, Type *vers)
+{
+    if (vers->k == K_VOID) return;
+    if (!reel(de) && !reel(vers)) { normalise(vers); return; }
+    if (reel(de) && reel(vers)) {
+        if (de->taille == vers->taille) return;
+        vers_xmm(0); o4(sse(de), 0x0F, 0x5A, 0xC0); depuis_xmm0();          /* cvtss2sd, cvtsd2ss */
+        return;
+    }
+    if (reel(vers)) {
+        if (de->uns && de->taille == 8) {          /* au-dela de 2^63 : moitie, puis double */
+            int grand = etiquette_neuve(), fin = etiquette_neuve();
+            teste(); saut(0x88, grand);
+            entier_vers_reel(vers); saut(0xE9, fin);
+            ici(grand);
+            o3(0x48, 0x89, 0xC7); o3(0x48, 0xD1, 0xEF); o3(0x83, 0xE0, 0x01); o3(0x48, 0x09, 0xC7);
+            o1(sse(vers)); o4(0x48, 0x0F, 0x2A, 0xC7);
+            o4(sse(vers), 0x0F, 0x58, 0xC0);
+            ici(fin);
+        } else entier_vers_reel(vers);
+        depuis_xmm0();
+        return;
+    }
+    vers_xmm(0);
+    if (vers->k == K_BOOL) {                       /* vrai si different de zero, NaN compris */
+        o3(0x0F, 0x57, 0xC9); compare_xmm(de, 0, 0xC1);
+        o3(0x0F, 0x95, 0xC0); o3(0x0F, 0x9A, 0xC1); o2(0x08, 0xC8); o3(0x0F, 0xB6, 0xC0);
+        return;
+    }
+    if (vers->uns && vers->taille == 8) {
+        int petit = etiquette_neuve(), fin = etiquette_neuve();
+        o2(0x48, 0xB8);
+        long limite = bits_reels(de, 9223372036854775808.0);
+        octets(&sec[SEC_CODE], &limite, 8);
+        vers_xmm(1); compare_xmm(de, 0, 0xC1); saut(0x82, petit);
+        o4(sse(de), 0x0F, 0x5C, 0xC1);
+        o1(sse(de)); o4(0x48, 0x0F, 0x2C, 0xC0); o4(0x48, 0x0F, 0xBA, 0xF8); o1(63); saut(0xE9, fin);
+        ici(petit); o1(sse(de)); o4(0x48, 0x0F, 0x2C, 0xC0);
+        ici(fin);
+        return;
+    }
+    o1(sse(de)); o4(0x48, 0x0F, 0x2C, 0xC0);       /* cvtt : arrondi vers zero */
+    normalise(vers);
+}
+static void operation_reelle(int op, Type *t, int calme)          /* rax op rdi */
+{
+    vers_xmm(0);
+    o4(0x66, 0x48, 0x0F, 0x6E); o1(0xCF);                          /* movq xmm1,rdi */
+    switch (op) {
+    case N_ADD: case N_MUL: case N_SUB: case N_DIV:
+        o4(sse(t), 0x0F, op == N_ADD ? 0x58 : op == N_MUL ? 0x59 : op == N_SUB ? 0x5C : 0x5E, 0xC1);
+        depuis_xmm0();
+        return;
+    case N_EQ: compare_xmm(t, 0, 0xC1); o3(0x0F, 0x94, 0xC0); o3(0x0F, 0x9B, 0xC1); o2(0x20, 0xC8); break;
+    case N_NE:                                     /* calme 2 : islessgreater, faux sur un NaN */
+        compare_xmm(t, 0, 0xC1); o3(0x0F, 0x95, 0xC0);
+        if (calme != 2) { o3(0x0F, 0x9A, 0xC1); o2(0x08, 0xC8); }
+        break;
+    default:                                       /* a < b, soit b > a */
+        compare_xmm(t, !calme, 0xC8); o3(0x0F, op == N_LT ? 0x97 : 0x93, 0xC0);
+        break;
+    }
+    o3(0x0F, 0xB6, 0xC0);
+}
+/* isnan, isinf, isfinite, isnormal, signbit, fpclassify : lecture des bits */
+static void classement(Noeud *n)
+{
+    Type *t = n->g->type;
+    int court = t->taille == 4;
+    long infini = court ? 0xFF000000L : (long)0xFFE0000000000000UL, mini = court ? 0x01000000L : 0x0020000000000000L;
+    genere(n->g);
+    if (n->op == 4) {
+        if (court) o3(0xC1, 0xE8, 31); else o4(0x48, 0xC1, 0xE8, 63);
+        return;
+    }
+    if (court) o2(0x01, 0xC0); else o3(0x48, 0x01, 0xC0);          /* le signe disparait */
+    if (n->op == 5) {
+        long *v = (long *)n->nom;
+        int zero = etiquette_neuve(), sous = etiquette_neuve(), normal = etiquette_neuve(), inf = etiquette_neuve(), fin = etiquette_neuve();
+        teste(); saut(0x84, zero);
+        o2(0x48, 0xBF); octets(&sec[SEC_CODE], &mini, 8); o3(0x48, 0x39, 0xF8); saut(0x82, sous);
+        o2(0x48, 0xBF); octets(&sec[SEC_CODE], &infini, 8); o3(0x48, 0x39, 0xF8); saut(0x82, normal); saut(0x84, inf);
+        immediat(v[0]); saut(0xE9, fin);
+        ici(inf); immediat(v[1]); saut(0xE9, fin);
+        ici(normal); immediat(v[2]); saut(0xE9, fin);
+        ici(sous); immediat(v[3]); saut(0xE9, fin);
+        ici(zero); immediat(v[4]);
+        ici(fin);
+        return;
+    }
+    if (n->op == 3) {                              /* mini <= a < infini */
+        long etendue = infini - mini;
+        o2(0x48, 0xBF); octets(&sec[SEC_CODE], &mini, 8); o3(0x48, 0x29, 0xF8);
+        infini = etendue;
+    }
+    o2(0x48, 0xBF); octets(&sec[SEC_CODE], &infini, 8); o3(0x48, 0x39, 0xF8);
+    o3(0x0F, n->op == 0 ? 0x97 : n->op == 1 ? 0x94 : 0x92, 0xC0);
+    o3(0x0F, 0xB6, 0xC0);
+}
 static void charge(Type *t)             /* rax : adresse -> valeur */
 {
     if (agregat(t) || t->k == K_FONCTION) return;
-    if (t->k == K_FLOTTANT) ERR_MOT(mot, "les nombres a virgule ne sont pas compiles par c17");
+    pas_long_double(t, mot);
     if (t->taille == 1) { if (t->uns) o3(0x0F, 0xB6, 0x00); else o4(0x48, 0x0F, 0xBE, 0x00); }
     else if (t->taille == 2) { if (t->uns) o3(0x0F, 0xB7, 0x00); else o4(0x48, 0x0F, 0xBF, 0x00); }
     else if (t->taille == 4) { if (t->uns) o2(0x8B, 0x00); else o3(0x48, 0x63, 0x00); }
@@ -128,7 +242,37 @@ static void range(Type *t)              /* valeur dans rax, adresse au sommet de
     else if (t->taille == 4) o2(0x89, 0x07);
     else o3(0x48, 0x89, 0x07);
 }
-static void genere(Noeud *n);
+/* ---------- champs de bits : l'adresse est celle de l'unite qui les contient ---------- */
+static void decale(int reg, int sens, int n)          /* C1 /4 shl, /5 shr, /7 sar */
+{
+    o3(0x48, 0xC1, 0xC0 | sens << 3 | reg); o1(n);
+}
+static void etend_champ(Membre *m)                    /* garde les bits bas de rax */
+{
+    decale(0, 4, 64 - m->largeur);
+    decale(0, champ_non_signe(m) ? 5 : 7, 64 - m->largeur);
+}
+static void charge_champ(Membre *m)                   /* rax : adresse -> valeur */
+{
+    int t = m->type->taille;
+    if (t == 1) o3(0x0F, 0xB6, 0x00); else if (t == 2) o3(0x0F, 0xB7, 0x00); else if (t == 4) o2(0x8B, 0x00); else o3(0x48, 0x8B, 0x00);
+    decale(0, 4, 64 - m->bit - m->largeur);
+    decale(0, champ_non_signe(m) ? 5 : 7, 64 - m->largeur);
+}
+static void range_champ(Membre *m)                    /* valeur dans rax, adresse au sommet de la pile */
+{
+    int t = m->type->taille;
+    long masque = m->largeur == 64 ? -1L : (long)((1UL << m->largeur) - 1);
+    tire_rdi();
+    o3(0x48, 0x89, 0xC2);                                          /* rdx = valeur */
+    o2(0x48, 0xB9); octets(&sec[SEC_CODE], &masque, 8);             /* rcx = masque */
+    o3(0x48, 0x21, 0xCA);
+    if (t == 1) o3(0x0F, 0xB6, 0x37); else if (t == 2) o3(0x0F, 0xB7, 0x37); else if (t == 4) o2(0x8B, 0x37); else o3(0x48, 0x8B, 0x37);
+    decale(2, 4, m->bit); decale(1, 4, m->bit);
+    o3(0x48, 0xF7, 0xD1); o3(0x48, 0x21, 0xCE); o3(0x48, 0x09, 0xD6);
+    if (t == 1) o3(0x40, 0x88, 0x37); else if (t == 2) o3(0x66, 0x89, 0x37); else if (t == 4) o2(0x89, 0x37); else o3(0x48, 0x89, 0x37);
+    etend_champ(m);
+}
 static void lea_local(int reg, int decal) { o3(0x48, 0x8D, 0x85 | reg << 3); d32(decal); }
 static void adresse(Noeud *n)
 {
@@ -169,33 +313,62 @@ static void operation(int op, Type *t, int non_signe)          /* rax op rdi */
     }
     normalise(t);
 }
-/* convention d'appel : une structure de 16 octets au plus occupe un ou deux registres
-   (tous ou aucun), les autres sont copiees sur la pile ; rend le premier registre ou -1 */
-static int place_argument(Type *t, int *reg, long *pile, long *ou)
+/* convention d'appel System V x86_64 : chaque mot de 8 octets d'un argument est ENTIER
+   (registres generaux) ou SSE (registres xmm). Une structure de plus de 16 octets passe en memoire. */
+enum { C_RIEN, C_SSE, C_ENTIER, C_MEMOIRE };
+static void classe_de(Type *t, long decal, int *c)
 {
-    int mots = t->k == K_STRUCT ? (t->taille + 7) / 8 : 1;
-    if ((t->k != K_STRUCT || t->taille <= 16) && *reg + mots <= 6) { int r = *reg; *reg += mots; return r; }
-    *ou = *pile;
-    *pile += 8 * mots;
-    return -1;
+    if (t->k == K_STRUCT) { for (Membre *m = t->membres; m; m = m->s) classe_de(m->type, decal + m->offset, c); return; }
+    if (t->k == K_TABLEAU) { for (long i = 0; i < t->n; i++) classe_de(t->base, decal + i * t->base->taille, c); return; }
+    int k = !reel(t) ? C_ENTIER : t->taille == 16 ? C_MEMOIRE : C_SSE;
+    if (c[decal / 8] < k) c[decal / 8] = k;
+}
+/* nombre de mots a passer en registres, 0 si l'argument va sur la pile */
+static int classes(Type *t, int *c)
+{
+    c[0] = c[1] = C_RIEN;
+    if (t->k != K_STRUCT) { c[0] = reel(t) ? C_SSE : C_ENTIER; return 1; }
+    if (t->taille > 16 || t->taille == 0) return 0;
+    classe_de(t, 0, c);
+    if (c[0] == C_MEMOIRE || c[1] == C_MEMOIRE) return 0;
+    return c[1] ? 2 : 1;
+}
+/* n mots en registres (0 a 5 : generaux ; 8 a 15 : xmm), ou n = 0 : sur la pile */
+typedef struct { int n, r[2]; } Place;
+typedef struct { int gp, fp; long pile; } Compte;
+static Place place_argument(Type *t, Compte *k, long *ou)
+{
+    Place p = { 0, { 0, 0 } };
+    int c[2], n = classes(t, c), ng = 0, nf = 0;
+    for (int i = 0; i < n; i++) if (c[i] == C_SSE) nf++; else ng++;
+    if (n && k->gp + ng <= 6 && k->fp + nf <= 8) {          /* tous en registres, ou aucun */
+        p.n = n;
+        for (int i = 0; i < n; i++) p.r[i] = c[i] == C_SSE ? 8 + k->fp++ : k->gp++;
+        return p;
+    }
+    *ou = k->pile;
+    k->pile += 8 * (t->k == K_STRUCT ? (t->taille + 7) / 8 : 1);
+    return p;
 }
 static long reserve_cadre(long n) { cadre = (cadre + (n + 15) / 16 * 16 + 15) & ~15; return -cadre; }
 static void appelle(Noeud *n)
 {
     Noeud *args[64];
-    int na = (int)n->val, i = 0, reg = 0, premier[64];
-    long ou[64], pile = 0;
+    Place place[64];
+    int na = (int)n->val, i = 0;
+    long ou[64];
+    Compte k = { 0, 0, 0 };
     for (Noeud *a = n->args; a; a = a->suite) args[i++] = a;
     long resultat = 0;
     int rend_struct = n->type->k == K_STRUCT, grand = rend_struct && n->type->taille > 16;
     if (rend_struct) resultat = reserve_cadre(n->type->taille);
-    if (grand) reg = 1;                             /* rdi : adresse du resultat */
-    for (i = 0; i < na; i++) premier[i] = place_argument(args[i]->type, &reg, &pile, &ou[i]);
-    int zone = pile / 8, bourre = (profondeur + zone) & 1;
+    if (grand) k.gp = 1;                            /* rdi : adresse du resultat */
+    for (i = 0; i < na; i++) place[i] = place_argument(args[i]->type, &k, &ou[i]);
+    int zone = k.pile / 8, bourre = (profondeur + zone) & 1;
     zone += bourre;
     if (zone) { o3(0x48, 0x81, 0xEC); d32(8 * zone); profondeur += zone; }
     for (i = na - 1; i >= 0; i--) {                 /* d'abord les arguments places sur la pile */
-        if (premier[i] >= 0) continue;
+        if (place[i].n) continue;
         genere(args[i]);
         if (args[i]->type->k == K_STRUCT) {
             o4(0x48, 0x8D, 0xBC, 0x24); d32(ou[i]);                     /* lea rdi,[rsp+ou] */
@@ -203,12 +376,12 @@ static void appelle(Noeud *n)
         } else { o4(0x48, 0x89, 0x84, 0x24); d32(ou[i]); }
     }
     for (i = na - 1; i >= 0; i--) {
-        if (premier[i] < 0) continue;
+        if (!place[i].n) continue;
         genere(args[i]);
         if (args[i]->type->k != K_STRUCT) { pousse(); continue; }
         long copie_ = reserve_cadre(16);            /* copie : ne pas lire au-dela de la structure */
         lea_local(7, copie_); copie_bloc(args[i]->type->taille);
-        if (args[i]->type->taille > 8) { o2(0xFF, 0x70); o1(8); profondeur++; }
+        if (place[i].n > 1) { o2(0xFF, 0x70); o1(8); profondeur++; }
         o2(0xFF, 0x30); profondeur++;
     }
     if (grand) { lea_local(0, resultat); pousse(); }
@@ -216,22 +389,33 @@ static void appelle(Noeud *n)
     int direct = f->genre == N_ADRESSE && f->g->genre == N_VAR && f->g->type->k == K_FONCTION;
     if (!direct) { genere(f); o3(0x49, 0x89, 0xC3); }          /* mov r11,rax */
     static const unsigned char tire[6][2] = { { 0x5F, 0 }, { 0x5E, 0 }, { 0x5A, 0 }, { 0x59, 0 }, { 0x41, 0x58 }, { 0x41, 0x59 } };
-    for (i = 0; i < reg; i++) { o1(tire[i][0]); if (tire[i][1]) o1(tire[i][1]); profondeur--; }
+    if (grand) tire_rdi();
+    for (i = 0; i < na; i++) for (int j = 0; j < place[i].n; j++) {
+        int r = place[i].r[j];
+        if (r >= 8) { tire_rax(); vers_xmm(r - 8); }
+        else { o1(tire[r][0]); if (tire[r][1]) o1(tire[r][1]); profondeur--; }
+    }
     /* setjmp revient deux fois : les valeurs en attente sur la pile sont gardees dans le cadre,
        car ce qui s'execute entre les deux retours ecrit au meme endroit */
     int deux_fois = direct && strstr(f->g->var->nom, "setjmp") ? profondeur : 0;
     long abri = deux_fois ? reserve_cadre(8 * deux_fois) : 0;
     for (i = 0; i < deux_fois; i++) { o4(0x48, 0x8B, 0x84, 0x24); d32(8 * i); o3(0x48, 0x89, 0x85); d32(abri + 8 * i); }
-    o2(0x31, 0xC0);                                            /* al = 0 : aucun registre vectoriel */
+    if (k.fp) immediat(k.fp); else o2(0x31, 0xC0);             /* al : nombre de registres xmm */
     if (direct) { o1(0xE8); relocation(SEC_CODE, sec[SEC_CODE].n, R_PLT32, symbole_de(f->g->var), -4); d32(0); }
     else o3(0x41, 0xFF, 0xD3);
     for (i = 0; i < deux_fois; i++) { o3(0x4C, 0x8B, 0x9D); d32(abri + 8 * i); o4(0x4C, 0x89, 0x9C, 0x24); d32(8 * i); }
     if (zone) { o3(0x48, 0x81, 0xC4); d32(8 * zone); profondeur -= zone; }
     if (rend_struct) {
-        if (!grand) {
-            o3(0x48, 0x89, 0x85); d32(resultat);            /* mov [rbp+r],rax */
-            o3(0x48, 0x89, 0x95); d32(resultat + 8);        /* mov [rbp+r+8],rdx */
+        if (!grand) {          /* mots ENTIER dans rax puis rdx, mots SSE dans xmm0 puis xmm1 */
+            int c[2], nm = classes(n->type, c), ng = 0, nf = 0;
+            if (!nm && n->type->taille) ERR_MOT(n->mot, "long double n'est pas compile par c17");
+            for (i = 0; i < nm; i++) {
+                if (c[i] == C_SSE) { o3(0x66, 0x0F, 0xD6); o1(0x85 | nf++ << 3); }
+                else o3(0x48, 0x89, ng++ ? 0x95 : 0x85);
+                d32(resultat + 8 * i);
+            }
             lea_local(0, resultat);
         }
-    } else normalise(n->type);
+    } else if (reel(n->type)) depuis_xmm0();
+    else normalise(n->type);
 }

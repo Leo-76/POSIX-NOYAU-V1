@@ -97,19 +97,30 @@ static Noeud *litteral_chaine(void)
     x->var = v; x->type = v->type;
     return x;
 }
+static long bits_reels(Type *t, double x);
 static Noeud *litteral_nombre(void)
 {
     const char *s = mot->t;
     int hexa = s[0] == '0' && (s[1] | 32) == 'x';
-    if (strchr(s, '.') || (!hexa && strpbrk(s, "eE")) || (hexa && strpbrk(s, "pP"))) ERR_MOT(mot, "les nombres a virgule ne sont pas compiles par c17");
+    if (strchr(s, '.') || (!hexa && strpbrk(s, "eE")) || (hexa && strpbrk(s, "pP"))) {
+        char *fin;
+        double d = strtod(s, &fin);
+        Type *t = &t_double;
+        if ((*fin | 32) == 'f') { d = strtof(s, NULL); t = &t_float; fin++; }
+        else if ((*fin | 32) == 'l') ERR_MOT(mot, "long double n'est pas compile par c17");
+        if (*fin) ERR_MOT(mot, "nombre incorrect : %s", s);
+        avance();
+        return constante(bits_reels(t, d), t);
+    }
     char *f;
     unsigned long v = strtoul(s, &f, 0);
     if ((s[0] == '0' && (s[1] | 32) == 'b')) v = strtoul(s + 2, &f, 2);
     int u = 0, l = 0;
-    for (; *f; f++) if ((*f | 32) == 'u') u = 1; else if ((*f | 32) == 'l') l = 1; else ERR_MOT(mot, "nombre incorrect : %s", s);
+    for (; *f; f++) if ((*f | 32) == 'u') u = 1; else if ((*f | 32) == 'l') l++; else ERR_MOT(mot, "nombre incorrect : %s", s);
     int decimal = s[0] != '0';
     Type *t;
-    if (l) t = u || v >> 63 ? &t_ulong : &t_long;
+    if (l > 1) t = u || v >> 63 ? &t_ullong : &t_llong;
+    else if (l) t = u || v >> 63 ? &t_ulong : &t_long;
     else if (u) t = v >> 32 ? &t_ulong : &t_uint;
     else if (v <= 0x7fffffff) t = &t_int;
     else if (!decimal && v <= 0xffffffffUL) t = &t_uint;
@@ -150,7 +161,7 @@ static Noeud *appel(Noeud *f)
     Noeud *cible = valeur(f);
     if (cible->type->k != K_PTR || cible->type->base->k != K_FONCTION) ERR_MOT(m, "ce n'est pas une fonction");
     Type *tf = cible->type->base;
-    if (tf->base->k == K_FLOTTANT) ERR_MOT(m, "les nombres a virgule ne sont pas compiles par c17");
+    pas_long_double(tf->base, m);
     Noeud *args[64];
     int n = 0;
     while (!accepte(")")) {
@@ -162,7 +173,7 @@ static Noeud *appel(Noeud *f)
             if (n < tf->nparams && a->type != tf->params[n]) ERR_MOT(a->mot, "structures de types differents");
         } else {
             exige_scalaire(a);
-            a = converti(a, n < tf->nparams ? tf->params[n] : promu(a->type));
+            a = converti(a, n < tf->nparams ? tf->params[n] : promu_argument(a->type));
         }
         args[n++] = a;
     }

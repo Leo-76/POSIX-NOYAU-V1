@@ -2,28 +2,29 @@
 static void fonction(Var *v, char *nom, Type *t, int statique)
 {
     fonction_courante = v; nom_fonction = nom;
-    cadre = 0; marques = NULL; va_zone = 0; va_gp = va_pile = 0;
+    cadre = 0; marques = NULL; va_zone = 0; va_gp = va_fp = va_pile = 0;
     Var *params[64];
-    int reg = 0, premier[64];
-    long pile = 0;
+    Place place[64];
+    Compte k = { 0, 0, 0 };
     pointeur_resultat = 0;
-    if (t->base->k == K_STRUCT && t->base->taille > 16) { cadre += 8; pointeur_resultat = -cadre; reg = 1; }
+    if (t->base->k == K_STRUCT && t->base->taille > 16) { cadre += 8; pointeur_resultat = -cadre; k.gp = 1; }
+    pas_long_double(t->base, mot);
     entre();
     for (int i = 0; i < t->nparams; i++) {
         Type *pt = t->params[i];
         if (!t->noms[i]) ERR_MOT(mot, "parametre sans nom");
-        if (pt->k == K_FLOTTANT) ERR_MOT(mot, "les nombres a virgule ne sont pas compiles par c17");
+        pas_long_double(pt, mot);
         if (pt->k == K_STRUCT && !pt->complet) ERR_MOT(mot, "parametre de type incomplet");
         params[i] = variable_locale(t->noms[i], pt);
         long ou = 0;
-        premier[i] = place_argument(pt, &reg, &pile, &ou);
-        if (premier[i] < 0) params[i]->offset = 16 + ou;
+        place[i] = place_argument(pt, &k, &ou);
+        if (!place[i].n) params[i]->offset = 16 + ou;
         else { cadre += pt->k == K_STRUCT ? (pt->taille + 7) / 8 * 8 : 8; params[i]->offset = -cadre; }
     }
     if (t->variadique && !t->ancien) {
-        cadre += 48; va_zone = -cadre;
-        va_gp = reg;
-        va_pile = pile;
+        cadre += 176; va_zone = -cadre;          /* 6 registres generaux puis 8 registres xmm */
+        va_gp = k.gp; va_fp = k.fp;
+        va_pile = k.pile;
     }
     exige("{");
     Noeud *corps = bloc();
@@ -36,12 +37,16 @@ static void fonction(Var *v, char *nom, Type *t, int statique)
     o3(0x48, 0x81, 0xEC); long taille_cadre = sec[SEC_CODE].n; d32(0);
     static const unsigned char reg_[6][2] = { { 0x48, 0xBD }, { 0x48, 0xB5 }, { 0x48, 0x95 }, { 0x48, 0x8D }, { 0x4C, 0x85 }, { 0x4C, 0x8D } };
     if (pointeur_resultat) { o3(reg_[0][0], 0x89, reg_[0][1]); d32(pointeur_resultat); }
-    for (int i = 0; i < t->nparams; i++) {
-        if (premier[i] < 0) continue;
-        o3(reg_[premier[i]][0], 0x89, reg_[premier[i]][1]); d32(params[i]->offset);
-        if (t->params[i]->k == K_STRUCT && t->params[i]->taille > 8) { o3(reg_[premier[i] + 1][0], 0x89, reg_[premier[i] + 1][1]); d32(params[i]->offset + 8); }
+    for (int i = 0; i < t->nparams; i++) for (int j = 0; j < place[i].n; j++) {
+        int r = place[i].r[j];
+        if (r >= 8) { o3(0x66, 0x0F, 0xD6); o1(0x85 | (r - 8) << 3); }          /* movq [rbp+d],xmm */
+        else o3(reg_[r][0], 0x89, reg_[r][1]);
+        d32(params[i]->offset + 8 * j);
     }
-    if (va_zone) for (int i = 0; i < 6; i++) { o3(reg_[i][0], 0x89, reg_[i][1]); d32(va_zone + 8 * i); }
+    if (va_zone) {
+        for (int i = 0; i < 6; i++) { o3(reg_[i][0], 0x89, reg_[i][1]); d32(va_zone + 8 * i); }
+        for (int i = 0; i < 8; i++) { o3(0x66, 0x0F, 0xD6); o1(0x85 | i << 3); d32(va_zone + 48 + 16 * i); }
+    }
     lbl_retour = etiquette_neuve();
     profondeur = 0;
     execute(corps);

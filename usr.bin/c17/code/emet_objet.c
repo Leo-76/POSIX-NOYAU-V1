@@ -43,6 +43,12 @@ static void emet_objet(Var *v, const char *nom, int global, int initialise)
             relocation(SEC_DON, base + i->val, R_64, symbole_de(cible), x);
             x = 0;
         }
-        memcpy(sec[SEC_DON].p + base + i->val, &x, i->type->taille);
+        unsigned char *ou = sec[SEC_DON].p + base + i->val;
+        if (i->membre) {          /* champ de bits : n'ecrire que les siens */
+            unsigned long v = 0, masque = i->membre->largeur == 64 ? ~0UL : (1UL << i->membre->largeur) - 1;
+            memcpy(&v, ou, i->type->taille);
+            v = (v & ~(masque << i->membre->bit)) | ((x & masque) << i->membre->bit);
+            memcpy(ou, &v, i->type->taille);
+        } else memcpy(ou, &x, i->type->taille);
     }
 }

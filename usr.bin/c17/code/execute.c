@@ -56,6 +56,7 @@ static void execute(Noeud *n)
     case I_ALLER: saut(0xE9, n->lbl); return;
     case I_RETOUR:
         if (n->g) genere(n->g);
+        if (n->g && reel(fonction_courante->type->base)) vers_xmm(0);
         if (n->g && n->g->type->k == K_STRUCT && fonction_courante->type->base->k == K_STRUCT) {
             Type *t = n->g->type;
             if (t->taille > 16) {
@@ -63,9 +64,14 @@ static void execute(Noeud *n)
                 copie_bloc(t->taille);
             } else {
                 long c = reserve_cadre(16);
+                int cl[2], nm = classes(t, cl), ng = 0, nf = 0;
+                if (!nm && t->taille) ERR_MOT(n->mot, "long double n'est pas compile par c17");
                 lea_local(7, c); copie_bloc(t->taille);
-                o3(0x48, 0x8B, 0x95); d32(c + 8);                  /* rdx */
-                o3(0x48, 0x8B, 0x85); d32(c);                      /* rax */
+                for (int i = 0; i < nm; i++) {
+                    if (cl[i] == C_SSE) { o3(0xF3, 0x0F, 0x7E); o1(0x85 | nf++ << 3); }          /* movq xmm,[rbp+d] */
+                    else o3(0x48, 0x8B, ng++ ? 0x95 : 0x85);                                     /* rax puis rdx */
+                    d32(c + 8 * i);
+                }
             }
         }
         saut(0xE9, lbl_retour);

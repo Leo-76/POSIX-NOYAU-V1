@@ -1,3 +1,89 @@
+/* les fonctions integrees dont <math.h> a besoin ; NULL si le nom n'en est pas une */
+static Noeud *argument_reel(void)
+{
+    Noeud *a = valeur(affectation());
+    exige_scalaire(a);
+    return reel(a->type) ? a : converti(a, &t_double);
+}
+static Noeud *classe(int quoi, Noeud *a)
+{
+    Noeud *n = noeud(N_CLASSE);
+    n->op = quoi; n->g = a; n->type = &t_int;
+    return n;
+}
+static Noeud *integree(const char *nom)
+{
+    static const char *classes[] = { "isnan", "isinf", "isfinite", "isnormal", "signbit" };
+    static const struct { const char *nom; int genre, inverse, calme; } comparaisons[] = { { "isgreater", N_LT, 1, 1 },
+        { "isgreaterequal", N_LE, 1, 1 }, { "isless", N_LT, 0, 1 }, { "islessequal", N_LE, 0, 1 }, { "islessgreater", N_NE, 0, 2 } };
+    if (strncmp(nom, "__builtin_", 10)) return NULL;
+    nom += 10;
+    Noeud *x = NULL;
+    if (!strcmp(nom, "huge_val") || !strcmp(nom, "inf")) { exige("("); exige(")"); return constante(bits_reels(&t_double, __builtin_inf()), &t_double); }
+    if (!strcmp(nom, "huge_valf") || !strcmp(nom, "inff")) { exige("("); exige(")"); return constante(bits_reels(&t_float, __builtin_inf()), &t_float); }
+    if (!strcmp(nom, "nan") || !strcmp(nom, "nanf")) {
+        Type *t = nom[3] ? &t_float : &t_double;
+        exige("("); affectation(); exige(")");
+        return constante(t->taille == 4 ? 0x7fc00000L : 0x7ff8000000000000L, t);
+    }
+    for (int i = 0; i < 5; i++) if (!strcmp(nom, classes[i])) { exige("("); x = classe(i, argument_reel()); exige(")"); return x; }
+    for (int i = 0; i < 5; i++) if (!strcmp(nom, comparaisons[i].nom)) {
+        Mot *m = mot;
+        exige("(");
+        Noeud *a = argument_reel(); exige(",");
+        Noeud *b = argument_reel(); exige(")");
+        x = comparaisons[i].inverse ? comparaison(comparaisons[i].genre, b, a, m) : comparaison(comparaisons[i].genre, a, b, m);
+        x->val = comparaisons[i].calme;
+        return x;
+    }
+    if (!strcmp(nom, "isunordered")) {
+        exige("(");
+        Noeud *a = classe(0, argument_reel()); exige(",");
+        Noeud *b = classe(0, argument_reel()); exige(")");
+        return binaire(N_OU, a, b, &t_int);
+    }
+    if (!strcmp(nom, "fpclassify")) {          /* nan, infini, normal, sous-normal, zero, valeur */
+        long *v = zalloc(5 * sizeof *v);
+        exige("(");
+        for (int i = 0; i < 5; i++) { v[i] = constante_entiere(); exige(","); }
+        x = classe(5, argument_reel());
+        exige(")");
+        x->nom = (char *)v;
+        return x;
+    }
+    return NULL;
+}
+/* _Generic : les types sont compatibles s'ils ont la meme forme */
+static int compatibles(Type *a, Type *b)
+{
+    if (a == &t_enum) a = &t_uint;
+    if (b == &t_enum) b = &t_uint;
+    if (a == b) return 1;
+    if (a->k != b->k || (a->k != K_PTR && a->k != K_TABLEAU && a->k != K_FONCTION)) return 0;
+    if (a->k == K_TABLEAU && a->n >= 0 && b->n >= 0 && a->n != b->n) return 0;
+    if (a->k == K_FONCTION) {
+        if (a->nparams != b->nparams || a->variadique != b->variadique) return 0;
+        for (int i = 0; i < a->nparams; i++) if (!compatibles(a->params[i], b->params[i])) return 0;
+    }
+    return compatibles(a->base, b->base);
+}
+static Noeud *generique(Mot *m)
+{
+    exige("(");
+    Type *t = valeur(affectation())->type;
+    Noeud *choisi = NULL, *defaut = NULL;
+    while (accepte(",")) {
+        int par_defaut = accepte("default");
+        Type *a = par_defaut ? NULL : nom_de_type();
+        exige(":");
+        Noeud *e = affectation();
+        if (par_defaut) defaut = e;
+        else if (compatibles(t, a)) choisi = e;
+    }
+    exige(")");
+    if (!choisi && !(choisi = defaut)) ERR_MOT(m, "_Generic : aucun type ne convient");
+    return choisi;
+}
 static Noeud *primaire(void)
 {
     Mot *m = mot;
@@ -19,7 +105,7 @@ static Noeud *primaire(void)
         int al = !strcmp(m->t, "_Alignof");
         Type *t;
         if (est(mot, "(") && est_type(mot->s)) { avance(); t = nom_de_type(); exige(")"); }
-        else t = unaire()->type;
+        else { Noeud *x = unaire(); if (champ(x)) ERR_MOT(m, "taille d'un champ de bits"); t = x->type; }
         if ((t->k == K_STRUCT && !t->complet) || (t->k == K_TABLEAU && t->n < 0)) ERR_MOT(m, "taille d'un type incomplet");
         return constante(al ? t->align : t->taille, &t_ulong);
     }
@@ -58,12 +144,13 @@ static Noeud *primaire(void)
         Noeud *n = noeud(N_VA_ARG);
         n->g = valeur(affectation()); exige(",");
         n->type = nom_de_type(); exige(")");
-        if (!scalaire(n->type)) ERR_MOT(m, "va_arg : type non compile par c17");
+        pas_long_double(n->type, m);
+        if (!scalaire(n->type) && n->type->k != K_STRUCT) ERR_MOT(m, "va_arg : type non compile par c17");
         return n;
     }
     if (m->genre != T_IDENT) ERR_MOT(m, "expression attendue avant « %s »", m->t);
-    if (est(m, "_Generic")) ERR_MOT(m, "_Generic n'est pas compile par c17");
     avance();
+    if (!strcmp(m->t, "_Generic")) return generique(m);
     if (!strcmp(m->t, "__func__")) {
         Var *v = chaine_anonyme(nom_fonction, (int)strlen(nom_fonction) + 1);
         Noeud *x = noeud(N_VAR);
@@ -72,6 +159,8 @@ static Noeud *primaire(void)
     }
     Var *v = cherche_var(m->t);
     if (!v) {
+        Noeud *f = integree(m->t);
+        if (f) return f;
         if (!est(mot, "(")) ERR_MOT(m, "nom non declare : %s", m->t);
         ERR_MOT(m, "fonction non declaree : %s", m->t);
     }

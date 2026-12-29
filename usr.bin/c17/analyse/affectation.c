@@ -9,7 +9,6 @@ static Noeud *conversion_exp(void)
         if (est(mot, "{")) return postfixes(litteral_compose(t));
         Noeud *a = valeur(conversion_exp());
         if (t->k != K_VOID) {
-            if (t->k == K_FLOTTANT) ERR_MOT(m, "les nombres a virgule ne sont pas compiles par c17");
             if (!scalaire(t)) ERR_MOT(m, "conversion impossible");
             exige_scalaire(a);
         }
@@ -40,8 +39,7 @@ static Noeud *binaires(int min)
         if (g == N_ADD || g == N_SUB) a = addition(a, b, g == N_SUB, m);
         else if (g >= N_EQ && g <= N_LE) a = inverse ? comparaison(g, b, a, m) : comparaison(g, a, b, m);
         else if (g == N_ETLOG || g == N_OULOG) {
-            a = valeur(a); b = valeur(b);
-            exige_scalaire(a); exige_scalaire(b);
+            a = booleen(a); b = booleen(b);
             a = binaire(g, a, b, &t_int);
         } else a = arithmetique(g, a, b, m);
     }
@@ -51,8 +49,7 @@ static Noeud *conditionnelle(void)
     Noeud *c = binaires(1);
     Mot *m = mot;
     if (!accepte("?")) return c;
-    c = valeur(c);
-    exige_scalaire(c);
+    c = booleen(c);
     Noeud *a = valeur(expression());
     exige(":");
     Noeud *b = valeur(conditionnelle());
@@ -82,8 +79,10 @@ static Noeud *affectation(void)
         Noeud *n = noeud(N_COMPOSE);
         n->g = a; n->op = g; n->type = a->type; n->mot = m;
         Type *t;
+        if (g == N_MOD || g == N_ET || g == N_OU || g == N_XOR || g == N_DECG || g == N_DECD) { exige_entier(a); exige_entier(b); }
         if (a->type->k == K_PTR) {
             if (g != N_ADD && g != N_SUB) ERR_MOT(m, "operation impossible sur un pointeur");
+            exige_entier(b);
             t = &t_long;
             b = binaire(N_MUL, converti(b, t), constante(a->type->base->taille, t), t);
         } else if (g == N_DECG || g == N_DECD) t = promu(a->type);

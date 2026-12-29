@@ -24,11 +24,12 @@
   `inet_ntop`, bases `/etc/hosts`, `services`, `protocols`, `networks`.
 - **Compilateur** : `c17`, écrit pour ce système, compile un sous-ensemble du C en code x86_64 et fait lui-même
   l'édition des liens avec la bibliothèque (en-têtes dans `/usr/include`). Il lit les types entiers, pointeurs,
-  tableaux, structures (aussi par valeur), unions, énumérations, littéraux composés et larges, `va_list`, le
-  préprocesseur et plusieurs fichiers (`-c`, `-E`, `-o`, `-D`, `-U`, `-I`, `-l`). Il ne compile ni les nombres à
-  virgule, ni `_Complex`, `_Atomic`, `_Thread_local`, les champs de bits, les tableaux de taille variable,
-  `_Generic`, les définitions de fonctions à l'ancienne, l'assembleur en ligne ou les extensions GNU ; il
-  s'arrête alors avec un message. Il n'optimise pas. Il lit les archives `.a` (`-l`, `-L`) et se compile lui-même.
+  tableaux, structures (aussi par valeur), unions, énumérations, champs de bits, littéraux composés et larges,
+  `va_list` (`va_arg` aussi sur une structure), `_Generic`, `float` et `double` (selon l'ABI System V x86_64,
+  avec `printf("%f")`, `<math.h>` et `<float.h>`), le préprocesseur et plusieurs fichiers (`-c`, `-E`, `-o`,
+  `-D`, `-U`, `-I`, `-l`). Il ne compile ni `long double`, `_Complex`, `_Atomic`, `_Thread_local`, les tableaux
+  de taille variable, les définitions de fonctions à l'ancienne, l'assembleur en ligne ou les extensions GNU ; il
+  s'arrête alors avec un message. `_Generic` ne tient pas compte de `const` ni de `volatile`. Il n'optimise pas. Il lit les archives `.a` (`-l`, `-L`) et se compile lui-même.
 - **Outils de développement** : `make`, `lex`, `yacc`, `awk`, `m4`, `patch`, `ar`, `nm`, `strip`, `cflow`,
   `ctags`, `cxref`, avec `-l l` et `-l y`. `make` lance ses commandes une par une. `cflow`, `ctags` et `cxref`
   n'exécutent pas le préprocesseur. `lex` et `yacc` produisent du C que `c17` compile. Le programme `essai_devt`

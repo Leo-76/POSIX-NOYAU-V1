@@ -34,6 +34,10 @@ int main(void)
     verifie("lance systeme", lance("/tmp/systeme") == 0);
     verifie("compile structures", lance("c17 -o /tmp/structures /usr/share/c17/structures.c") == 0);
     verifie("lance structures", lance("/tmp/structures") == 0);
+    verifie("compile virgule", lance("c17 -o /tmp/virgule /usr/share/c17/virgule.c -lm") == 0);
+    verifie("lance virgule", lance("/tmp/virgule") == 0);
+    verifie("compile langage", lance("c17 -o /tmp/langage /usr/share/c17/langage.c") == 0);
+    verifie("lance langage", lance("/tmp/langage") == 0);
     verifie("-c", lance("cd /tmp && c17 -c /usr/share/c17/systeme.c /usr/share/c17/autre.c && c17 -o s2 systeme.o autre.o && ./s2 >/dev/null") == 0);
     verifie("-D -U -I -E", lance("cd /tmp && printf 'A B __LINE__\\n' > e.c && test \"$(c17 -E -DA=1 -D B=deux e.c)\" = '1 deux 1' && test \"$(c17 -E -DA -UA e.c)\" = 'A B 1'") == 0);
     verifie("a.out et entree standard", lance("cd /tmp && echo 'int main(void){return 7;}' | c17 - && ./a.out; test $? = 7") == 0);
@@ -41,9 +45,12 @@ int main(void)
     refuse("int main(void){return f();}", "fonction non declaree : f");
     refuse("int f(void); int main(void){return f();}", "reference indefinie vers f");
     refuse("int main(void){return 0}", "attendu avant");
-    refuse("int main(void){double d = 1; return 0;}", "virgule");
+    refuse("int main(void){long double d = 1; return d > 0;}", "long double");
+    refuse("int main(void){double d = 1; return d % 2;}", "valeur entiere attendue");
+    refuse("int main(void){double d = 1; int *p = 0; p = d; return 0;}", "pointeur et un nombre a virgule");
+    refuse("struct s { int a : 3; } v; int main(void){int *p = &v.a; return 0;}", "adresse d'un champ de bits");
     refuse("int main(void){return ({ 1; });}", "expression attendue");
-    refuse("struct s { int a : 3; }; int main(void){return 0;}", "champs de bits");
+    refuse("struct s { int a : 33; }; int main(void){return 0;}", "largeur de champ de bits");
     refuse("int main(void){int n = 3; int t[n]; return 0;}", "taille variable");
     refuse("#include <absent.h>\nint main(void){return 0;}", "absent.h");
     refuse("#error volontaire\n", "volontaire");

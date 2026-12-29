@@ -20,7 +20,15 @@ static int ndefs;
 static void prepare_macros(void)
 {
     static const char *fixes[][2] = { { "__STDC__", "1" }, { "__STDC_VERSION__", "201710L" }, { "__STDC_HOSTED__", "1" }, { "__x86_64__", "1" }, { "__LP64__", "1" },
-        { "__c17__", "1" }, { "__WINT_TYPE__", "unsigned int" }, { "__SIZE_TYPE__", "unsigned long" }, { "__WCHAR_TYPE__", "int" }, { "__WCHAR_MAX__", "2147483647" }, { "__INT_MAX__", "2147483647" }, { "__STDC_NO_ATOMICS__", "1" }, { "__STDC_NO_COMPLEX__", "1" }, { "__STDC_NO_THREADS__", "1" }, { "__STDC_NO_VLA__", "1" } };
+        { "__c17__", "1" }, { "__WINT_TYPE__", "unsigned int" }, { "__SIZE_TYPE__", "unsigned long" }, { "__WCHAR_TYPE__", "int" }, { "__WCHAR_MAX__", "2147483647" }, { "__INT_MAX__", "2147483647" }, { "__STDC_NO_ATOMICS__", "1" }, { "__STDC_NO_COMPLEX__", "1" }, { "__STDC_NO_THREADS__", "1" }, { "__STDC_NO_VLA__", "1" },
+        /* ce que <float.h> attend du compilateur */
+        { "__FLT_RADIX__", "2" }, { "__FLT_EVAL_METHOD__", "0" }, { "__DECIMAL_DIG__", "21" },
+        { "__FLT_MANT_DIG__", "24" }, { "__FLT_DIG__", "6" }, { "__FLT_DECIMAL_DIG__", "9" }, { "__FLT_MIN_EXP__", "(-125)" }, { "__FLT_MIN_10_EXP__", "(-37)" },
+        { "__FLT_MAX_EXP__", "128" }, { "__FLT_MAX_10_EXP__", "38" }, { "__FLT_MAX__", "3.40282346638528859812e+38F" }, { "__FLT_MIN__", "1.17549435082228750797e-38F" },
+        { "__FLT_DENORM_MIN__", "1.40129846432481707092e-45F" }, { "__FLT_EPSILON__", "1.19209289550781250000e-7F" },
+        { "__DBL_MANT_DIG__", "53" }, { "__DBL_DIG__", "15" }, { "__DBL_DECIMAL_DIG__", "17" }, { "__DBL_MIN_EXP__", "(-1021)" }, { "__DBL_MIN_10_EXP__", "(-307)" },
+        { "__DBL_MAX_EXP__", "1024" }, { "__DBL_MAX_10_EXP__", "308" }, { "__DBL_MAX__", "1.79769313486231570815e+308" }, { "__DBL_MIN__", "2.22507385850720138309e-308" },
+        { "__DBL_DENORM_MIN__", "4.94065645841246544177e-324" }, { "__DBL_EPSILON__", "2.22044604925031308085e-16" } };
     for (unsigned i = 0; i < sizeof fixes / sizeof *fixes; i++) definis_texte(fixes[i][0], fixes[i][1]);
     pose_macro("__LINE__")->special = 1;
     pose_macro("__FILE__")->special = 2;

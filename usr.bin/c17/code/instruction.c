@@ -21,8 +21,7 @@ static Noeud *bloc(void)          /* "{" deja lu */
 static Noeud *condition_parentheses(void)
 {
     exige("(");
-    Noeud *c = valeur(expression());
-    exige_scalaire(c);
+    Noeud *c = booleen(expression());
     exige(")");
     return c;
 }
@@ -58,7 +57,7 @@ static Noeud *instruction(void)
         entre();
         if (est_type(mot)) n->init = declaration_locale();
         else if (!accepte(";")) { n->init = noeud(I_EXPR); n->init->g = expression(); exige(";"); }
-        if (!est(mot, ";")) { n->c = valeur(expression()); exige_scalaire(n->c); }
+        if (!est(mot, ";")) n->c = booleen(expression());
         exige(";");
         if (!est(mot, ")")) n->pas = expression();
         exige(")");
@@ -68,8 +67,11 @@ static Noeud *instruction(void)
     }
     if (accepte("switch")) {
         n = noeud(I_SELON);
-        n->c = condition_parentheses();
-        n->c = converti(n->c, promu(n->c->type));
+        exige("(");
+        Noeud *s = valeur(expression());
+        exige_entier(s);
+        exige(")");
+        n->c = converti(s, promu(s->type));
         Noeud *garde = selon_courant;
         selon_courant = n;
         n->g = instruction();

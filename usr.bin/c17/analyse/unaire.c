@@ -11,10 +11,13 @@ static Noeud *incremente(Noeud *a, int sens, int apres, Mot *m)
 {
     modifiable(a);
     exige_scalaire(a);
+    pas_long_double(a->type, m);
     long pas = sens * (a->type->k == K_PTR ? a->type->base->taille : 1);
     if (apres) { Noeud *n = noeud(N_POSTINC); n->g = a; n->val = pas; n->type = a->type; return n; }
     Noeud *n = noeud(N_COMPOSE);
-    n->g = a; n->d = constante(pas, &t_long); n->op = N_ADD; n->type = a->type; n->val = 0; n->c = constante(0, &t_long); n->c->type = &t_long;
+    Type *calcul = reel(a->type) ? a->type : &t_long;
+    n->g = a; n->d = constante(pas, &t_long); n->op = N_ADD; n->type = a->type; n->c = constante(0, calcul);
+    if (reel(calcul)) n->d = converti(n->d, calcul);
     return n;
 }
 static Noeud *postfixes(Noeud *n)
@@ -42,6 +45,7 @@ static Noeud *unaire(void)
         Noeud *a = conversion_exp();
         if (!(a->genre == N_VAR || a->genre == N_LITTERAL || a->genre == N_DEREF || a->genre == N_MEMBRE || (a->genre == N_ADRESSE && a->g->type->k == K_FONCTION))) ERR_MOT(m, "adresse d'une expression sans adresse");
         if (a->genre == N_ADRESSE) return a;
+        if (champ(a)) ERR_MOT(m, "adresse d'un champ de bits");
         Noeud *n = noeud(N_ADRESSE);
         n->g = a; n->type = pointeur(a->type);
         return n;
@@ -50,7 +54,8 @@ static Noeud *unaire(void)
     if (accepte("+")) { Noeud *a = valeur(conversion_exp()); exige_scalaire(a); return converti(a, promu(a->type)); }
     if (accepte("-") || accepte("~")) {
         Noeud *a = valeur(conversion_exp());
-        exige_scalaire(a);
+        if (m->t[0] == '-') exige_scalaire(a); else exige_entier(a);
+        if (a->type->k == K_PTR) ERR_MOT(m, "operation impossible sur un pointeur");
         Type *t = promu(a->type);
         Noeud *n = noeud(m->t[0] == '-' ? N_NEG : N_COMPL);
         n->g = converti(a, t); n->type = t;
@@ -58,9 +63,8 @@ static Noeud *unaire(void)
     }
     if (accepte("!")) {
         Noeud *a = valeur(conversion_exp());
-        exige_scalaire(a);
         Noeud *n = noeud(N_NON);
-        n->g = a; n->type = &t_int;
+        n->g = booleen(a); n->type = &t_int;
         return n;
     }
     return postfixes(primaire());

@@ -33,7 +33,6 @@ static long lit_init(Type *t, long decal, Liste *l)
         attente = e;
         return init_liste(t, decal, l, 0);
     }
-    if (t->k == K_FLOTTANT) ERR_MOT(e->mot, "les nombres a virgule ne sont pas compiles par c17");
     exige_scalaire(e);
     element(l, decal, t, converti(e, t));
     return 0;

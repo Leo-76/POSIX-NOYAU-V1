@@ -2,18 +2,26 @@ static Type *enumeration(void)
 {
     char *nom = NULL;
     if (mot->genre == T_IDENT) { nom = mot->t; avance(); }
-    if (!accepte("{")) { if (!nom) ERR_MOT(mot, "nom d'enumeration attendu"); return &t_int; }
-    long v = 0;
+    if (!accepte("{")) {
+        if (!nom) ERR_MOT(mot, "nom d'enumeration attendu");
+        char cle[300]; snprintf(cle, sizeof cle, "enum %.280s", nom);
+        Type *t = cherche_tag(cle, 0);
+        return t ? t : &t_int;
+    }
+    long v = 0, negatif = 0;
     while (!accepte("}")) {
         if (mot->genre != T_IDENT) ERR_MOT(mot, "nom d'enumerateur attendu");
         char *n = mot->t;
         avance();
         if (accepte("=")) v = constante_entiere();
         Var *e = declare(n, &t_int);
+        if (v < 0) negatif = 1;
         e->enum_ = 1; e->valeur = v++;
         if (!est(mot, "}")) exige(",");
     }
-    return &t_int;
+    Type *t = negatif ? &t_int : &t_enum;
+    if (nom) { char cle[300]; snprintf(cle, sizeof cle, "enum %.280s", nom); pose_tag(cle, t); }
+    return t;
 }
 enum { S_TYPEDEF = 1, S_STATIC = 2, S_EXTERN = 4 };
 static Type *specificateurs(int *stockage)
@@ -62,8 +70,9 @@ static Type *specificateurs(int *stockage)
     if (base == 6) return &t_bool;
     if (base == 4) return &t_float;
     if (base == 5) return longs ? &t_ldouble : &t_double;
-    if (base == 2) return non_signe ? &t_uchar : &t_char;
+    if (base == 2) return non_signe ? &t_uchar : signe ? &t_schar : &t_char;
     if (courts) return non_signe ? &t_ushort : &t_short;
+    if (longs > 1) return non_signe ? &t_ullong : &t_llong;
     if (longs) return non_signe ? &t_ulong : &t_long;
     return non_signe ? &t_uint : &t_int;        /* "int" implicite : signed, unsigned */
 }

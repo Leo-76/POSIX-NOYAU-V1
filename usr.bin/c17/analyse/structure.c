@@ -12,11 +12,13 @@ typedef struct type {
     struct type **params; int nparams, variadique, ancien;
     char **noms;                    /* noms des parametres */
 } Type;
-struct membre { char *nom; Type *type; int offset; Membre *s; };
+struct membre { char *nom; Type *type; int offset; Membre *s; int bit, largeur; };   /* champ de bits : largeur > 0 */
 
 static Type t_void = { K_VOID, 0, 1, 1 }, t_bool = { K_BOOL, 1, 1, 1 }, t_char = { K_CHAR, 0, 1, 1 }, t_uchar = { K_CHAR, 1, 1, 1 },
     t_short = { K_SHORT, 0, 2, 2 }, t_ushort = { K_SHORT, 1, 2, 2 }, t_int = { K_INT, 0, 4, 4 }, t_uint = { K_INT, 1, 4, 4 },
     t_long = { K_LONG, 0, 8, 8 }, t_ulong = { K_LONG, 1, 8, 8 }, t_float = { K_FLOTTANT, 0, 4, 4 }, t_double = { K_FLOTTANT, 0, 8, 8 }, t_ldouble = { K_FLOTTANT, 0, 16, 16 };
+/* types distincts pour _Generic et les champs de bits, identiques par ailleurs */
+static Type t_schar = { K_CHAR, 0, 1, 1 }, t_llong = { K_LONG, 0, 8, 8 }, t_ullong = { K_LONG, 1, 8, 8 }, t_enum = { K_INT, 0, 4, 4 };
 
 static Type *pointeur(Type *b) { Type *t = zalloc(sizeof *t); t->k = K_PTR; t->uns = 1; t->taille = t->align = 8; t->base = b; return t; }
 static Type *tableau(Type *b, long n)
@@ -26,7 +28,8 @@ static Type *tableau(Type *b, long n)
     return t;
 }
 static int entier(Type *t) { return t->k >= K_BOOL && t->k <= K_LONG; }
-static int scalaire(Type *t) { return entier(t) || t->k == K_PTR; }
+static int reel(Type *t) { return t->k == K_FLOTTANT; }
+static int scalaire(Type *t) { return entier(t) || reel(t) || t->k == K_PTR; }
 static int agregat(Type *t) { return t->k == K_STRUCT || t->k == K_TABLEAU; }
 
 /* ---------- symboles et portees ---------- */
@@ -60,7 +63,7 @@ static Var *declare(const char *n, Type *t)
 /* ---------- arbre ---------- */
 enum { N_NUM, N_VAR, N_AFFECTE, N_COMPOSE, N_POSTINC, N_ADRESSE, N_DEREF, N_MEMBRE, N_NON, N_COMPL, N_NEG,
        N_ADD, N_SUB, N_MUL, N_DIV, N_MOD, N_ET, N_OU, N_XOR, N_DECG, N_DECD, N_EQ, N_NE, N_LT, N_LE,
-       N_ETLOG, N_OULOG, N_COND, N_VIRGULE, N_CONVERSION, N_APPEL, N_VA_DEBUT, N_VA_ARG, N_VA_COPIE, N_INIT, N_LITTERAL,
+       N_ETLOG, N_OULOG, N_COND, N_VIRGULE, N_CONVERSION, N_CLASSE, N_APPEL, N_VA_DEBUT, N_VA_ARG, N_VA_COPIE, N_INIT, N_LITTERAL,
        /* instructions */
        I_RIEN, I_EXPR, I_SI, I_POUR, I_FAIRE, I_SELON, I_CAS, I_SORTIR, I_CONTINUER, I_ALLER, I_MARQUE, I_BLOC, I_RETOUR };
 typedef struct noeud {
@@ -91,28 +94,52 @@ static Type *declarateur(Type *base, char **nom);
 static int est_type(Mot *m);
 static Var *chaine_anonyme(const char *octets, int n);
 static Noeud *litteral_compose(Type *t);
+static void pas_long_double(Type *t, Mot *m) { if (reel(t) && t->taille == 16) ERR_MOT(m, "long double n'est pas compile par c17"); }
 
 /* ---------- conversions de types ---------- */
 static Type *promu(Type *t) { return entier(t) && t->taille < 4 ? &t_int : t; }
+/* promotion des arguments sans prototype ou variables : float devient double */
+static Type *promu_argument(Type *t) { return reel(t) && t->taille == 4 ? &t_double : promu(t); }
 static Type *commun(Type *a, Type *b, Mot *m)
 {
-    if (a->k == K_FLOTTANT || b->k == K_FLOTTANT) ERR_MOT(m, "les nombres a virgule ne sont pas compiles par c17");
+    if (reel(a) || reel(b)) {                           /* conversions arithmetiques usuelles */
+        pas_long_double(a, m); pas_long_double(b, m);
+        if (a->k == K_PTR || b->k == K_PTR) ERR_MOT(m, "operation impossible entre un pointeur et un nombre a virgule");
+        return (reel(a) && a->taille == 8) || (reel(b) && b->taille == 8) ? &t_double : &t_float;
+    }
     a = promu(a); b = promu(b);
     if (a->taille != b->taille) return a->taille > b->taille ? a : b;
-    return a->uns ? a : b;
+    if (a->uns != b->uns) return a->uns ? a : b;
+    if (b == &t_llong || b == &t_ullong) return b;
+    return a == &t_enum ? b : a;
 }
-static Noeud *converti(Noeud *n, Type *t) { Noeud *c = noeud(N_CONVERSION); c->mot = n->mot; c->g = n; c->type = t; return c; }
+static Noeud *converti(Noeud *n, Type *t)
+{
+    pas_long_double(t, n->mot); pas_long_double(n->type, n->mot);
+    if ((reel(t) && n->type->k == K_PTR) || (t->k == K_PTR && reel(n->type))) ERR_MOT(n->mot, "conversion impossible entre un pointeur et un nombre a virgule");
+    Noeud *c = noeud(N_CONVERSION); c->mot = n->mot; c->g = n; c->type = t; return c;
+}
 /* un tableau ou une fonction employes comme valeur deviennent des pointeurs */
+/* le champ de bits que designe ou modifie n, sinon NULL */
+static Membre *champ(Noeud *n) { return n->genre == N_MEMBRE && n->membre->largeur ? n->membre : NULL; }
+static int champ_non_signe(Membre *m) { return m->type->uns || m->type == &t_enum; }
 static Noeud *valeur(Noeud *n)
 {
+    Membre *b = champ(n);
+    if (!b && (n->genre == N_AFFECTE || n->genre == N_COMPOSE || n->genre == N_POSTINC)) b = champ(n->g);
+    if (b && b->largeur < 32 && n->type != &t_int) return converti(n, &t_int);
     if (n->type->k == K_TABLEAU) { Noeud *a = noeud(N_ADRESSE); a->g = n; a->type = pointeur(n->type->base); return a; }
     if (n->type->k == K_FONCTION) { Noeud *a = noeud(N_ADRESSE); a->g = n; a->type = pointeur(n->type); return a; }
     return n;
 }
 static void exige_scalaire(Noeud *n)
 {
-    if (n->type->k == K_FLOTTANT) ERR_MOT(n->mot, "les nombres a virgule ne sont pas compiles par c17");
     if (!scalaire(n->type)) ERR_MOT(n->mot, "valeur scalaire attendue");
+}
+static void exige_entier(Noeud *n)
+{
+    exige_scalaire(n);
+    if (reel(n->type)) ERR_MOT(n->mot, "valeur entiere attendue, et non un nombre a virgule");
 }
 static void modifiable(Noeud *n)
 {
@@ -130,6 +157,7 @@ static Noeud *addition(Noeud *a, Noeud *b, int moins, Mot *m)
     }
     if (b->type->k == K_PTR) { if (moins) ERR_MOT(m, "soustraction d'un pointeur a un entier"); Noeud *x = a; a = b; b = x; }
     if (a->type->k == K_PTR) {
+        exige_entier(b);
         Noeud *k = binaire(N_MUL, converti(b, &t_long), constante(a->type->base->taille, &t_long), &t_long);
         return binaire(moins ? N_SUB : N_ADD, a, k, a->type);
     }
@@ -140,6 +168,7 @@ static Noeud *arithmetique(int g, Noeud *a, Noeud *b, Mot *m)
 {
     a = valeur(a); b = valeur(b);
     exige_scalaire(a); exige_scalaire(b);
+    if (g == N_MOD || g == N_ET || g == N_OU || g == N_XOR || g == N_DECG || g == N_DECD) { exige_entier(a); exige_entier(b); }
     if (g == N_DECG || g == N_DECD) { Type *t = promu(a->type); return binaire(g, converti(a, t), b, t); }
     Type *t = commun(a->type, b->type, m);
     return binaire(g, converti(a, t), converti(b, t), t);
@@ -152,6 +181,13 @@ static Noeud *comparaison(int g, Noeud *a, Noeud *b, Mot *m)
     Noeud *n = binaire(g, converti(a, t), converti(b, t), &t_int);
     n->op = t->uns;
     return n;
+}
+/* une condition : un nombre a virgule est compare a zero */
+static Noeud *booleen(Noeud *n)
+{
+    n = valeur(n);
+    exige_scalaire(n);
+    return reel(n->type) ? comparaison(N_NE, n, constante(0, &t_int), n->mot) : n;
 }
 static Noeud *affecte(Noeud *a, Noeud *b, Mot *m)
 {
@@ -221,7 +257,8 @@ static Type *structure(int est_union)
         if (nom) pose_tag(nom, t);
     }
     Membre tete = { 0 }, *f = &tete;
-    int pos = 0, max = 0, al = 1;
+    long bits = 0, max = 0;                    /* position et taille, en bits */
+    int al = 1;
     while (!accepte("}")) {
         if (accepte("_Static_assert")) { exige("("); if (!constante_entiere()) ERR_MOT(mot, "assertion fausse"); if (accepte(",")) avance(); exige(")"); exige(";"); continue; }
         int stockage = 0;
@@ -232,16 +269,33 @@ static Type *structure(int est_union)
             premier = 0;
             char *n = NULL;
             Type *mt = est(mot, ":") ? base : declarateur(base, &n);
-            if (est(mot, ":")) ERR_MOT(mot, "les champs de bits ne sont pas compiles par c17");
+            long largeur = -1;
+            if (accepte(":")) {
+                if (!entier(mt)) ERR_MOT(mot, "champ de bits non entier");
+                largeur = constante_entiere();
+                if (largeur < 0 || largeur > (mt->k == K_BOOL ? 1 : 8 * mt->taille) || (!largeur && n)) ERR_MOT(mot, "largeur de champ de bits incorrecte");
+            }
             int force = 0;
             accepte_attributs(&force);
             if (mt->k == K_STRUCT && !mt->complet) ERR_MOT(mot, "membre de type incomplet");
+            int a = force > mt->align ? force : mt->align;
             Membre *m = zalloc(sizeof *m);
             m->nom = n; m->type = mt;
-            int a = force > mt->align ? force : mt->align;
-            if (a > al) al = a;
-            if (!est_union) { pos = (pos + a - 1) / a * a; m->offset = pos; pos += mt->taille; if (pos > max) max = pos; }
-            else if (mt->taille > max) max = mt->taille;
+            if (largeur >= 0) {                 /* un champ ne chevauche pas deux unites de son type */
+                long unite = 8 * mt->taille;
+                if (est_union) bits = 0;
+                if (!largeur || bits / unite != (bits + largeur - 1) / unite) bits = (bits + unite - 1) / unite * unite;
+                m->offset = bits / unite * mt->taille; m->bit = bits % unite; m->largeur = largeur;
+                bits += largeur;
+                if (bits > max) max = bits;
+                if (!n) continue;               /* sans nom : de la place seulement */
+                if (a > al) al = a;
+            } else {
+                if (a > al) al = a;
+                long pos = est_union ? 0 : ((bits + 7) / 8 + a - 1) / a * a;
+                m->offset = pos; bits = 8 * (pos + mt->taille);
+                if (bits > max) max = bits;
+            }
             f = f->s = m;
         }
         if (premier) {                                  /* struct ou union sans nom, comme membre */
@@ -249,14 +303,15 @@ static Type *structure(int est_union)
             Membre *m = zalloc(sizeof *m);
             m->type = base;
             if (base->align > al) al = base->align;
-            if (!est_union) { pos = (pos + base->align - 1) / base->align * base->align; m->offset = pos; pos += base->taille; if (pos > max) max = pos; }
-            else if (base->taille > max) max = base->taille;
+            long pos = est_union ? 0 : ((bits + 7) / 8 + base->align - 1) / base->align * base->align;
+            m->offset = pos; bits = 8 * (pos + base->taille);
+            if (bits > max) max = bits;
             f = f->s = m;
         }
     }
     int force = 0;
     accepte_attributs(&force);
     if (force > al) al = force;
-    t->membres = tete.s; t->align = al; t->taille = (max + al - 1) / al * al; t->complet = 1;
+    t->membres = tete.s; t->align = al; t->taille = ((max + 7) / 8 + al - 1) / al * al; t->complet = 1;
     return t;
 }
