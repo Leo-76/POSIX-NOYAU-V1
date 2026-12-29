@@ -20,7 +20,7 @@ static int ndefs;
 static void prepare_macros(void)
 {
     static const char *fixes[][2] = { { "__STDC__", "1" }, { "__STDC_VERSION__", "201710L" }, { "__STDC_HOSTED__", "1" }, { "__x86_64__", "1" }, { "__LP64__", "1" },
-        { "__c17__", "1" }, { "__WINT_TYPE__", "unsigned int" }, { "__SIZE_TYPE__", "unsigned long" }, { "__WCHAR_TYPE__", "int" }, { "__WCHAR_MAX__", "2147483647" }, { "__INT_MAX__", "2147483647" }, { "__STDC_NO_ATOMICS__", "1" }, { "__STDC_NO_COMPLEX__", "1" }, { "__STDC_NO_THREADS__", "1" }, { "__STDC_NO_VLA__", "1" },
+        { "__c17__", "1" }, { "__WINT_TYPE__", "unsigned int" }, { "__SIZE_TYPE__", "unsigned long" }, { "__WCHAR_TYPE__", "int" }, { "__WCHAR_MAX__", "2147483647" }, { "__INT_MAX__", "2147483647" }, { "__STDC_NO_ATOMICS__", "1" }, { "__STDC_NO_COMPLEX__", "1" }, { "__STDC_NO_THREADS__", "1" },
         /* ce que <float.h> attend du compilateur */
         { "__FLT_RADIX__", "2" }, { "__FLT_EVAL_METHOD__", "0" }, { "__DECIMAL_DIG__", "21" },
         { "__FLT_MANT_DIG__", "24" }, { "__FLT_DIG__", "6" }, { "__FLT_DECIMAL_DIG__", "9" }, { "__FLT_MIN_EXP__", "(-125)" }, { "__FLT_MIN_10_EXP__", "(-37)" },

@@ -25,25 +25,27 @@ static void emet_objet(Var *v, const char *nom, int global, int initialise)
     if (v->sym < 0) v->sym = symbole(nom, SEC_AUCUNE, 0, 0, global);
     Symbole *s = &syms[v->sym];
     s->global = global; s->taille = t->taille;
+    int don = v->tls ? SEC_TDATA : SEC_DON;
     if (!elements) {
-        taille_bss = (taille_bss + a - 1) / a * a;
-        s->sec = SEC_BSS; s->valeur = taille_bss; taille_bss += t->taille ? t->taille : 1;
+        long *zone = v->tls ? &taille_tbss : &taille_bss;
+        *zone = (*zone + a - 1) / a * a;
+        s->sec = v->tls ? SEC_TBSS : SEC_BSS; s->valeur = *zone; *zone += t->taille ? t->taille : 1;
         return;
     }
-    aligne(&sec[SEC_DON], a < 8 ? 8 : a);
-    long base = sec[SEC_DON].n;
-    octets(&sec[SEC_DON], NULL, t->taille);
-    s->sec = SEC_DON; s->valeur = base;
+    aligne(&sec[don], a < 8 ? 8 : a);
+    long base = sec[don].n;
+    octets(&sec[don], NULL, t->taille);
+    s->sec = don; s->valeur = base;
     for (Noeud *i = elements; i; i = i->suite) {
         if (i->type->k == K_STRUCT) ERR_MOT(i->mot, "expression non constante");
         Var *cible = NULL;
         long x = evalue(i->g, &cible);
         if (cible) {
             if (i->type->taille != 8) ERR_MOT(i->mot, "adresse dans un objet trop petit");
-            relocation(SEC_DON, base + i->val, R_64, symbole_de(cible), x);
+            relocation(don, base + i->val, R_64, symbole_de(cible), x);
             x = 0;
         }
-        unsigned char *ou = sec[SEC_DON].p + base + i->val;
+        unsigned char *ou = sec[don].p + base + i->val;
         if (i->membre) {          /* champ de bits : n'ecrire que les siens */
             unsigned long v = 0, masque = i->membre->largeur == 64 ? ~0UL : (1UL << i->membre->largeur) - 1;
             memcpy(&v, ou, i->type->taille);

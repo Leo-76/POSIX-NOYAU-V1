@@ -63,7 +63,7 @@ static double evalue_reel(Noeud *n)
 }
 static long adresse_de(Noeud *n, Var **sym)
 {
-    if (n->genre == N_VAR && !n->var->local && sym) { *sym = n->var; return 0; }
+    if (n->genre == N_VAR && !n->var->local && !n->var->tls && sym) { *sym = n->var; return 0; }
     if (n->genre == N_MEMBRE) return adresse_de(n->g, sym) + n->val;
     if (n->genre == N_DEREF) return evalue(n->g, sym);
     ERR_MOT(n->mot, "%s", message_constante);
@@ -95,7 +95,7 @@ static long evalue(Noeud *n, Var **sym)
     case N_VIRGULE: return evalue(n->d, sym);
     case N_ADD: return tronque(evalue(n->g, sym) + evalue(n->d, sym), n->type);
     case N_SUB: a = evalue(n->g, sym); return tronque(a - evalue(n->d, NULL), n->type);
-    case N_VAR: if ((n->type->k == K_TABLEAU || n->type->k == K_FONCTION) && sym && !n->var->local) { *sym = n->var; return 0; } break;
+    case N_VAR: if ((n->type->k == K_TABLEAU || n->type->k == K_FONCTION) && sym && !n->var->local && !n->var->tls) { *sym = n->var; return 0; } break;
     default: break;
     }
     if (!n->g || !n->d) ERR_MOT(n->mot, "%s", message_constante);

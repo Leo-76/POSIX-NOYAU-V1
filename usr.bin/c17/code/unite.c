@@ -36,6 +36,7 @@ static void unite(Mot *m)
                 continue;
             }
             premier = 0;
+            if (stockage & S_FIL) v->tls = 1;
             int init = accepte("=");
             if (init) emet_objet(v, nom, !statique, 1);
             else if (!(stockage & S_EXTERN) && (v->sym < 0 || syms[v->sym].sec == SEC_AUCUNE)) emet_objet(v, nom, !statique, 0);

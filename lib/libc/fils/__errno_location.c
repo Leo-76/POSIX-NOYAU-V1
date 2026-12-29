@@ -16,6 +16,18 @@ struct __fil {
     sigset_t masque;
 };
 static struct __fil principal = { .soi = &principal };
+/* le modele des variables _Thread_local ; l'editeur de liens de c17 le remplit. Le bloc d'un fil est
+   juste sous son descripteur (%fs:0) */
+struct __tls_modele { const char *image; unsigned long fichier, memoire, aligne; };
+__attribute__((section(".data.tls_modele"), used)) struct __tls_modele __tls_modele;
+static size_t place_tls(void)
+{
+    return (__tls_modele.memoire + 63) & ~63UL;
+}
+static void copie_tls(struct __fil *f)          /* la zone est deja nulle */
+{
+    if (__tls_modele.fichier) memcpy((char *)f - ((__tls_modele.memoire + __tls_modele.aligne - 1) & ~(__tls_modele.aligne - 1)), __tls_modele.image, __tls_modele.fichier);
+}
 static struct __fil *vivants[128];
 static u32 liste;                  /* protege vivants[] */
 static int nb_fils = 1;

@@ -75,6 +75,7 @@ struct var {
     int enum_, typedef_;
     long valeur;
     int vla;                        /* tableau de taille variable : la place contient son adresse */
+    int tls;                        /* _Thread_local */
     struct var *s;
 };
 typedef struct etiquette { char *nom; Type *type; struct etiquette *s; } Etiquette;

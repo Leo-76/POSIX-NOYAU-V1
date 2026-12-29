@@ -17,7 +17,7 @@ static void compile(const char *nom, Tampon *objet, FILE *pre)
         return;
     }
     for (int i = 0; i < NSEC; i++) sec[i].n = 0, nrelocs[i] = 0;
-    nsyms = 0; taille_bss = 0; compteur = 0;
+    nsyms = 0; taille_bss = 0; taille_tbss = 0; compteur = 0;
     unite(m);
     ecrit_objet(objet);
 }

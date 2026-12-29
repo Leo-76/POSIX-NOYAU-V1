@@ -56,11 +56,26 @@ static void lie(Objet **objets, int n, const char *sortie)
     unsigned long base = 0x40000000UL, a = base;
     Tampon texte = { 0 }, donnees = { 0 };
     unsigned long debut_don = 0, fin_fichier = 0;
+    unsigned long tls = 0, tls_fichier = 0, tls_memoire = 0, tls_aligne = 8;
     for (int passe = 0; passe < 4; passe++) {
-        if (passe == 2) { a = (a + 4095) & ~4095UL; debut_don = a; }
+        if (passe == 2) {
+            a = (a + 4095) & ~4095UL; debut_don = a;
+            /* le modele des variables de fil : les .tdata d'abord, puis les .tbss, qui ne prennent pas de place */
+            for (int zeros = 0; zeros < 2; zeros++)
+                for (int i = 0; i < n; i++) for (int k = 0; k < objets[i]->ns; k++) {
+                    Section *s = &objets[i]->s[k];
+                    if (!s->vivante || !(s->h.flags & 0x400) || (s->h.type == 8) != zeros) continue;
+                    unsigned long al = s->h.align ? s->h.align : 1;
+                    if (al > tls_aligne) tls_aligne = al;
+                    if (!tls) tls = a = (a + 63) & ~63UL;
+                    tls_memoire = (tls_memoire + al - 1) & ~(al - 1);
+                    s->adresse = tls + tls_memoire; tls_memoire += s->h.size;
+                    if (!zeros) { tls_fichier = tls_memoire; a = tls + tls_fichier; }
+                }
+        }
         for (int i = 0; i < n; i++) for (int k = 0; k < objets[i]->ns; k++) {
             Section *s = &objets[i]->s[k];
-            if (!s->vivante || !(s->h.flags & 2)) continue;
+            if (!s->vivante || !(s->h.flags & 2) || (s->h.flags & 0x400)) continue;
             int genre = s->h.type == 8 ? 3 : s->h.flags & 1 ? 2 : s->h.flags & 4 ? 0 : 1;
             if (genre != passe) continue;
             unsigned long al = s->h.align ? s->h.align : 1;
@@ -90,8 +105,15 @@ static void lie(Objet **objets, int n, const char *sortie)
             if (type == R_64) memcpy(d + x->offset, &cible, 8);
             else if (type == R_32 || type == R_32S) { unsigned u = cible; memcpy(d + x->offset, &u, 4); }
             else if (type == R_PC32 || type == R_PLT32) { unsigned u = cible - p; memcpy(d + x->offset, &u, 4); }
+            else if (type == R_TPOFF32) { unsigned u = cible - tls - ((tls_memoire + tls_aligne - 1) & ~(tls_aligne - 1)); memcpy(d + x->offset, &u, 4); }
             else erreur_en(objets[i]->nom, 0, "relocation non geree : %d", type);
         }
+    }
+    if (tls_memoire) {
+        Global *m = cherche_global("__tls_modele", 0);
+        if (!m || !m->e || !m->o->s[m->e->shndx].vivante) erreur_en(NULL, 0, "bibliotheque sans __tls_modele");
+        unsigned long modele[4] = { tls, tls_fichier, tls_memoire, tls_aligne };
+        memcpy(donnees.p + (m->o->s[m->e->shndx].adresse + m->e->value - debut_don), modele, sizeof modele);
     }
     unsigned long entree = g->o->s[g->e->shndx].adresse + g->e->value;
     Ehdr e = { { 0x7f, 'E', 'L', 'F', 2, 1, 1 }, 2, 62, 1, entree, sizeof e, 0, 0, sizeof e, sizeof(Phdr), 2, 0, 0, 0 };

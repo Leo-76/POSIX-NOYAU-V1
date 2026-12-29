@@ -23,7 +23,7 @@ static Type *enumeration(void)
     if (nom) { char cle[300]; snprintf(cle, sizeof cle, "enum %.280s", nom); pose_tag(cle, t); }
     return t;
 }
-enum { S_TYPEDEF = 1, S_STATIC = 2, S_EXTERN = 4 };
+enum { S_TYPEDEF = 1, S_STATIC = 2, S_EXTERN = 4, S_FIL = 8 };
 static Type *specificateurs(int *stockage)
 {
     Type *t = NULL;
@@ -38,7 +38,8 @@ static Type *specificateurs(int *stockage)
         if (accepte("volatile")) { q |= Q_VOLATILE; continue; }
         if (accepte("restrict") || accepte("inline") || accepte("_Noreturn") || accepte("register") || accepte("auto")) continue;
         if (accepte("_Alignas")) { exige("("); if (est_type(mot)) { int s = 0; char *n = NULL; declarateur(specificateurs(&s), &n); } else constante_entiere(); exige(")"); continue; }
-        if (est(mot, "_Thread_local") || est(mot, "_Atomic") || est(mot, "_Complex")) ERR_MOT(mot, "%s n'est pas compile par c17", mot->t);
+        if (accepte("_Thread_local")) { *stockage |= S_FIL; continue; }
+        if (est(mot, "_Atomic") || est(mot, "_Complex")) ERR_MOT(mot, "%s n'est pas compile par c17", mot->t);
         if (accepte("void")) { base = 1; continue; }
         if (accepte("char")) { base = 2; continue; }
         if (accepte("int")) { base = 3; continue; }

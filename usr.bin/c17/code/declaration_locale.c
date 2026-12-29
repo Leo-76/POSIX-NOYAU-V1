@@ -83,13 +83,15 @@ static Noeud *declaration_locale(void)
             f = f->suite = n;
             continue;
         }
+        if ((stockage & S_FIL) && (t->k == K_FONCTION || !(stockage & (S_STATIC | S_EXTERN)))) ERR_MOT(mot, "_Thread_local demande static ou extern");
         if (t->k == K_FONCTION) { Var *v = declare(nom, t); v->sym = -1; continue; }
-        if (stockage & S_EXTERN) { declare(nom, t); continue; }
+        if (stockage & S_EXTERN) { declare(nom, t)->tls = !!(stockage & S_FIL); continue; }
         if (stockage & S_STATIC) {
             char n[300];
             snprintf(n, sizeof n, "%.200s.%d", nom, compteur++);
             Var *v = declare(nom, t);
             v->sym = symbole(n, SEC_AUCUNE, 0, 0, 0);
+            v->tls = !!(stockage & S_FIL);
             emet_objet(v, n, 0, accepte("="));
             continue;
         }

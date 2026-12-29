@@ -1,13 +1,13 @@
 /* c17 : objet produit, code x86_64, initialiseurs, instructions et fonctions */
 
 /* ---------- objet en construction ---------- */
-enum { SEC_AUCUNE, SEC_CODE, SEC_RO, SEC_DON, SEC_BSS, NSEC };
+enum { SEC_AUCUNE, SEC_CODE, SEC_RO, SEC_DON, SEC_BSS, SEC_TDATA, SEC_TBSS, NSEC };
 typedef struct { unsigned char *p; size_t n, cap; } Tampon;
 typedef struct { char *nom; int sec, global; long valeur, taille; } Symbole;
 typedef struct { long ou; int type, sym; long ajout; } Reloc;
-enum { R_64 = 1, R_PC32 = 2, R_PLT32 = 4, R_32 = 10, R_32S = 11 };
+enum { R_64 = 1, R_PC32 = 2, R_PLT32 = 4, R_32 = 10, R_32S = 11, R_TPOFF32 = 23 };
 static Tampon sec[NSEC];
-static long taille_bss;
+static long taille_bss, taille_tbss;
 static Symbole *syms;
 static int nsyms, capsyms;
 static Reloc *relocs[NSEC];
@@ -280,6 +280,10 @@ static void adresse(Noeud *n)
     case N_VAR:
         if (n->var->vla) { o3(0x48, 0x8B, 0x85); d32(n->var->offset); }
         else if (n->var->local) lea_local(0, n->var->offset);
+        else if (n->var->tls) {          /* mov rax,%fs:0 ; lea rax,[rax+deplacement] */
+            o4(0x64, 0x48, 0x8B, 0x04); o1(0x25); d32(0);
+            o3(0x48, 0x8D, 0x80); relocation(SEC_CODE, sec[SEC_CODE].n, R_TPOFF32, symbole_de(n->var), 0); d32(0);
+        }
         else { o3(0x48, 0x8D, 0x05); relocation(SEC_CODE, sec[SEC_CODE].n, R_PC32, symbole_de(n->var), -4); d32(0); }
         return;
     case N_DEREF: genere(n->g); return;
