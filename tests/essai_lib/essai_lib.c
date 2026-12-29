@@ -1054,6 +1054,8 @@ int main(int ac, char **av)
     essais_procctl();
     essais_ktrace();
     essais_umtx();
+    essais_sysctl();
+    essais_kinfo();
     essais_pc_sample();
     essais_tailles();
     essais_fparseln();

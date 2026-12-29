@@ -1,0 +1,16 @@
+procstat - decrire des processus
+
+SYNOPSIS
+    procstat [-h] [-s|-t|-v|-f|-i] (-a | pid...)
+
+DESCRIPTION
+    Sans option : parente, etat, nombre de fils d'execution et de descripteurs,
+    drapeaux (s identites changees, r faucheur, n trace interdite, p pas de
+    nouveaux privileges, k ktrace, t ptrace). -s identites et groupes, -t fils
+    d'execution, -v zones de memoire, -f descripteurs, -i actions des signaux.
+    -a tous les processus, -h sans ligne de titre. Hors la vue sans option et
+    -s, seul root voit les processus des autres. Le code et les donnees du
+    programme forment une seule zone ; les noms des fichiers ne sont pas donnes.
+
+VOIR AUSSI
+    ps, fuser, proccontrol

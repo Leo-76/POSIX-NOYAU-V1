@@ -155,6 +155,7 @@ static const struct { int num; const char *nom; } noms[] = {
     { SYS_socket, "socket" },
     { SYS_accept4, "accept4" },
     { SYS_umtx_op, "umtx_op" },
+    { SYS_kinfo, "kinfo" },
     { SYS_ktrace, "ktrace" },
     { SYS_utrace, "utrace" },
     { SYS_procctl, "procctl" },

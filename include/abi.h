@@ -337,7 +337,7 @@ struct statvfs { unsigned long f_bsize, f_frsize; u64 f_blocks, f_bfree, f_bavai
 /* fichiers tenus par les processus, pour fuser : genre 'f' descripteur, 'c' repertoire courant, 'm' projection */
 struct fichinfo { int pid; u32 uid, dev; u64 ino; int genre; };
 struct procinfo { int pid, ppid, pgid, sid; u32 uid; int zombie; u64 temps; char nom[32]; u32 gid, euid; int nice; u64 age; };
-struct sysctl_val { char nom[32]; char val[64]; int modifiable; };
+struct sysctl_val { char nom[32]; char val[64]; int modifiable, nombre; };    /* nombre : val est un entier */
 struct meminfo { u64 pages_libres, pages_totales, procs, inodes, fichiers; };
 /* ---------- IPC System V ---------- */
 typedef int key_t;

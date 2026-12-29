@@ -5,6 +5,8 @@
 #include <sys/ktrace.h>
 #include <sys/umtx.h>
 #include <pthread.h>
+#include <sys/sysctl.h>
+#include <sys/user.h>
 
 static int fini_bien(pid_t p)
 {
@@ -275,4 +277,69 @@ static void essais_umtx(void)
     v("usem : reveil", !_umtx_op(s, UMTX_OP_SEM2_WAKE, 0, NULL, NULL));
     v("usem : l'autre processus passe", fini_bien(p) && s->_count == 1);
     munmap(s, 4096);
+}
+
+static void essais_sysctl(void)
+{
+    int petit = 0;
+    long grand = 0;
+    char t[64], nom[64];
+    size_t n = sizeof petit;
+    errno = 0;
+    v("sysctlbyname : int", !sysctlbyname("kern.maxfilesperproc", &petit, &n, NULL, 0) && petit == OPEN_MAX && n == 4);
+    n = sizeof grand;
+    v("sysctlbyname : long", !sysctlbyname("kern.argmax", &grand, &n, NULL, 0) && grand == ARG_MAX && n == 8);
+    n = 0;
+    v("sysctlbyname : place a prevoir", !sysctlbyname("kern.ostype", NULL, &n, NULL, 0) && n == 12);
+    n = 4;
+    v("sysctlbyname : place trop petite", sysctlbyname("kern.ostype", t, &n, NULL, 0) == -1 && errno == ENOMEM);
+    v("sysctlbyname : nom inconnu", sysctlbyname("kern.absent", t, &n, NULL, 0) == -1 && errno == ENOENT);
+    v("sysctlbyname : lecture seule", sysctlbyname("kern.hz", NULL, NULL, "1", 1) == -1 && errno == EPERM);
+    n = sizeof nom;
+    v("sysctlbyname : lire un texte", !sysctlbyname("kern.hostname", nom, &n, NULL, 0) && n == strlen(nom) + 1);
+    n = sizeof t;
+    v("sysctlbyname : changer", !sysctlbyname("kern.hostname", t, &n, "essai", 5) && !strcmp(t, nom));
+    n = sizeof t;
+    v("sysctlbyname : relire et remettre", !sysctlbyname("kern.hostname", t, &n, nom, strlen(nom)) && !strcmp(t, "essai"));
+    n = sizeof t;
+    v("sysctl : charge", !sysctlbyname("vm.loadavg", t, &n, NULL, 0) && strchr(t, '.') && strchr(t, ' '));
+    n = sizeof t;
+    v("sysctl : processeur", !sysctlbyname("hw.model", t, &n, NULL, 0) && t[0]);
+}
+
+static void essais_kinfo(void)
+{
+    static struct kinfo_vmentry z[64];
+    static struct kinfo_file f[OPEN_MAX];
+    static struct kinfo_sigact s[NSIG];
+    struct kinfo_thread th[4];
+    struct kinfo_proc k;
+    errno = 0;
+    v("kinfo : soi-meme", !kinfo_getproc(getpid(), &k) && k.ki_pid == getpid() && k.ki_ppid == getppid() && k.ki_stat == 'R'
+      && k.ki_nthreads == 1 && !strcmp(k.ki_comm, "essai_lib"));
+    v("kinfo : processus inconnu", kinfo_getproc(30000, &k) == -1 && errno == ESRCH);
+    v("kinfo : fils d'execution", kinfo_getthreads(getpid(), th, 4) == 1 && th[0].kt_tid == getpid() && th[0].kt_stat == 'R');
+    char *m = mmap(NULL, 8192, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    int n = kinfo_getvmmap(getpid(), z, 64), programme = 0, pile = 0, projetee = 0;
+    for (int i = 0; i < n && i < 64; i++) {
+        programme |= z[i].kve_type == KVME_TYPE_PROGRAMME;
+        pile |= z[i].kve_type == KVME_TYPE_PILE && (unsigned long)&n >= z[i].kve_start && (unsigned long)&n < z[i].kve_end;
+        projetee |= z[i].kve_start == (unsigned long)m && z[i].kve_end == (unsigned long)m + 8192 && z[i].kve_protection == PROT_READ;
+    }
+    v("kinfo : memoire", programme && pile && projetee);
+    munmap(m, 8192);
+    int fd = open("/dev/null", O_WRONLY), vu = 0;
+    n = kinfo_getfile(getpid(), f, OPEN_MAX);
+    for (int i = 0; i < n; i++) vu |= f[i].kf_fd == fd && f[i].kf_type == KF_TYPE_CHR && (f[i].kf_flags & O_ACCMODE) == O_WRONLY;
+    v("kinfo : descripteurs", fd >= 0 && vu);
+    v("kinfo : compte sans ranger", kinfo_getfile(getpid(), NULL, 0) == n);
+    close(fd);
+    signal(SIGUSR2, SIG_IGN);
+    v("kinfo : signaux", kinfo_getsigacts(getpid(), s, NSIG) == NSIG - 1 && s[SIGUSR2 - 1].ks_handler == 1);
+    signal(SIGUSR2, SIG_DFL);
+    fflush(stdout);
+    pid_t p = fork();
+    if (!p) _exit(!(!setuid(1000) && !kinfo_getproc(getppid(), &k)
+                    && kinfo_getvmmap(getppid(), z, 64) == -1 && errno == EPERM));
+    v("kinfo : autre utilisateur", fini_bien(p));
 }

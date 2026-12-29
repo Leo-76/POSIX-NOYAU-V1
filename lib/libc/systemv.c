@@ -42,5 +42,7 @@
 #include "systemv/procctl.c"
 #include "systemv/ktrace.c"
 #include "systemv/umtx.c"
+#include "systemv/sysctl.c"
+#include "systemv/kinfo.c"
 #include "systemv/waitid.c"
 #include "systemv/ppoll.c"
