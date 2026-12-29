@@ -34,3 +34,10 @@ lancé sous le système : `ancien.c` 12/12 (définitions à l'ancienne, `const`/
 `atomiques.c` 13/13 (quatre fils), `assembleur.c` 16/16, `etendu.c` 26/26 (`long double`), `complexe.c` 21/21,
 `tgmath.c` 12/12. Non essayé : le mélange d'objets compilés par `gcc` et par `c17` qui se passent des
 `long double` ou des `_Complex`.
+
+Ajouts de `sys/bsd` (29/12, `-kernel`) : `essai_lib` 321/321, dont 76 contrôles de `tests/essai_lib/essais_bsd.h`
+(rfork, close_range, procctl, ktrace, _umtx_op, sysctlbyname, kinfo), et six essais des commandes `ktrace`, `kdump`,
+`proccontrol`, `procstat` et `sysctl` à la fin de `tests/ajouts/lot3.py`. ISO non reconstruite.
+
+Passe complète après ces ajouts (29/12, `-kernel`) : `tests/shell.py` 698/698 et 12/12, `tests/essais.py` 98/98,
+`tests/ajouts.py` 247/247, `tests/systeme.py` 26/26, `tests/securite.py` 28/28.

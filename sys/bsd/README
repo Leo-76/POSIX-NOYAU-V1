@@ -11,3 +11,43 @@ EVFILT_WRITE, EVFILT_TIMER (millisecondes ou NOTE_SECONDS) et EVFILT_USER.
 16 files dans le systeme, 32 conditions par file, conditions reexaminees a
 chaque tic. La file ne s'herite pas par fork : seul le processus qui l'a creee
 s'en sert. poll et select ne surveillent pas une file.
+
+Ajouts suivants (kern/, noms de fichiers du sys/kern de FreeBSD) :
+
+    kern_fork.c       rfork : RFPROC avec RFFDG ou RFCFDG, RFNOWAIT ; sans
+                      RFPROC, RFCFDG vide la table du processus
+    kern_descrip.c    close_range, closefrom (<sys/unistd.h>)
+    kern_prot.c       issetugid
+    kern_procctl.c    procctl : faucheur d'orphelins, signal a la mort du pere,
+                      trace interdite, pas de nouveaux privileges
+    kern_ktrace.c     ktrace et utrace (<sys/ktrace.h>)
+    kern_umtx.c       _umtx_op : attente sur un mot, mutex, semaphore
+                      (<sys/umtx.h>)
+    kern_proc.c       appel kinfo : processus, fils d'execution, memoire,
+                      descripteurs, signaux (<sys/user.h>)
+
+Pour ces ajouts, les noms d'appels, de constantes et d'options suivent les
+interfaces documentees de FreeBSD (rfork(2), closefrom(2), issetugid(2),
+procctl(2), ktrace(2), utrace(2), _umtx_op(2), sysctl(3), kinfo_getproc(3)),
+telles que l'auteur les connait ; la liste des dossiers de bsd/ de XNU a ete
+regardee. Aucun code ni texte n'en est recopie. Les valeurs des constantes, les
+structures et les numeros d'appels (600 a 607, include/abi.h) sont propres a ce
+systeme.
+
+Noms lus par sysctl et sysctlbyname : kern.ostype, kern.osrelease, kern.version,
+kern.hostname, kern.domainname, kern.boottime, kern.maxproc, kern.maxthreads,
+kern.openfiles, kern.maxfiles, kern.maxfilesperproc, kern.argmax, kern.ngroups,
+kern.hz, hw.machine, hw.model, hw.ncpu, hw.byteorder, hw.pagesize, hw.physmem,
+hw.memsize, vm.loadavg, vm.page_count, vm.page_free_count, vfs.numvnodes.
+
+Laisse de cote :
+  - cpuset : un seul processeur, il n'y aurait rien a choisir ;
+  - rfork sans RFFDG ou avec RFMEM : la table des descripteurs et la memoire
+    ne se partagent pas entre processus (les fils d'execution le font) ;
+  - mutex robustes et a priorite de _umtx_op : un mutex dont le proprietaire
+    disparait reste pris ;
+  - procctl : processus seuls (P_PID), pas de groupes ;
+  - ktrace : quatre arguments par appel, chemins des seuls appels que trace
+    connait, pas de donnees lues ou ecrites ;
+  - procstat : une seule zone pour le code et les donnees du programme, pas de
+    noms de fichiers.

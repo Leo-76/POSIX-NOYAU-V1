@@ -17,3 +17,11 @@ essai("c17 lie avec libsbuf et sys/tree.h",
       "int main(void){struct t r=RB_INITIALIZER(r); static struct n a[5]; struct n*x; struct sbuf*s=sbuf_new_auto(); "
       "for(int i=0;i<5;i++){a[i].k=(i*3)%%5; RB_INSERT(t,&r,&a[i]);} RB_FOREACH(x,t,&r) sbuf_putc(s,48+x->k); "
       "sbuf_finish(s); puts(sbuf_data(s)); return 0;}\\n' >s.c; c17 -o s s.c -l sbuf && ./s; cd /", "01234", delai=90)
+
+# commandes de bsd/ qui emploient les appels de sys/bsd
+essai("ktrace puis kdump", "cd /tmp; ktrace -i cat /etc/passwd >/dev/null && kdump | grep NAMI; cd /", '"/etc/passwd"')
+essai("ktrace -t : un seul genre", "cd /tmp; ktrace -t n -f n.ktr ls / >/dev/null && { kdump -f n.ktr | grep -q CALL || echo sans-appel; }; cd /", "sans-appel")
+essai("proccontrol : trace interdite", "proccontrol -m trace -s disable sh -c 'proccontrol -m trace -q'", "disabled")
+essai("proccontrol : faucheur", "proccontrol -m reaper -s enable -k sh -c 'sleep 30 & echo lance'", "lance", "1 orphelin recueilli")
+essai("procstat", "procstat -v $$; procstat -f $$", "programme", "pile", "term")
+essai("sysctl : valeurs de sys/bsd", "sysctl -n kern.hz kern.maxfilesperproc", "100\n32")

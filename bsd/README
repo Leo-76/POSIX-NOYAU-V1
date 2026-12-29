@@ -1,3 +1,7 @@
 Code des commandes a la maniere de BSD, sous la licence MIT du depot.
-Ce ne sont pas les sources BSD, qui n'ont ete ni reprises ni consultees.
+Ce ne sont pas les sources BSD : rien n'en est recopie.
 Seules quelques options documentees sont presentes (voir man).
+
+ktrace, kdump, proccontrol et procstat (usr.bin/) s'appuient sur les appels de
+sys/bsd ; leurs options suivent l'usage de FreeBSD, en partie seulement.
+proccontrol -m reaper est propre a ce systeme.

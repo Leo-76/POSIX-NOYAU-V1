@@ -184,6 +184,13 @@ La pile est éteinte au démarrage ; `ifconfig up` prend les réglages du résea
 Limites : une seule carte, pas de fragments, pas de contrôle de congestion, TCP ne garde pas les
 segments arrivés dans le désordre, pas de noms de domaine, essayée sous QEMU seulement.
 
+## Appels à la manière de BSD (`sys/bsd/`)
+
+`rfork`, `close_range`, `closefrom`, `issetugid` ; `procctl` (faucheur d'orphelins, signal à la mort du père, trace et
+nouveaux privilèges interdits) ; `ktrace` et `utrace` ; `_umtx_op` ; `sysctlbyname` ; description des processus
+(`kinfo_getproc` et voisines). Commandes `ktrace`, `kdump`, `proccontrol`, `procstat`. Sous-ensembles seulement, sans
+compatibilité binaire : limites dans [sys/bsd/README](../sys/bsd/README).
+
 ## Ce qui n'est pas fait
 
 - De la V7 : les pilotes PDP-11 (aucune machine pour les essayer).
