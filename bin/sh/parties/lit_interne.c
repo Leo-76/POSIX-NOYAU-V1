@@ -11,14 +11,21 @@ static int test_expr(char **a, int *i, int n)
     return r;
 }
 #include "../../printf.h"
-/* read : un caractere precede de "\" (sans -r) ne separe jamais deux champs */
+/* read [-r] [-d delimiteur] var... : un caractere precede de "\" (sans -r) ne separe jamais deux champs */
 static int lit_interne(int ac, char **av)
 {
-    int i = 1, brut = 0;
-    if (i < ac && !strcmp(av[i], "-r")) brut = 1, i++;
+    int i = 1, brut = 0; char delim = '\n';
+    for (; i < ac && av[i][0] == '-' && av[i][1]; i++) {
+        if (!strcmp(av[i], "--")) { i++; break; }
+        for (char *o = av[i] + 1; *o; o++) {
+            if (*o == 'r') brut = 1;
+            else if (*o == 'd') { const char *v = o[1] ? o + 1 : ++i < ac ? av[i] : NULL; if (!v) { dprintf(2, "read: -d : valeur manquante\n"); return 2; } delim = *v; break; }
+            else { dprintf(2, "usage: read [-r] [-d delimiteur] variable...\n"); return 2; }
+        }
+    }
     struct tampon l = { 0 }, q = { 0 }; ajoute_s(&l, ""); ajoute_s(&q, "");
     char c; ssize_t r;
-    while ((r = read(0, &c, 1)) == 1 && c != '\n') {
+    while ((r = read(0, &c, 1)) == 1 && c != delim) {
         int protege = 0;
         if (c == '\\' && !brut) {
             if (read(0, &c, 1) != 1) break;

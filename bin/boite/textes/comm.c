@@ -2,7 +2,8 @@ static int fait_comm(int ac, char **av)
 {
     int montre = 7, i = 1;
     for (; i < ac && av[i][0] == '-' && av[i][1]; i++)
-        for (char *p = av[i] + 1; *p; p++)
+        if (!strcmp(av[i], "--")) { i++; break; }
+        else for (char *p = av[i] + 1; *p; p++)
             if (*p >= '1' && *p <= '3') montre &= ~(1 << (*p - '1')); else { dprintf(2, "usage: comm [-123] f1 f2\n"); return 2; }
     if (ac - i != 2) { dprintf(2, "usage: comm [-123] f1 f2\n"); return 2; }
     struct lignes a = { 0 }, b = { 0 };

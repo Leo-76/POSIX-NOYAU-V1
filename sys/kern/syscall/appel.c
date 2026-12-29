@@ -537,7 +537,7 @@ static long appel(struct cadre *c)
         for (int i = 0; i < NPROC && n < (long)b; i++) {
             struct proc *p = &procs[i];
             if (p->etat == LIBRE) continue;
-            struct procinfo pi = { p->pid, p->ppid, p->pgid, p->sid, p->uid, p->etat == ZOMBIE, p->utime + p->stime, "" };
+            struct procinfo pi = { p->pid, p->ppid, p->pgid, p->sid, p->uid, p->etat == ZOMBIE, p->utime + p->stime, "", p->gid, p->euid, p->nice, tics - p->debut };
             memcpy(pi.nom, p->nom, sizeof pi.nom);
             if (copyout(a + n * sizeof pi, &pi, sizeof pi)) return -EFAULT;
             n++;

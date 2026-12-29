@@ -1,8 +1,8 @@
 /* Les utilitaires reunis en un programme : le nom sous lequel il est appele choisit la commande */
 #include <libc.h>
 #include "commun/outils.c"
-#include "courants.h"
 #include "base/mode.c"
+#include "courants.h"
 #include "base/chown.c"
 #include "base/echo.c"
 #include "base/cat.c"

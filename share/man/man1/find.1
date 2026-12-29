@@ -1,7 +1,13 @@
 find - chercher des fichiers
 
 SYNOPSIS
-    find [-H|-L|-P] [chemin] [-name motif] [-type c] [-print] [-exec commande {} ;]
+    find [-H|-L|-P] [chemin...] [expression]
 
 DESCRIPTION
-    Peu d'operateurs pour l'instant.
+    Primaires : -name -iname -path (motifs), -type b|c|d|l|p|f|s, -links n,
+    -inum n, -user, -group, -nouser, -nogroup, -size n[c], -perm [-]mode,
+    -mtime -atime -ctime n, -newer fichier, -depth, -xdev, -mount, -prune,
+    -print, -print0, -exec commande {} \; , -exec commande {} + et
+    -ok commande {} \; . Un nombre n peut s'ecrire +n (plus) ou -n (moins).
+    Operateurs : ( ), !, -a (sous-entendu), -o. Sans -exec, -ok ni -print,
+    les fichiers retenus sont affiches.

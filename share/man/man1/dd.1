@@ -1,4 +1,10 @@
 dd - copier et convertir des blocs
 
 SYNOPSIS
-    dd [if=f] [of=f] [bs=n] [count=n] [skip=n] [seek=n] [conv=notrunc]
+    dd [if=f] [of=f] [ibs=n] [obs=n] [bs=n] [cbs=n] [skip=n] [seek=n]
+       [count=n] [conv=liste]
+
+DESCRIPTION
+    n accepte les suffixes k, b, m et les produits (2x512). conv : ascii,
+    ebcdic, ibm, block, unblock, lcase, ucase, swab, noerror, notrunc, sync.
+    Les tables EBCDIC ne couvrent que les codes ASCII 0 a 127.

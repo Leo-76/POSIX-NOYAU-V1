@@ -1,4 +1,12 @@
 ps - processus en cours
 
 SYNOPSIS
-    ps [-aAef]
+    ps [-aAdefl] [-g sessions] [-G groupes] [-p processus] [-u utilisateurs]
+       [-U utilisateurs] [-o format]...
+
+DESCRIPTION
+    Colonnes de -o : pid ppid pgid user ruser group rgroup uid nice etime
+    time pcpu comm args s. "nom=titre" change le titre.
+    Le noyau ne rapporte ni terminal, ni taille, ni arguments : -t, tty et vsz
+    n'existent pas, args vaut le nom du programme, group vaut rgroup, et S ne
+    distingue que les zombies (Z).

@@ -2,7 +2,7 @@
 /* mode 0 : compress ; 1 : uncompress ; 2 : zcat */
 static int fait_compress(int ac, char **av, int mode)
 {
-    static const char *u = "compress [-cfv] [-b bits] [fichier...] | uncompress [-cfv] [fichier...] | zcat [fichier...]";
+    static const char *u = "compress [-cdfv] [-b bits] [fichier...] | uncompress [-cfv] [fichier...] | zcat [fichier...]";
     int i = 1, vers_sortie = mode == 2, force = 0, bavard = 0, bits = 16;
     for (; i < ac && av[i][0] == '-' && av[i][1]; i++) {
         if (!strcmp(av[i], "--")) { i++; break; }
@@ -10,6 +10,7 @@ static int fait_compress(int ac, char **av, int mode)
             if (*o == 'c') vers_sortie = 1;
             else if (*o == 'f') force = 1;
             else if (*o == 'v') bavard = 1;
+            else if (*o == 'd' && mode != 2) mode = 1;
             else if (*o == 'b' && !mode) { char *v = valeur(o, &i, ac, av); if (!v) return usage(u); bits = atoi(v); break; }
             else return usage(u);
         }

@@ -193,7 +193,17 @@ static int interne(int ac, char **av)
         }
     } else if (!strcmp(c, "jobs")) {
         ramasse();
-        for (int i = 0; i < NJ; i++) if (jobs[i].pgid) printf("[%d] %s  %s\n", i + 1, jobs[i].arrete ? "suspendu" : "en cours", jobs[i].cmd);
+        int forme = 0;                  /* -p : les groupes seuls ; -l : avec le groupe */
+        for (int k = 1; k < ac && av[k][0] == '-' && av[k][1] && strcmp(av[k], "--"); k++) {
+            if (strcmp(av[k], "-p") && strcmp(av[k], "-l")) { dprintf(2, "usage: jobs [-l|-p]\n"); return 2; }
+            forme = av[k][1];
+        }
+        for (int i = 0; i < NJ; i++) if (jobs[i].pgid) {
+            if (forme == 'p') { printf("%d\n", (int)jobs[i].pgid); continue; }
+            printf("[%d] ", i + 1);
+            if (forme == 'l') printf("%d ", (int)jobs[i].pgid);
+            printf("%s  %s\n", jobs[i].arrete ? "suspendu" : "en cours", jobs[i].cmd);
+        }
     } else if (!strcmp(c, "fg") || !strcmp(c, "bg")) {
         struct job *j = choisit(ac > 1 ? av[1] : 0);
         if (!j) { dprintf(2, "sh: pas de travail\n"); return 1; }
@@ -203,21 +213,34 @@ static int interne(int ac, char **av)
     } else if (!strcmp(c, "wait")) {
         statut = 0;
         if (ac > 1) {
-            int st; pid_t p = atoi(av[1]);
-            while (waitpid(p, &st, 0) < 0) if (errno != EINTR) return 127;
-            return code(st);
+            int r = 0;
+            for (int k = 1; k < ac; k++) {
+                int st; pid_t p = atoi(av[k]);
+                r = -1;
+                while (waitpid(p, &st, 0) < 0) if (errno != EINTR) { r = 127; break; }
+                if (r < 0) r = code(st);
+            }
+            return r;                   /* celui du dernier */
         }
         for (int i = 0; i < NJ; i++) if (jobs[i].pgid && !jobs[i].arrete) premier_plan(&jobs[i]);
         if (!interactif) { int st; while (wait(&st) > 0) { } }
         return statut;
     } else if (!strcmp(c, "command") || !strcmp(c, "type")) {
         int voir_ = c[0] == 't', i = 1;
-        if (!voir_ && i < ac && !strcmp(av[i], "-v")) voir_ = 2, i++;
+        int sur = 0, long_ = 0;          /* -p : chemin des utilitaires standard ; -V : comme type */
+        for (; !voir_ && i < ac && av[i][0] == '-' && av[i][1]; i++) {
+            if (!strcmp(av[i], "--")) { i++; break; }
+            for (char *o = av[i] + 1; *o; o++) {
+                if (*o == 'p') sur = 1; else if (*o == 'v') long_ = 2; else if (*o == 'V') long_ = 1;
+                else { dprintf(2, "usage: command [-p] [-v|-V] commande [argument...]\n"); return 2; }
+            }
+        }
+        if (long_) voir_ = long_;
         if (!voir_) {
             if (i >= ac) return 0;
             if (est_interne(av[i])) return interne(ac - i, av + i);
             pid_t p = fork(); int st = 0;
-            if (p == 0) lance_externe(av + i);
+            if (p == 0) { if (sur) pose_var("PATH", "/bin", 1); lance_externe(av + i); }
             while (waitpid(p, &st, 0) < 0 && errno == EINTR) { }
             return code(st);
         }
@@ -226,7 +249,7 @@ static int interne(int ac, char **av)
             char chemin[PATH_MAX] = ""; int trouve = 0;
             if (mot_reserve(av[i])) { if (voir_ == 2) puts(av[i]); else printf("%s : mot reserve\n", av[i]); continue; }
             if (est_interne(av[i]) || cherche_fonction(av[i])) { if (voir_ == 2) puts(av[i]); else printf("%s : %s\n", av[i], est_interne(av[i]) ? "commande interne" : "fonction"); continue; }
-            const char *p = lit_var("PATH"); if (!p) p = "/bin";
+            const char *p = sur ? "/bin" : lit_var("PATH"); if (!p) p = "/bin";
             while (*p && !trouve) {
                 int k = 0;
                 while (*p && *p != ':' && k < PATH_MAX - 2) chemin[k++] = *p++;

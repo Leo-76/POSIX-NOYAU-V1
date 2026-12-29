@@ -11,6 +11,11 @@ static int fait_getconf(int ac, char **av)
         { "LONG_MAX", 2, LONG_MAX }, { "LONG_MIN", 2, LONG_MIN }, { "SSIZE_MAX", 2, SSIZE_MAX }, { "LINE_MAX", 2, 2048 },
         { "BC_BASE_MAX", 2, 99 }, { "BC_DIM_MAX", 2, 2048 }, { "BC_SCALE_MAX", 2, 99 }, { "BC_STRING_MAX", 2, 1000 } };
     int n = sizeof t / sizeof *t, i = 1;
+    if (i < ac && !strncmp(av[i], "-v", 2)) {       /* un seul environnement : la specification est seulement verifiee */
+        const char *v = valeur(av[i] + 1, &i, ac, av);
+        if (!v || strncmp(v, "POSIX_V", 7)) return usage("getconf [-v specification] variable [chemin]");
+        i++;
+    }
     if (i < ac && !strcmp(av[i], "--")) i++;
     if (i < ac && !strcmp(av[i], "-a")) {
         for (int k = 0; k < n; k++) printf("%s %ld\n", t[k].n, t[k].genre == 0 ? sysconf(t[k].v) : t[k].genre == 1 ? pathconf("/", t[k].v) : t[k].v);

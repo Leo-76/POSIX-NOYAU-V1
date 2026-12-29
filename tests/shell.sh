@@ -831,5 +831,55 @@ su -c reboot 1000 2>/dev/null; v reboot-root $? 1
 reboot -z 2>/dev/null; v reboot-usage $? 1
 shutdown -r 2>/dev/null; v shutdown-usage $? 1
 shutdown -k now essai >/dev/null; v shutdown-k "$(grep -c 'avis d.arret dans 0 s : essai' /var/log/messages)" 1
+# options et primaires de POSIX.1-2024 : find, ps, dd, tr, logger, pr, read, command, jobs
+mkdir -p o/a/b; cd o; echo un > a/f; echo deux > a/b/g; chmod 600 a/f; ln -s f a/l
+v find-ou "$(find a -name f -o -name g | sort | tr '\n' ' ')" "a/b/g a/f "
+v find-non "$(find a -type f ! -name f)" a/b/g
+v find-group "$(find a \( -name f -o -name b \) -a -type f)" a/f
+v find-prune "$(find a -name b -prune -o -type f -print)" a/f
+v find-depth "$(find a/b -depth | tr '\n' ' ')" "a/b/g a/b "
+v find-perm "$(find a -perm 600) $(find a -type f -perm -u+rw | wc -l)" "a/f 2"
+v find-size "$(find a -type f -size -4c) $(find a -type f -size 1 | wc -l)" "a/f 2"
+touch -t 200001010000 vieux
+v find-newer "$(find a/f -newer vieux) $(find vieux -mtime +100) $(find a/f -mtime +1)" "a/f vieux "
+v find-qui "$(find a/f -user root -group 0 -links 1) $(find a -nouser -o -nogroup)" "a/f "
+v find-path "$(find a -path '*b/g') $(find a -iname F)" "a/b/g a/f"
+v find-lot "$(find a -type f -exec echo x {} + | wc -w)" 3
+v find-exec "$(find a -type f -exec grep -q deux {} \; -print)" a/b/g
+v find-print0 "$(find a -name f -print0 | od -A n -c | tr -d ' ')" 'a/f\0'
+v find-ok "$(echo y | find a -name f -ok echo oui {} \; 2>/dev/null)" "oui a/f"
+find a -faux >/dev/null 2>&1; v find-erreur $? 2
+v ps-o "$(ps -o pid= -p 1 | tr -d ' ')" 1
+v ps-o-titre "$(ps -p 1 -o ppid=Pere -o comm | tr -s ' ' | tr '\n' ' ')" " Pere COMMAND  0 init "
+v ps-u "$(ps -u root -o user,pid | grep -c '^root *1$') $(ps -U 4242 -o pid=)" "1 "
+ps -o inconnu >/dev/null 2>&1; v ps-o-faux $? 2
+v dd-casse "$(echo abc | dd conv=ucase 2>/dev/null)" ABC
+v dd-swab "$(printf abcd | dd conv=swab 2>/dev/null)" badc
+v dd-block "$(printf 'a\nbc\n' | dd cbs=3 conv=block 2>/dev/null)|" "a  bc |"
+v dd-unblock "$(printf 'a  bc ' | dd cbs=3 conv=unblock 2>/dev/null | tr '\n' ' ')" "a bc "
+v dd-ebcdic "$(printf A | dd conv=ebcdic cbs=1 2>/dev/null | od -A n -t x1 | tr -d ' ')" c1
+v dd-ascii "$(printf hello | dd conv=ebcdic cbs=5 2>/dev/null | dd conv=ascii cbs=5 2>/dev/null)" hello
+printf abcdef > d6; v dd-ibs "$(dd if=d6 ibs=2 obs=4 2>&1 | tr '\n' ' ')" "abcdef3+0 records in 1+1 records out "
+v tr-rep "$(echo abc | tr abc '[x*2]y')" xxy
+v tr-rep-reste "$(echo abcd | tr abcd '[z*]')" zzzz
+v tr-octal "$(echo aAb | tr '\101' '[=Z=]')" aZb
+logger -t essai9 -p user.err -i bonjour
+v logger-t "$(grep -c 'essai9\[[0-9]*\]: bonjour' /var/log/messages)" 1
+printf 'ligne1\nligne2\n' > m; logger -t essai8 -f m; v logger-f "$(grep -c 'essai8: ligne' /var/log/messages)" 2
+printf 'a\tb\n' > t; v pr-e "$(pr -t -e4 t)" "a   b"
+v pr-i "$(echo 'a       b' | pr -t -i | od -A n -c | tr -d ' ')" 'a\tb\n'
+v pr-f "$(echo x | pr -f | tail -c 1 | od -A n -c | tr -d ' ')" '\f'
+v read-d "$(echo a:b | { read -d : x; echo $x; })" a
+v command-p "$(PATH=/nulle; command -p ls t)" t
+v command-V "$(command -V cd)" "cd : commande interne"
+v ps-ef-titre "$(ps -ef | head -1 | tr -s ' ')" "UID PID PPID TIME CMD"
+v comm-tirets "$(comm -12 -- m m | wc -l)" 2
+split -b 1m m mm; v split-m "$(cat mmaa | wc -l)" 2
+echo 'a b b a' > g; tsort -w g >/dev/null 2>&1; v tsort-w $? 1
+cp m m2; compress -f m2; compress -d m2.Z; v compress-d "$(cmp m m2 && echo ok)" ok
+v locale-k "$(locale -k decimal_point)" 'decimal_point="."'
+v getconf-v "$(getconf -v POSIX_V8_LP64_OFF64 LINE_MAX)" 2048
+d=$(date -u +%m%d%H%M%Y); date -u 0101000030 && v date-regle "$(date -u +%Y-%m-%d)" 2030-01-01; date -u $d
+cd ..; rm -r o
 cd /
 echo "shell : $((n-e))/$n"

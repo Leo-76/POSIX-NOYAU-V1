@@ -1,4 +1,8 @@
 logger - ecrire dans le journal
 
 SYNOPSIS
-    logger message...
+    logger [-i] [-f fichier] [-p [categorie.]niveau] [-t etiquette] [message...]
+
+DESCRIPTION
+    Sans message, chaque ligne du fichier (ou de l'entree) est notee.
+    -i ajoute le numero du processus.
