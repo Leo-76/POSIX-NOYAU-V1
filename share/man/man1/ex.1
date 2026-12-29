@@ -1,7 +1,9 @@
 ex - editeur en mode ligne
 
 SYNOPSIS
-    ex [fichier]
+    ex [-R] [-s] [-v] [-t etiquette] [-w lignes] [-c commande] [fichier...]
 
 DESCRIPTION
-    Le mode ligne de vi.
+    Le mode ligne de vi. -t et la commande tag cherchent l'etiquette dans le
+    fichier "tags" (voir ctags). -w est accepte, la fenetre suit la taille du
+    terminal. La reprise apres coupure (-r, preserve, recover) n'existe pas.

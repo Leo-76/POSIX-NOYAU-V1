@@ -2,6 +2,8 @@
 #include <libc.h>
 #include <pthread.h>
 #include <wchar.h>
+#include <posix.h>
+#include <loc_bin.h>
 #include "flux/flockfile.c"
 #include "flux/funlockfile.c"
 #include "flux/ftrylockfile.c"

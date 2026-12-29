@@ -17,6 +17,7 @@ int sys_fork(void)
     for (int i = 0; i < OPEN_MAX; i++) if ((p->fd[i] = cur->fd[i])) p->fd[i]->refs++;
     p->cloexec = cur->cloexec; p->cwd = iget(cur->cwd); p->prac = cur->prac ? iget(cur->prac) : NULL; p->umask = cur->umask;
     p->debut = tics; p->nice = cur->nice; p->lim_fichier = cur->lim_fichier; p->lim_fichier_max = cur->lim_fichier_max;
+    memcpy(p->lim, cur->lim, sizeof p->lim);
     memcpy(p->nom, cur->nom, sizeof p->nom);
     memcpy(p->login, cur->login, sizeof p->login);
     p->trace = cur->trace ? iget(cur->trace) : NULL;

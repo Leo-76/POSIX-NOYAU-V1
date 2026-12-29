@@ -49,3 +49,8 @@ Ce qui a change (decembre 2026)
 - init execute /etc/rc (cron), lance getty sur les terminaux marques dans /etc/ttys (aucun par defaut : la console garde le shell root ; SIGHUP relit) et note BOOT_TIME
 - DNS : jusqu'a trois serveurs, repli en TCP, domaines de recherche (search, domain, ndots), cache par processus borne par le TTL
 - IPv6, boucle locale seulement : prises AF_INET6 (flots et datagrammes) sur ::1, getaddrinfo et netstat ; pas d'IPv6 sur la carte reseau (ni ICMPv6, ni adresses, ni routes), pas de double pile ni AI_V4MAPPED, pas de requetes DNS AAAA ni PTR IPv6
+- options de pax, file (-d -M -m), compress (-g -m), ulimit, set (-b -h -m), ps (-t -n, tty et vsz) ; limites par processus dans le noyau
+- locales : localedef, setlocale lit les fichiers compiles, caracteres en UTF-8 dans la libc, wc -m, sort, tr
+- lp et pilote du port parallele (/dev/lp0) ; pas de file d'impression
+- stty : modes, caracteres, vitesses et -g
+- ex et vi : -t et tag ; od : ancienne position ; iconv : fichiers charmap ; at : utc ; crontab -e ouvre vi

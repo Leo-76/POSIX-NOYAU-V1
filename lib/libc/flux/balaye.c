@@ -54,7 +54,7 @@ static int balaye(struct source *x, const char *m, va_list a)
                 if (c == '0' && n < larg) { PRENDS(); if ((c | 32) == 'x' && n < larg) hexa = 1, PRENDS(); }
                 while (n < larg) {
                     if (hexa ? isxdigit(c) : isdigit(c)) { }
-                    else if (c == '.' && !point && !exp) point = 1;
+                    else if (c == __radix && !point && !exp) point = 1;
                     else if ((c | 32) == (hexa ? 'p' : 'e') && !exp && n) {
                         exp = 1; hexa = 0; PRENDS();
                         if ((c == '+' || c == '-') && n < larg) PRENDS();

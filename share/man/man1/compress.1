@@ -1,7 +1,11 @@
 compress - compresser des fichiers
 
 SYNOPSIS
-    compress [-cdfv] [-b bits] [fichier...]
+    compress [-cdfgv] [-b n] [-m lzw|deflate|gzip] [fichier...]
 
 DESCRIPTION
-    Voir aussi uncompress et zcat.
+    LZW (suffixe .Z) par defaut, -b de 9 a 16 bits. -g ou -m gzip :
+    DEFLATE au format gzip (suffixe .gz), -b niveau de 1 a 9 (6 par defaut).
+    -d decompresse ; uncompress et zcat reconnaissent les deux formats.
+    Code de retour 2 si un fichier aurait grossi, 3 pour un algorithme
+    inconnu.

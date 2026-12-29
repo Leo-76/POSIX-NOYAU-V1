@@ -2,7 +2,6 @@
 #define LANGINFO_H
 #include "libc.h"
 typedef int nl_item;
-/* seule la locale C existe */
 enum { CODESET, D_T_FMT, D_FMT, T_FMT, T_FMT_AMPM, AM_STR, PM_STR,
        DAY_1, DAY_2, DAY_3, DAY_4, DAY_5, DAY_6, DAY_7,
        ABDAY_1, ABDAY_2, ABDAY_3, ABDAY_4, ABDAY_5, ABDAY_6, ABDAY_7,

@@ -872,7 +872,7 @@ v pr-f "$(echo x | pr -f | tail -c 1 | od -A n -c | tr -d ' ')" '\f'
 v read-d "$(echo a:b | { read -d : x; echo $x; })" a
 v command-p "$(PATH=/nulle; command -p ls t)" t
 v command-V "$(command -V cd)" "cd : commande interne"
-v ps-ef-titre "$(ps -ef | head -1 | tr -s ' ')" "UID PID PPID TIME CMD"
+v ps-ef-titre "$(ps -ef | head -1 | tr -s ' ')" "UID PID PPID TTY TIME CMD"
 v comm-tirets "$(comm -12 -- m m | wc -l)" 2
 split -b 1m m mm; v split-m "$(cat mmaa | wc -l)" 2
 echo 'a b b a' > g; tsort -w g >/dev/null 2>&1; v tsort-w $? 1
@@ -880,6 +880,20 @@ cp m m2; compress -f m2; compress -d m2.Z; v compress-d "$(cmp m m2 && echo ok)"
 v locale-k "$(locale -k decimal_point)" 'decimal_point="."'
 v getconf-v "$(getconf -v POSIX_V8_LP64_OFF64 LINE_MAX)" 2048
 d=$(date -u +%m%d%H%M%Y); date -u 0101000030 && v date-regle "$(date -u +%Y-%m-%d)" 2030-01-01; date -u $d
+v jobs-subst "$(sleep 1 & x=$(jobs -p); [ "$x" = $! ] && echo ok; wait)" ok
+v set-lettres "$(set -b -h; case $- in *b*h*|*h*b*) echo ok;; esac)" ok
+v ulimit-n "$(ulimit -n 6; ulimit -n)" 6
+v ps-vsz "$(ps -o tty,vsz | head -1 | tr -s ' ')" "TT VSZ"
+printf abc >px; pax -w -x ustar -f pa px; rm px; pax -r -f pa; v pax-ustar "$(cat px)" abc
+printf 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n' >cg; cp cg cg2; compress -f -m gzip cg; uncompress cg.gz; v compress-gzip "$(cmp cg cg2 && echo ok)" ok
+printf '0 string abc fichier-abc\n' >mg; v file-m "$(file -M mg px)" "px: fichier-abc"
+printf 'LC_NUMERIC\ndecimal_point ","\nthousands_sep ""\ngrouping -1\nEND LC_NUMERIC\n' >ld; localedef -c -i ld ./lv >/dev/null 2>&1; v localedef "$([ -s lv ] && echo ok)" ok
+v tr-casse "$(echo abc | tr '[:lower:]' '[:upper:]')" ABC
+v od-position "$(printf 'abcdefghij' | { cat >of; od -c of +10 | head -1 | tr -s ' '; })" "0000010 i j"
+v lp-destination "$(lp -d autre px 2>/dev/null; echo $?)" 1
+v stty-g-pas-terminal "$(stty -g </dev/null 2>/dev/null; echo $?)" 1
+printf 'un\ndeux\n' >vf; printf 'int x;\nint deux(void)\n{\n}\n' >vc; printf 'deux\tvc\t/^int deux(void)$/\n' >tags; v ex-tag "$(ex -s -t deux -c p </dev/null)" "int deux(void)"
+v fold-utf8 "$(printf '\303\251\303\251\303\251\n' | LC_ALL=./lv fold -w 2 | wc -l)" 2
 cd ..; rm -r o
 cd /
 echo "shell : $((n-e))/$n"

@@ -96,8 +96,24 @@ static int compare_nombres(const char *a, const char *af, const char *b, const c
     }
     return (r < 0 ? -1 : r > 0) * signe[0];
 }
+static int tri_locale;                  /* LC_COLLATE autre que POSIX */
+static void tri_extrait(const struct cle_tri *k, const char *a, const char *af, char *d, size_t cap)
+{
+    size_t n = 0;
+    for (; a < af && n < cap - 1; a++) {
+        if ((k->d && !blanc_tri(*a) && !isalnum((unsigned char)*a)) || (k->i && !isprint((unsigned char)*a))) continue;
+        d[n++] = k->f ? toupper((unsigned char)*a) : *a;
+    }
+    d[n] = 0;
+}
 static int compare_texte(const struct cle_tri *k, const char *a, const char *af, const char *b, const char *bf)
 {
+    if (tri_locale) {
+        static char x[8192], y[8192];
+        tri_extrait(k, a, af, x, sizeof x); tri_extrait(k, b, bf, y, sizeof y);
+        int r = strcoll(x, y);
+        return r < 0 ? -1 : r > 0;
+    }
     for (;;) {
         while (a < af && ((k->d && !blanc_tri(*a) && !isalnum((unsigned char)*a)) || (k->i && !isprint((unsigned char)*a)))) a++;
         while (b < bf && ((k->d && !blanc_tri(*b) && !isalnum((unsigned char)*b)) || (k->i && !isprint((unsigned char)*b)))) b++;
@@ -122,7 +138,7 @@ static int compare_tri(const void *a, const void *b)
 {
     const char *x = *(char *const *)a, *y = *(char *const *)b;
     int r = compare_cles(x, y);
-    if (!r && !tri_unique) { r = strcmp(x, y); if (globale.r) r = -r; }
+    if (!r && !tri_unique) { r = strcoll(x, y); if (globale.r) r = -r; }
     return r;
 }
 static int options_cle(struct cle_tri *k, const char **p, int fin)
@@ -159,6 +175,7 @@ static int lit_cle(const char *s)
 }
 static int fait_sort(int ac, char **av)
 {
+    tri_locale = strcmp(setlocale(LC_COLLATE, NULL), "C") != 0;
     int i = 1, verifie = 0; const char *sortie = NULL;
     for (; i < ac && av[i][0] == '-' && av[i][1]; i++) {
         if (!strcmp(av[i], "--")) { i++; break; }

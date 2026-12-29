@@ -1,5 +1,11 @@
 /* Les utilitaires reunis en un programme : le nom sous lequel il est appele choisit la commande */
 #include <libc.h>
+#include <sys/ioctl.h>
+#include <posix.h>
+#include <langinfo.h>
+#include <wchar.h>
+#include <codec.h>
+#include "../../bsd/usr.bin/gzip/deflate.h"
 #include "commun/outils.c"
 #include "base/mode.c"
 #include "courants.h"
@@ -23,6 +29,7 @@ int main(int ac, char **av)
     if (!strcmp(c, "boite") && ac > 1) { av++; ac--; c = av[0]; }
 #define EST(x) (!strcmp(c, x))
     /* sortie par ligne sur un terminal, par blocs vers un fichier ou un tube */
+    setlocale(LC_ALL, "");         /* sans effet si aucune locale n'est demandee */
     int r = fait_outil(c, ac, av);
     if (r >= 0) { fflush(stdout); return r; }
     setvbuf(stdout, NULL, _IONBF, 0);

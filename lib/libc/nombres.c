@@ -2,6 +2,8 @@
    Tout long double fini vaut m * 2^e, donc a un developpement decimal fini. */
 #include <libc.h>
 #include <wchar.h>
+#include <posix.h>
+#include <loc_bin.h>
 #include "nombres/__formate_flottant.c"
 #include "nombres/arrondi_fraction.c"
 #include "nombres/lis.c"

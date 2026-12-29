@@ -1,11 +1,13 @@
 #include "../diff.h"
 /* ps [-aAdefl] [-g sessions] [-G groupes] [-p processus] [-u utilisateurs] [-U utilisateurs] [-o format]...
-   Le noyau ne donne ni terminal, ni taille, ni arguments : args vaut le nom du programme. */
-enum { PS_PID, PS_PPID, PS_PGID, PS_USER, PS_RUSER, PS_GROUP, PS_RGROUP, PS_UID, PS_NICE, PS_ETIME, PS_TIME, PS_PCPU, PS_COMM, PS_ARGS, PS_S, PS_NB };
+   Le noyau ne donne pas les arguments : args vaut le nom du programme. -t choisit par terminal
+   (console, pts/N, ?) ; -n nom est accepte mais le fichier n'est pas lu : les donnees viennent du noyau. */
+enum { PS_PID, PS_PPID, PS_PGID, PS_USER, PS_RUSER, PS_GROUP, PS_RGROUP, PS_UID, PS_NICE, PS_ETIME, PS_TIME, PS_PCPU, PS_COMM, PS_ARGS, PS_S, PS_TTY, PS_VSZ, PS_NB };
 static const struct { const char *nom, *titre; int largeur; } ps_champs[PS_NB] = {
     { "pid", "PID", 5 }, { "ppid", "PPID", 5 }, { "pgid", "PGID", 5 }, { "user", "USER", -8 }, { "ruser", "RUSER", -8 },
     { "group", "GROUP", -8 }, { "rgroup", "RGROUP", -8 }, { "uid", "UID", 5 }, { "nice", "NI", 3 }, { "etime", "ELAPSED", 11 },
-    { "time", "TIME", 8 }, { "pcpu", "%CPU", 5 }, { "comm", "COMMAND", -15 }, { "args", "COMMAND", -15 }, { "s", "S", 1 } };
+    { "time", "TIME", 8 }, { "pcpu", "%CPU", 5 }, { "comm", "COMMAND", -15 }, { "args", "COMMAND", -15 }, { "s", "S", 1 },
+    { "tty", "TT", -7 }, { "vsz", "VSZ", 7 } };
 static struct { int champ; const char *titre; } ps_cols[32];
 static int ps_ncols;
 /* interne : un titre finit a la virgule ; sinon il prend le reste de l'argument */
@@ -48,6 +50,25 @@ static int ps_dans(const char *liste, long v, int genre)
     }
     return 0;
 }
+static void ps_terminal(char *t, size_t n, int tty)
+{
+    if (tty < 0) snprintf(t, n, "?"); else if (!tty) snprintf(t, n, "console"); else snprintf(t, n, "pts/%d", tty - 1);
+}
+/* -t : liste de terminaux ; "tty" et "/dev/..." sont admis */
+static int ps_sur(const char *liste, int tty)
+{
+    char nom[16];
+    ps_terminal(nom, sizeof nom, tty);
+    while (*liste) {
+        size_t n = strcspn(liste, ", ");
+        const char *m = liste;
+        if (n > 5 && !strncmp(m, "/dev/", 5)) m += 5, n -= 5, liste += 5;
+        if ((n == strlen(nom) && !strncmp(m, nom, n)) || (!tty && n == 3 && !strncmp(m, "tty", 3))) return 1;
+        liste += n;
+        if (*liste) liste++;
+    }
+    return 0;
+}
 static void ps_duree(char *t, size_t n, long s, int court)
 {
     if (s >= 86400) snprintf(t, n, "%ld-%02ld:%02ld:%02ld", s / 86400, s / 3600 % 24, s / 60 % 60, s % 60);
@@ -76,22 +97,25 @@ static void ps_valeur(char *t, size_t n, const struct procinfo *p, int champ, lo
     case PS_ETIME: ps_duree(t, n, p->age / hz, 1); break;
     case PS_TIME: ps_duree(t, n, p->temps / hz, 0); break;
     case PS_PCPU: { unsigned long m = p->age ? p->temps * 1000 / p->age : 0; snprintf(t, n, "%lu.%lu", m / 10, m % 10); break; }
+    case PS_TTY: ps_terminal(t, n, p->tty); break;
+    case PS_VSZ: snprintf(t, n, "%lu", p->vsz); break;
     case PS_S: snprintf(t, n, "%s", p->zombie ? "Z" : "-"); break;
     default: snprintf(t, n, "%s%s", p->nom, p->zombie ? " <defunct>" : "");
     }
 }
 static int fait_ps(int ac, char **av)
 {
-    static const char *u = "ps [-aAdefl] [-g|-G|-p|-u|-U liste] [-o format]...";
+    static const char *u = "ps [-aAdefl] [-g|-G|-p|-t|-u|-U liste] [-n nom] [-o format]...";
     int tous = 0, sans_chefs = 0, complet = 0, longue = 0;
-    const char *sess = NULL, *grp = NULL, *pids = NULL, *eff = NULL, *reels = NULL;
+    const char *sess = NULL, *grp = NULL, *pids = NULL, *eff = NULL, *reels = NULL, *termi = NULL;
     for (int i = 1; i < ac; i++) for (char *p = av[i] + (av[i][0] == '-'); *p; p++) {
         if (*p == 'e' || *p == 'A' || *p == 'a') tous = 1; else if (*p == 'd') tous = sans_chefs = 1;
         else if (*p == 'f') complet = 1; else if (*p == 'l') longue = 1;
-        else if (strchr("gGopuU", *p)) {
+        else if (strchr("gGnoptuU", *p)) {
             char o = *p, *v = valeur(p, &i, ac, av);
             if (!v) return usage(u);
             if (o == 'o') { if (ps_format(v, 0)) return 2; }
+            else if (o == 't') termi = v; else if (o == 'n') { if (access(v, R_OK)) { echec(v); return 2; } }
             else if (o == 'g') sess = v; else if (o == 'G') grp = v; else if (o == 'p') pids = v; else if (o == 'u') eff = v; else reels = v;
             break;
         } else return usage(u);
@@ -101,11 +125,11 @@ static int fait_ps(int ac, char **av)
     if (n < 0) { echec("ps"); return 1; }
     if (hz <= 0) hz = 100;
     if (!ps_ncols) {
-        static char normal[] = "pid,time,comm=CMD", plein[] = "user=UID,pid,ppid,time,comm=CMD",
-                    detail[] = "s,uid,pid,ppid,nice,time,comm=CMD", les_deux[] = "s,user=UID,pid,ppid,nice,etime,time,comm=CMD";
+        static char normal[] = "pid,tty=TTY,time,comm=CMD", plein[] = "user=UID,pid,ppid,tty=TTY,time,comm=CMD",
+                    detail[] = "s,uid,pid,ppid,nice,vsz=SZ,tty=TTY,time,comm=CMD", les_deux[] = "s,user=UID,pid,ppid,nice,vsz=SZ,etime,tty=TTY,time,comm=CMD";
         ps_format(complet && longue ? les_deux : complet ? plein : longue ? detail : normal, 1);
     }
-    int sid = 0, choix = sess || grp || pids || eff || reels;
+    int sid = 0, choix = sess || grp || pids || eff || reels || termi;
     for (long i = 0; i < n; i++) if (v[i].pid == getpid()) sid = v[i].sid;
     int titres = 0;
     for (int k = 0; k < ps_ncols; k++) titres |= *ps_cols[k].titre != 0;
@@ -114,7 +138,7 @@ static int fait_ps(int ac, char **av)
             const struct procinfo *p = &v[i];
             int pris = tous ? !(sans_chefs && p->pid == p->sid) : !choix && p->sid == sid;
             if ((sess && ps_dans(sess, p->sid, 0)) || (grp && ps_dans(grp, p->gid, 2)) || (pids && ps_dans(pids, p->pid, 0))
-                || (eff && ps_dans(eff, p->euid, 1)) || (reels && ps_dans(reels, p->uid, 1))) pris = 1;
+                || (eff && ps_dans(eff, p->euid, 1)) || (reels && ps_dans(reels, p->uid, 1)) || (termi && ps_sur(termi, p->tty))) pris = 1;
             if (!pris) continue;
         }
         for (int k = 0; k < ps_ncols; k++) {

@@ -12,7 +12,7 @@ static long double lis(const char *s0, char **fin, int genre)
         if (*s == '(') { const char *p = s + 1; while (isalnum(*p) || *p == '_') p++; if (*p == ')') s = p + 1; }
         r = __builtin_nanl(""); goto rendu;
     }
-    int hexa = s[0] == '0' && (s[1] | 32) == 'x' && (isxdigit(s[2]) || (s[2] == '.' && isxdigit(s[3])));
+    int hexa = s[0] == '0' && (s[1] | 32) == 'x' && (isxdigit(s[2]) || (s[2] == __radix && isxdigit(s[3])));
     if (hexa) s += 2;
     static struct grand num, den;
     num.n = 0; den.n = 1; den.v[0] = 1;
@@ -21,7 +21,7 @@ static long double lis(const char *s0, char **fin, int genre)
     unsigned paquet = 0, poids = 1;
     int max = hexa ? 40 : 11600;
     for (;; s++) {
-        if (*s == '.' && !point) { point = 1; continue; }
+        if (*s == __radix && !point) { point = 1; continue; }
         if (!(hexa ? isxdigit(*s) : isdigit(*s))) break;
         int c = isdigit(*s) ? *s - '0' : (*s | 32) - 'a' + 10;
         vus = 1;

@@ -1,8 +1,17 @@
-stty - regler le terminal
+stty - reglages du terminal
 
 SYNOPSIS
-    stty [-a] [reglage...]
+    stty [-a|-g]
+    stty reglage...
 
 DESCRIPTION
-    Peu de reglages : icanon, echo, echoe, echok, echonl, isig, erase, kill, sane ; en
-    sortie opost, onlcr, ocrnl, onlret (un tiret devant retire).
+    Agit sur le terminal de l'entree standard. Modes (precedes de "-" pour
+    les retirer) : parenb parodd cs5 a cs8 hupcl cstopb cread clocal, ignbrk
+    brkint ignpar parmrk inpck istrip inlcr igncr icrnl ixon ixoff, opost
+    onlcr ocrnl onlret, isig icanon iexten echo echoe echok echonl noflsh tostop.
+    Caracteres : intr quit erase kill eof eol start stop susp (c, ^c, ^- ou
+    undef) ; min n, time n ; n, ispeed n, ospeed n. Combinaisons : sane raw
+    cooked nl ek evenp parity oddp hup. -g ecrit un reglage que stty reprend.
+    ixany, onocr, ofill, ofdel et les delais (cr, nl, tab,
+    bs, ff, vt) ne sont pas pris en charge. Le noyau retient les vitesses et
+    les modes de ligne sans effet sur une liaison virtuelle.

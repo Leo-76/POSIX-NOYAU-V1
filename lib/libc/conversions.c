@@ -10,6 +10,8 @@
 #include <ndbm.h>
 #include <wordexp.h>
 #include <locale.h>
+#include <posix.h>
+#include <loc_bin.h>
 #include "conversions/iconv_open.c"
 #include "conversions/iconv_close.c"
 #include "conversions/lit_car.c"

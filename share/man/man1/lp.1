@@ -1,0 +1,13 @@
+lp - imprimer des fichiers
+
+SYNOPSIS
+    lp [-cmsw] [-d destination] [-n copies] [-o crlf] [-t titre] [fichier...]
+
+DESCRIPTION
+    La seule destination est lp0, le port parallele LPT1 (/dev/lp0). Les
+    octets sont envoyes tels quels ; -o crlf ajoute un retour chariot a
+    chaque fin de ligne. -d, LPDEST ou PRINTER nomment la destination.
+    Pas de file d'attente ni de page de garde : l'impression est finie quand
+    lp rend la main, -c et -t n'ont donc rien a faire. -w l'annonce sur le
+    terminal, -m par courrier. Sans port parallele, lp echoue ; le noyau ne
+    peut pas savoir si une imprimante est branchee avant d'ecrire.
