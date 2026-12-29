@@ -2,6 +2,16 @@
 #define ETC(n) extern const char etc_##n[], etc_##n##_fin[];
 ETC(passwd) ETC(group) ETC(hosts) ETC(networks) ETC(protocols) ETC(services) ETC(motd) ETC(aide) ETC(shadow) ETC(syslog_conf) ETC(syslogd) ETC(cron) ETC(at_deny) ETC(cron_deny) ETC(resolv_conf) ETC(rc) ETC(ttys)
 
+/* un nom de plus pour /rescue/rescue ; sans effet sur un noyau qui ne l'incorpore pas */
+static void secours(const char *nom)
+{
+    struct inode *ip;
+    if (namei("/rescue/rescue", &ip)) return;
+    iput(ip);
+    char chemin[PATH_MAX] = "/rescue/"; strlcpy(chemin + 8, nom, sizeof chemin - 8);
+    if (fs_link("/rescue/rescue", chemin)) panique("liens de /rescue");
+}
+
 static void installe(void)
 {
     static const char *dirs[] = { "/bin", "/dev", "/tmp", "/etc", "/home", "/home/invite", "/dev/shm", "/dev/mqueue", "/dev/sem", "/var", "/var/log", "/var/run", "/etc/rc.d" };
@@ -26,14 +36,14 @@ static void installe(void)
     fs_cree("/dev/null", S_IFCHR | 0666, 2, NULL);
     fs_cree("/dev/zero", S_IFCHR | 0666, 3, NULL);
     for (const struct binaire *b = binaires; b->nom; b++) {
-        /* un nom complet (donnees, ou programme de libexec) : ses dossiers sont crees au passage */
+        /* un nom complet (donnees, ou programme de libexec ou de rescue) : ses dossiers sont crees au passage */
         char p[PATH_MAX] = "/bin/"; strlcpy(p + 5, b->nom, sizeof p - 5);
         int donnees = b->nom[0] == '/';
         if (donnees) {
             strlcpy(p, b->nom, sizeof p);
             for (int i = 1; p[i]; i++) if (p[i] == '/') { p[i] = 0; if (namei(p, &ip)) fs_mkdir(p, 0755); p[i] = '/'; }
         }
-        int programme = !donnees || !memcmp(p, "/usr/libexec/", 13);
+        int programme = !donnees || !memcmp(p, "/usr/libexec/", 13) || !memcmp(p, "/rescue/", 8);
         if (fs_cree(p, S_IFREG | (programme ? 0755 : 0644), 0, &ip) || inode_ecrit(ip, b->debut, 0, b->fin - b->debut) != b->fin - b->debut)
             panique("installation de /bin");
     }
@@ -47,6 +57,14 @@ static void installe(void)
         while (*p != ' ') chemin[n++] = *p++;
         chemin[n] = 0;
         if (fs_link("/bin/boite", chemin)) panique("liens de /bin");
+        secours(chemin + 5);
+    }
+    static const char *de_secours = "boite sh disques mkfs mount umount mknod icheck dcheck ncheck clri dump restor ";
+    for (const char *p = de_secours; *p; p++) {
+        char mot[16]; int n = 0;
+        while (*p != ' ') mot[n++] = *p++;
+        mot[n] = 0;
+        secours(mot);
     }
     static const struct { const char *prog, *noms; } v7[] = {
         { "/bin/outils7", "banner rev col cb look lorder ptx deroff roff nroff factor primes sum size units dc wall write who mail quot calendar cc egrep fgrep tar crypt diff3 graph plot spline typo bas " },

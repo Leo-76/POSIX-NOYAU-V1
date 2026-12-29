@@ -15,3 +15,11 @@ essai("fingerd : relais refuse", "echo a@b | /usr/libexec/fingerd", "relais refu
 essai("fingerd : en TCP sur la boucle locale",
       "/usr/libexec/fingerd -p 7979 & f=$!; sleep 1; echo root | nc -w 2 127.0.0.1 7979; echo nexiste | nc -w 2 127.0.0.1 7979; ps -o user,comm | grep fingerd; kill $f",
       "Compte : root", "nexiste : utilisateur inconnu", "65534", delai=60)
+
+essai("rescue : liens et aiguillage", "ls /rescue; /rescue/rescue echo ok-$((3+4)); /rescue/sh -c 'echo sh-$((1+1))'",
+      "rescue", "mount", "boite", "ok-7", "sh-2")
+essai("rescue : sans commande", "/rescue/rescue", "usage", code=2)
+essai("rescue : /bin deplace, on le remet",
+      "/rescue/sh -c 'PATH=/rescue; mv /bin /bin.perdu; test ! -e /bin/ls && echo plus-de-bin; ls /bin.perdu/sh; uname; mv /bin.perdu /bin'; ls /bin/sh",
+      "plus-de-bin", "/bin.perdu/sh", "POSIX", "/bin/sh")
+essai("rescue : commande de disques", "/rescue/mknod 2>&1; echo r=$?", "usage")
