@@ -27,10 +27,20 @@ static Type *suffixes(Type *t)
         f->params = zalloc(64 * sizeof *f->params); f->noms = zalloc(64 * sizeof *f->noms);
         if (accepte(")")) { f->ancien = 1; f->variadique = 1; return f; }
         if (est(mot, "void") && est(mot->s, ")")) { avance(); avance(); return f; }
+        if (mot->genre == T_IDENT && !est_type(mot) && (est(mot->s, ",") || est(mot->s, ")"))) {
+            /* definition a l'ancienne : les types suivent ; l'appelant ne voit aucun prototype */
+            f->ancien = 1; f->variadique = 1;
+            do {
+                if (mot->genre != T_IDENT || f->nanciens >= 63) ERR_MOT(mot, "nom de parametre attendu");
+                f->noms[f->nanciens++] = mot->t; avance();
+            } while (accepte(","));
+            exige(")");
+            return f;
+        }
         entre();
         do {
             if (accepte("...")) { f->variadique = 1; break; }
-            if (!est_type(mot)) ERR_MOT(mot, "type de parametre attendu avant « %s » (les definitions a l'ancienne ne sont pas compilees)", mot->t);
+            if (!est_type(mot)) ERR_MOT(mot, "type de parametre attendu avant « %s »", mot->t);
             int s = 0;
             char *n = NULL;
             Type *pt = declarateur(specificateurs(&s), &n);

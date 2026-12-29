@@ -26,10 +26,11 @@ static void unite(Mot *m)
             if (stockage & S_TYPEDEF) { Var *v = declare(nom, t); v->typedef_ = 1; premier = 0; continue; }
             Var *v = cherche_var(nom);
             if (!v || v->typedef_ || v->enum_) { v = declare(nom, t); v->valeur = !!(stockage & S_STATIC); }
+            else if (t->k == K_FONCTION && t->ancien && v->type->k == K_FONCTION && !v->type->ancien) { }          /* le prototype reste */
             else if (t->k != K_TABLEAU || t->n >= 0) v->type = t;
             int statique = (stockage & S_STATIC) || v->valeur;          /* le premier "static" reste */
             if (t->k == K_FONCTION) {
-                if (premier && est(mot, "{")) { if (v->sym < 0) v->sym = symbole(nom, SEC_AUCUNE, 0, 0, !statique); fonction(v, nom, t, statique); break; }
+                if (premier && (est(mot, "{") || (t->nanciens && est_type(mot)))) { if (v->sym < 0) v->sym = symbole(nom, SEC_AUCUNE, 0, 0, !statique); fonction(v, nom, t, statique); break; }
                 if (statique && v->sym < 0) v->sym = symbole(nom, SEC_AUCUNE, 0, 0, 0);
                 premier = 0;
                 continue;

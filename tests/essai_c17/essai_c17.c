@@ -38,6 +38,8 @@ int main(void)
     verifie("lance virgule", lance("/tmp/virgule") == 0);
     verifie("compile langage", lance("c17 -o /tmp/langage /usr/share/c17/langage.c") == 0);
     verifie("lance langage", lance("/tmp/langage") == 0);
+    verifie("compile ancien", lance("c17 -o /tmp/ancien /usr/share/c17/ancien.c") == 0);
+    verifie("lance ancien", lance("/tmp/ancien") == 0);
     verifie("-c", lance("cd /tmp && c17 -c /usr/share/c17/systeme.c /usr/share/c17/autre.c && c17 -o s2 systeme.o autre.o && ./s2 >/dev/null") == 0);
     verifie("-D -U -I -E", lance("cd /tmp && printf 'A B __LINE__\\n' > e.c && test \"$(c17 -E -DA=1 -D B=deux e.c)\" = '1 deux 1' && test \"$(c17 -E -DA -UA e.c)\" = 'A B 1'") == 0);
     verifie("a.out et entree standard", lance("cd /tmp && echo 'int main(void){return 7;}' | c17 - && ./a.out; test $? = 7") == 0);

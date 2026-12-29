@@ -56,6 +56,8 @@ static Noeud *integree(const char *nom)
 /* _Generic : les types sont compatibles s'ils ont la meme forme */
 static int compatibles(Type *a, Type *b)
 {
+    if (a->qual != b->qual) return 0;
+    a = nu(a); b = nu(b);
     if (a == &t_enum) a = &t_uint;
     if (b == &t_enum) b = &t_uint;
     if (a == b) return 1;
@@ -63,7 +65,7 @@ static int compatibles(Type *a, Type *b)
     if (a->k == K_TABLEAU && a->n >= 0 && b->n >= 0 && a->n != b->n) return 0;
     if (a->k == K_FONCTION) {
         if (a->nparams != b->nparams || a->variadique != b->variadique) return 0;
-        for (int i = 0; i < a->nparams; i++) if (!compatibles(a->params[i], b->params[i])) return 0;
+        for (int i = 0; i < a->nparams; i++) if (!compatibles(nu(a->params[i]), nu(b->params[i]))) return 0;
     }
     return compatibles(a->base, b->base);
 }
@@ -143,7 +145,7 @@ static Noeud *primaire(void)
         exige("(");
         Noeud *n = noeud(N_VA_ARG);
         n->g = valeur(affectation()); exige(",");
-        n->type = nom_de_type(); exige(")");
+        n->type = nu(nom_de_type()); exige(")");
         pas_long_double(n->type, m);
         if (!scalaire(n->type) && n->type->k != K_STRUCT) ERR_MOT(m, "va_arg : type non compile par c17");
         return n;

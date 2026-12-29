@@ -27,14 +27,16 @@ enum { S_TYPEDEF = 1, S_STATIC = 2, S_EXTERN = 4 };
 static Type *specificateurs(int *stockage)
 {
     Type *t = NULL;
-    int longs = 0, courts = 0, signe = 0, non_signe = 0, base = 0;   /* base : 1 void, 2 char, 3 int, 4 float, 5 double, 6 bool */
+    int longs = 0, courts = 0, signe = 0, non_signe = 0, q = 0, base = 0;   /* base : 1 void, 2 char, 3 int, 4 float, 5 double, 6 bool */
     for (;;) {
         if (accepte_attributs(NULL)) continue;
         if (mot->genre != T_IDENT) break;
         if (accepte("typedef")) { *stockage |= S_TYPEDEF; continue; }
         if (accepte("static")) { *stockage |= S_STATIC; continue; }
         if (accepte("extern")) { *stockage |= S_EXTERN; continue; }
-        if (accepte("const") || accepte("volatile") || accepte("restrict") || accepte("inline") || accepte("_Noreturn") || accepte("register") || accepte("auto")) continue;
+        if (accepte("const")) { q |= Q_CONST; continue; }
+        if (accepte("volatile")) { q |= Q_VOLATILE; continue; }
+        if (accepte("restrict") || accepte("inline") || accepte("_Noreturn") || accepte("register") || accepte("auto")) continue;
         if (accepte("_Alignas")) { exige("("); if (est_type(mot)) { int s = 0; char *n = NULL; declarateur(specificateurs(&s), &n); } else constante_entiere(); exige(")"); continue; }
         if (est(mot, "_Thread_local") || est(mot, "_Atomic") || est(mot, "_Complex")) ERR_MOT(mot, "%s n'est pas compile par c17", mot->t);
         if (accepte("void")) { base = 1; continue; }
@@ -65,14 +67,16 @@ static Type *specificateurs(int *stockage)
         }
         break;
     }
-    if (t) return t;
-    if (base == 1) return &t_void;
-    if (base == 6) return &t_bool;
-    if (base == 4) return &t_float;
-    if (base == 5) return longs ? &t_ldouble : &t_double;
-    if (base == 2) return non_signe ? &t_uchar : signe ? &t_schar : &t_char;
-    if (courts) return non_signe ? &t_ushort : &t_short;
-    if (longs > 1) return non_signe ? &t_ullong : &t_llong;
-    if (longs) return non_signe ? &t_ulong : &t_long;
-    return non_signe ? &t_uint : &t_int;        /* "int" implicite : signed, unsigned */
+    if (!t) {
+        if (base == 1) t = &t_void;
+        else if (base == 6) t = &t_bool;
+        else if (base == 4) t = &t_float;
+        else if (base == 5) t = longs ? &t_ldouble : &t_double;
+        else if (base == 2) t = non_signe ? &t_uchar : signe ? &t_schar : &t_char;
+        else if (courts) t = non_signe ? &t_ushort : &t_short;
+        else if (longs > 1) t = non_signe ? &t_ullong : &t_llong;
+        else if (longs) t = non_signe ? &t_ulong : &t_long;
+        else t = non_signe ? &t_uint : &t_int;        /* "int" implicite : signed, unsigned */
+    }
+    return qualifie(t, q);
 }

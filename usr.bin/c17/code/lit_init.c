@@ -29,7 +29,7 @@ static long lit_init(Type *t, long decal, Liste *l)
     if (t->k == K_TABLEAU) { attente = e; return init_liste(t, decal, l, 0); }
     if (!e) e = valeur(affectation());
     if (t->k == K_STRUCT) {
-        if (e->type == t) { element(l, decal, t, e); return 0; }
+        if (e->type == nu(t)) { element(l, decal, t, e); return 0; }
         attente = e;
         return init_liste(t, decal, l, 0);
     }

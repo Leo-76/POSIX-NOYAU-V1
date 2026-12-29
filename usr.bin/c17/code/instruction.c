@@ -100,7 +100,7 @@ static Noeud *instruction(void)
         if (!accepte(";")) {
             Noeud *e = valeur(expression());
             if (r->k == K_VOID) n->g = e;
-            else if (r->k == K_STRUCT) { if (e->type != r) ERR_MOT(n->mot, "structures de types differents"); n->g = e; }
+            else if (r->k == K_STRUCT) { if (e->type != nu(r)) ERR_MOT(n->mot, "structures de types differents"); n->g = e; }
             else { exige_scalaire(e); n->g = converti(e, r); }
             exige(";");
         }

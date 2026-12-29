@@ -11,6 +11,9 @@ typedef struct type {
     int est_union, complet;
     struct type **params; int nparams, variadique, ancien;
     char **noms;                    /* noms des parametres */
+    int nanciens;                   /* definition a l'ancienne : nombre de noms */
+    int qual;                       /* Q_CONST, Q_VOLATILE */
+    struct type *sans, *copies, *copie_suivante;      /* le type sans qualificatif, et ses formes qualifiees */
 } Type;
 struct membre { char *nom; Type *type; int offset; Membre *s; int bit, largeur; };   /* champ de bits : largeur > 0 */
 
@@ -20,6 +23,26 @@ static Type t_void = { K_VOID, 0, 1, 1 }, t_bool = { K_BOOL, 1, 1, 1 }, t_char =
 /* types distincts pour _Generic et les champs de bits, identiques par ailleurs */
 static Type t_schar = { K_CHAR, 0, 1, 1 }, t_llong = { K_LONG, 0, 8, 8 }, t_ullong = { K_LONG, 1, 8, 8 }, t_enum = { K_INT, 0, 4, 4 };
 
+enum { Q_CONST = 1, Q_VOLATILE = 2 };
+static Type *nu(Type *t) { return t->sans ? t->sans : t; }
+static Type *tableau(Type *b, long n);
+static Type *qualifie(Type *t, int q)
+{
+    if (!q) return t;
+    if (t->k == K_TABLEAU) return tableau(qualifie(t->base, q), t->n);
+    q |= t->qual;
+    Type *o = nu(t);
+    for (Type *c = o->copies; c; c = c->copie_suivante) if (c->qual == q) return c;
+    Type *c = zalloc(sizeof *c);
+    *c = *o; c->qual = q; c->sans = o; c->copies = NULL;
+    c->copie_suivante = o->copies; o->copies = c;
+    return c;
+}
+/* une structure completee apres coup : ses formes qualifiees le sont aussi */
+static void recopie_qualifies(Type *t)
+{
+    for (Type *c = t->copies; c; c = c->copie_suivante) { c->membres = t->membres; c->align = t->align; c->taille = t->taille; c->complet = t->complet; }
+}
 static Type *pointeur(Type *b) { Type *t = zalloc(sizeof *t); t->k = K_PTR; t->uns = 1; t->taille = t->align = 8; t->base = b; return t; }
 static Type *tableau(Type *b, long n)
 {
@@ -117,12 +140,12 @@ static Noeud *converti(Noeud *n, Type *t)
 {
     pas_long_double(t, n->mot); pas_long_double(n->type, n->mot);
     if ((reel(t) && n->type->k == K_PTR) || (t->k == K_PTR && reel(n->type))) ERR_MOT(n->mot, "conversion impossible entre un pointeur et un nombre a virgule");
-    Noeud *c = noeud(N_CONVERSION); c->mot = n->mot; c->g = n; c->type = t; return c;
+    Noeud *c = noeud(N_CONVERSION); c->mot = n->mot; c->g = n; c->type = nu(t); return c;
 }
 /* un tableau ou une fonction employes comme valeur deviennent des pointeurs */
 /* le champ de bits que designe ou modifie n, sinon NULL */
 static Membre *champ(Noeud *n) { return n->genre == N_MEMBRE && n->membre->largeur ? n->membre : NULL; }
-static int champ_non_signe(Membre *m) { return m->type->uns || m->type == &t_enum; }
+static int champ_non_signe(Membre *m) { return m->type->uns || nu(m->type) == &t_enum; }
 static Noeud *valeur(Noeud *n)
 {
     Membre *b = champ(n);
@@ -130,6 +153,7 @@ static Noeud *valeur(Noeud *n)
     if (b && b->largeur < 32 && n->type != &t_int) return converti(n, &t_int);
     if (n->type->k == K_TABLEAU) { Noeud *a = noeud(N_ADRESSE); a->g = n; a->type = pointeur(n->type->base); return a; }
     if (n->type->k == K_FONCTION) { Noeud *a = noeud(N_ADRESSE); a->g = n; a->type = pointeur(n->type); return a; }
+    n->type = nu(n->type);
     return n;
 }
 static void exige_scalaire(Noeud *n)
@@ -194,12 +218,12 @@ static Noeud *affecte(Noeud *a, Noeud *b, Mot *m)
     modifiable(a);
     b = valeur(b);
     if (a->type->k == K_STRUCT) {
-        if (b->type != a->type) ERR_MOT(m, "structures de types differents");
+        if (nu(b->type) != nu(a->type)) ERR_MOT(m, "structures de types differents");
     } else {
         exige_scalaire(a); exige_scalaire(b);
         b = converti(b, a->type);
     }
-    return binaire(N_AFFECTE, a, b, a->type);
+    return binaire(N_AFFECTE, a, b, nu(a->type));
 }
 
 /* ---------- declarations ---------- */
@@ -313,5 +337,6 @@ static Type *structure(int est_union)
     accepte_attributs(&force);
     if (force > al) al = force;
     t->membres = tete.s; t->align = al; t->taille = ((max + 7) / 8 + al - 1) / al * al; t->complet = 1;
+    recopie_qualifies(t);
     return t;
 }

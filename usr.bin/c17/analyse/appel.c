@@ -3,7 +3,11 @@ static Type *declarateur(Type *t, char **nom)
     accepte_attributs(NULL);
     while (accepte("*")) {
         t = pointeur(t);
-        while (accepte("const") || accepte("volatile") || accepte("restrict") || accepte_attributs(NULL)) { }
+        for (;;) {
+            if (accepte("const")) t = qualifie(t, Q_CONST);
+            else if (accepte("volatile")) t = qualifie(t, Q_VOLATILE);
+            else if (!accepte("restrict") && !accepte_attributs(NULL)) break;
+        }
     }
     if (est(mot, "(") && (est(mot->s, "*") || est(mot->s, "(") || (mot->s->genre == T_IDENT && !est_type(mot->s)))) {
         /* declarateur entre parentheses : on lit d'abord ce qui suit la parenthese fermante */
@@ -152,7 +156,7 @@ static Noeud *acces_membre(Noeud *g, Mot *m)
     if (!x) ERR_MOT(mot, "membre inconnu : %s", mot->t);
     avance();
     Noeud *n = noeud(N_MEMBRE);
-    n->g = g; n->membre = x; n->val = d; n->type = x->type;
+    n->g = g; n->membre = x; n->val = d; n->type = qualifie(x->type, g->type->qual);
     return n;
 }
 static Noeud *appel(Noeud *f)
@@ -170,7 +174,7 @@ static Noeud *appel(Noeud *f)
         Noeud *a = valeur(affectation());
         if (n >= tf->nparams && !tf->variadique) ERR_MOT(m, "trop d'arguments");
         if (a->type->k == K_STRUCT) {
-            if (n < tf->nparams && a->type != tf->params[n]) ERR_MOT(a->mot, "structures de types differents");
+            if (n < tf->nparams && a->type != nu(tf->params[n])) ERR_MOT(a->mot, "structures de types differents");
         } else {
             exige_scalaire(a);
             a = converti(a, n < tf->nparams ? tf->params[n] : promu_argument(a->type));
@@ -179,7 +183,7 @@ static Noeud *appel(Noeud *f)
     }
     if (n < tf->nparams) ERR_MOT(m, "pas assez d'arguments");
     Noeud *x = noeud(N_APPEL);
-    x->mot = m; x->g = cible; x->type = tf->base; x->val = n;
+    x->mot = m; x->g = cible; x->type = nu(tf->base); x->val = n;
     x->args = NULL;
     for (int i = n - 1; i >= 0; i--) { args[i]->suite = x->args; x->args = args[i]; }
     return x;

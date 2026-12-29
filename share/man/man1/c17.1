@@ -6,8 +6,7 @@ SYNOPSIS
 DESCRIPTION
     Compilateur du systeme ; il ne couvre pas tout le langage. Il compile les types entiers et les nombres
     float et double, les structures et unions (aussi par valeur), les champs de bits, les enumerations,
-    _Generic, les arguments variables et <math.h>. Le code produit suit l'ABI System V x86_64.
+    _Generic (const et volatile compris), les arguments variables, les definitions a l'ancienne et <math.h>. Le code produit suit l'ABI System V x86_64.
 
-    Ne sont pas compiles : long double, _Complex, _Atomic, _Thread_local, les tableaux de taille variable,
-    les definitions de fonctions a l'ancienne, l'assembleur en ligne et les extensions GNU. _Generic ne
-    tient pas compte de const ni de volatile.
+    Ne sont pas compiles : long double, _Complex, _Atomic, _Thread_local, les tableaux de taille variable, l'assembleur en
+    ligne et les extensions GNU.

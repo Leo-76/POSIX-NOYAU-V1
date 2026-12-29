@@ -1,9 +1,41 @@
 /* ---------- fonctions et unite de traduction ---------- */
+/* les declarations qui suivent f(a, b) ; rend le type de la definition, avec les parametres tels qu'ils
+   arrivent (promus, ou ceux d'un prototype deja vu) ; declares recoit les types ecrits */
+static Type *parametres_anciens(Type *t, Type *prototype, Type **declares)
+{
+    Type *d = zalloc(sizeof *d);
+    *d = *t; d->nparams = t->nanciens; d->variadique = 0;
+    d->params = zalloc(64 * sizeof *d->params);
+    while (!est(mot, "{")) {
+        int stockage = 0;
+        if (!est_type(mot)) ERR_MOT(mot, "declaration de parametre attendue avant « %s »", mot->t);
+        Type *base = specificateurs(&stockage);
+        do {
+            char *nom = NULL;
+            Type *pt = declarateur(base, &nom);
+            accepte_attributs(NULL);
+            int i = 0;
+            while (nom && i < t->nanciens && strcmp(t->noms[i], nom)) i++;
+            if (!nom || i == t->nanciens) ERR_MOT(mot, "%s n'est pas un parametre", nom ? nom : "?");
+            if (declares[i]) ERR_MOT(mot, "parametre declare deux fois : %s", nom);
+            declares[i] = ajuste_parametre(pt);
+        } while (accepte(","));
+        exige(";");
+    }
+    if (prototype && prototype->nparams != t->nanciens) ERR_MOT(mot, "le prototype n'a pas le meme nombre de parametres");
+    for (int i = 0; i < t->nanciens; i++) {
+        if (!declares[i]) declares[i] = &t_int;
+        d->params[i] = prototype ? prototype->params[i] : promu_argument(nu(declares[i]));
+    }
+    return d;
+}
 static void fonction(Var *v, char *nom, Type *t, int statique)
 {
     fonction_courante = v; nom_fonction = nom;
     cadre = 0; marques = NULL; va_zone = 0; va_gp = va_fp = va_pile = 0;
     Var *params[64];
+    Type *declares[64] = { 0 };
+    if (t->nanciens) t = parametres_anciens(t, v->type->k == K_FONCTION && !v->type->ancien ? v->type : NULL, declares);
     Place place[64];
     Compte k = { 0, 0, 0 };
     pointeur_resultat = 0;
@@ -15,7 +47,7 @@ static void fonction(Var *v, char *nom, Type *t, int statique)
         if (!t->noms[i]) ERR_MOT(mot, "parametre sans nom");
         pas_long_double(pt, mot);
         if (pt->k == K_STRUCT && !pt->complet) ERR_MOT(mot, "parametre de type incomplet");
-        params[i] = variable_locale(t->noms[i], pt);
+        params[i] = variable_locale(t->noms[i], declares[i] ? declares[i] : pt);
         long ou = 0;
         place[i] = place_argument(pt, &k, &ou);
         if (!place[i].n) params[i]->offset = 16 + ou;
@@ -43,6 +75,12 @@ static void fonction(Var *v, char *nom, Type *t, int statique)
         else o3(reg_[r][0], 0x89, reg_[r][1]);
         d32(params[i]->offset + 8 * j);
     }
+    for (int i = 0; i < t->nparams; i++)          /* a l'ancienne : un float est arrive en double */
+        if (declares[i] && reel(declares[i]) && declares[i]->taille == 4 && t->params[i]->taille == 8) {
+            o4(0xF2, 0x0F, 0x10, 0x85); d32(params[i]->offset);
+            o4(0xF2, 0x0F, 0x5A, 0xC0);
+            o4(0xF3, 0x0F, 0x11, 0x85); d32(params[i]->offset);
+        }
     if (va_zone) {
         for (int i = 0; i < 6; i++) { o3(reg_[i][0], 0x89, reg_[i][1]); d32(va_zone + 8 * i); }
         for (int i = 0; i < 8; i++) { o3(0x66, 0x0F, 0xD6); o1(0x85 | i << 3); d32(va_zone + 48 + 16 * i); }

@@ -8,6 +8,7 @@ static Noeud *conversion_exp(void)
         exige(")");
         if (est(mot, "{")) return postfixes(litteral_compose(t));
         Noeud *a = valeur(conversion_exp());
+        t = nu(t);
         if (t->k != K_VOID) {
             if (!scalaire(t)) ERR_MOT(m, "conversion impossible");
             exige_scalaire(a);
@@ -77,7 +78,7 @@ static Noeud *affectation(void)
         exige_scalaire(a); exige_scalaire(b);
         int g = comp[k].genre;
         Noeud *n = noeud(N_COMPOSE);
-        n->g = a; n->op = g; n->type = a->type; n->mot = m;
+        n->g = a; n->op = g; n->type = nu(a->type); n->mot = m;
         Type *t;
         if (g == N_MOD || g == N_ET || g == N_OU || g == N_XOR || g == N_DECG || g == N_DECD) { exige_entier(a); exige_entier(b); }
         if (a->type->k == K_PTR) {
@@ -85,8 +86,8 @@ static Noeud *affectation(void)
             exige_entier(b);
             t = &t_long;
             b = binaire(N_MUL, converti(b, t), constante(a->type->base->taille, t), t);
-        } else if (g == N_DECG || g == N_DECD) t = promu(a->type);
-        else { t = commun(a->type, b->type, m); b = converti(b, t); }
+        } else if (g == N_DECG || g == N_DECD) t = promu(nu(a->type));
+        else { t = commun(nu(a->type), b->type, m); b = converti(b, t); }
         n->d = b; n->c = constante(0, t);           /* n->c porte le type du calcul */
         return n;
     }
