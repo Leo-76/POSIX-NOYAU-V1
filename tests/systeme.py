@@ -59,6 +59,29 @@ res = [
     essai_apres(b"cat\n", "# efface en mode canonique", b"zzq#-fin\n\x04", b"\nzz-fin"),
     essai("stty sane retablit", b"stty sane; stty -a\n", b"erase = 127; kill = 21"),
 ]
+def essai_brut(nom, envoi, motif):
+    """Comme essai, mais sans retirer les retours chariot."""
+    global j
+    j = b""
+    for c in envoi:
+        q.stdin.write(bytes([c])); q.stdin.flush(); time.sleep(0.004)
+    fin = time.time() + 8
+    while time.time() < fin and motif not in j:
+        lit(0.2)
+    ok = motif in j
+    print("OK   " if ok else "ECHEC", nom)
+    if not ok:
+        print(repr(j))
+    lit(0.5)
+    return ok
+
+
+res += [
+    essai_brut("console : NL devient CR NL", b"printf 'A%s\\nB\\n' 1\n", b"A1\r\nB\r\n"),
+    essai_brut("stty -onlcr : NL seul", b"stty -onlcr; printf 'A%s\\nB\\n' 2; stty onlcr\n", b"A2\nB\n"),
+    essai_brut("stty ocrnl : CR devient NL", b"stty ocrnl; printf 'A%s\\rB' 3; stty -ocrnl; echo\n", b"A3\nB"),
+    essai_brut("stty -opost : rien n'est change", b"stty -opost; printf 'A%s\\nB' 4; stty opost; echo\n", b"A4\nB"),
+]
 q.kill()
 print("systeme : %d/%d" % (sum(res), len(res)))
 sys.exit(0 if all(res) else 1)

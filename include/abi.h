@@ -302,6 +302,8 @@ struct termios { u32 c_iflag, c_oflag, c_cflag, c_lflag; u8 c_cc[20]; u32 c_ispe
 #define IEXTEN 0100000
 #define OPOST 1
 #define ONLCR 4
+#define OCRNL 010
+#define ONLRET 040
 #define ISIG 1
 #define ICANON 2
 #define ECHO 8

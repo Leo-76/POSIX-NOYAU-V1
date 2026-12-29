@@ -14,4 +14,5 @@ void tty_init(void)
     serie = inb(COM + 5) != 0xFF;
     vga_raz();
     tty_neuf(CONSOLE);
+    CONSOLE->tio.c_oflag = OPOST | ONLCR;
 }

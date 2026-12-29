@@ -4,5 +4,5 @@ char *ttyname(int fd)
     struct stat s;
     if (!isatty(fd) || fstat(fd, &s)) return NULL;
     if (s.st_rdev >= 16 && s.st_rdev < 24) { pts[9] = (char)('0' + s.st_rdev - 16); return pts; }
-    return "/dev/tty";
+    return s.st_rdev == 1 ? "/dev/console" : "/dev/tty";
 }

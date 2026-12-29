@@ -165,6 +165,31 @@ static void getty(void)
     close(m);
 }
 
+/* ce que le maitre recoit quand l'esclave ecrit "a\r\nb" avec ces reglages de sortie */
+static int sortie(unsigned oflag, const char *voulu)
+{
+    int m = posix_openpt(O_RDWR | O_NOCTTY);
+    if (m < 0 || grantpt(m) || unlockpt(m)) return 0;
+    int e = open(ptsname(m), O_RDWR | O_NOCTTY);
+    struct termios t;
+    char r[32];
+    int bon = e >= 0 && !tcgetattr(e, &t);
+    t.c_oflag = oflag;
+    bon = bon && !tcsetattr(e, TCSANOW, &t) && write(e, "a\r\nb", 4) == 4;
+    ssize_t n = bon ? read(m, r, sizeof r) : 0;
+    close(e); close(m);
+    return n == (ssize_t)strlen(voulu) && !memcmp(r, voulu, n);
+}
+static void terminaux(void)
+{
+    V(ttyname(0) && !strcmp(ttyname(0), "/dev/console"));
+    V(sortie(OPOST | ONLCR, "a\r\r\nb"));
+    V(sortie(OPOST, "a\r\nb"));
+    V(sortie(OPOST | OCRNL, "a\n\nb"));
+    V(sortie(OPOST | OCRNL | ONLCR, "a\n\r\nb"));
+    V(sortie(OPOST | ONLRET, "a\r\nb"));
+    V(sortie(ONLCR | OCRNL, "a\r\nb"));                /* sans OPOST : rien n'est change */
+}
 /* ---------- un petit serveur de noms sur la boucle locale ---------- */
 static int question(const unsigned char *q, const char *nom)
 {
@@ -296,6 +321,7 @@ int main(void)
     signal(SIGPIPE, SIG_IGN);
     droits();
     groupes();
+    terminaux();
     getty();
     noms();
     interfaces();
