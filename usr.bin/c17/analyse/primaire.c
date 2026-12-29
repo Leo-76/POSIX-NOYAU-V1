@@ -157,6 +157,43 @@ static Noeud *integree_atomique(Mot *m)
     }
     return NULL;
 }
+/* __builtin_tgmath(fonctions reelles float, double, long double [, les complexes], arguments) : la fonction
+   suit le type le plus large des arguments generiques, un entier comptant pour un double */
+static Noeud *generique_maths(Mot *m)
+{
+    Noeud *f[6], *args[4];
+    int nf = 0, na = 0;
+    exige("(");
+    do {
+        Noeud *e = affectation();
+        if (e->type->k == K_FONCTION && !na && nf < 6) f[nf++] = e;
+        else if (na < 4) args[na++] = valeur(e);
+        else ERR_MOT(m, "__builtin_tgmath : trop d'arguments");
+    } while (accepte(","));
+    exige(")");
+    if ((nf != 3 && nf != 6) || !na || f[1]->type->nparams != na) ERR_MOT(m, "__builtin_tgmath mal employe");
+    Type *modele = f[1]->type;
+    int rang = 0, complexe = 0;
+    for (int i = 0; i < na; i++) {
+        Type *p = modele->params[i], *a = args[i]->type;
+        if (!reel(p) && !p->complexe) continue;
+        exige_scalaire(args[i]);
+        Type *r = a->complexe ? a->complexe : reel(a) ? a : &t_double;
+        int k = rang_de(r);
+        if (k > rang) rang = k;
+        if (a->complexe) complexe = 1;
+    }
+    if (complexe && nf == 3 && !modele->params[0]->complexe) ERR_MOT(m, "pas de forme complexe pour cette fonction");
+    Noeud *cible = valeur(f[rang + (complexe && nf == 6 ? 3 : 0)]);
+    Type *tf = cible->type->base;
+    Noeud *x = noeud(N_APPEL);
+    x->mot = m; x->g = cible; x->type = nu(tf->base); x->val = na;
+    for (int i = na - 1; i >= 0; i--) {
+        Noeud *a = converti(args[i], tf->params[i]);
+        a->suite = x->args; x->args = a;
+    }
+    return x;
+}
 static Noeud *primaire(void)
 {
     Mot *m = mot;
@@ -224,6 +261,7 @@ static Noeud *primaire(void)
     if (m->genre != T_IDENT) ERR_MOT(m, "expression attendue avant « %s »", m->t);
     avance();
     if (!strcmp(m->t, "_Generic")) return generique(m);
+    if (!strcmp(m->t, "__builtin_tgmath")) return generique_maths(m);
     if (!strcmp(m->t, "__func__")) {
         Var *v = chaine_anonyme(nom_fonction, (int)strlen(nom_fonction) + 1);
         Noeud *x = noeud(N_VAR);

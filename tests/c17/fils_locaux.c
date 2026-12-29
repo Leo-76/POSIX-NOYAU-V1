@@ -25,8 +25,11 @@ static void *travail(void *arg)
     bon &= compteur == 5 + 1000 * k && total == 499500 && s.a == k && tampon[99] == k && suivant() == 1001 && errno == k;
     return (void *)(long)bon;
 }
+static int fil_c11(void *arg) { total = 1; return *(int *)arg + (int)total; }
 int main(void)
 {
+    thrd_t th; int v = 41, rendu = 0;
+    VERIFIE(thrd_create(&th, fil_c11, &v) == thrd_success && thrd_join(th, &rendu) == thrd_success && rendu == 42);
     VERIFIE(compteur == 5 && total == 0 && s.l == 9 && autre == 41 && nom[5] == 't');
     compteur = 100; total = 3; errno = 0;
     pthread_t f[4];

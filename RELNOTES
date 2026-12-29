@@ -42,3 +42,4 @@ Ce qui a change (decembre 2026)
 - c17 : assembleur en ligne a la maniere de GNU ; as : lock, xadd, cmpxchg, mfence, lfence, sfence
 - c17 : long double (x87, ABI System V, printf %Lf, fonctions de <math.h>)
 - c17 : _Complex (float, double, long double) et <complex.h>
+- c17 : __builtin_tgmath, pour <tgmath.h> ; <threads.h> annonce
