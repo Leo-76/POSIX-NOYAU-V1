@@ -1,0 +1,10 @@
+inotifywait - attendre un changement de fichier
+
+SYNOPSIS
+    inotifywait [-m] fichier...
+
+DESCRIPTION
+    Surveille au plus 16 fichiers ou dossiers et ecrit le premier changement :
+    CREATE, DELETE (dans un dossier), MODIFY ou DELETE_SELF ; avec -m, continue.
+    Un renommage se voit comme CREATE puis DELETE ; les changements de droits
+    ne sont pas signales.

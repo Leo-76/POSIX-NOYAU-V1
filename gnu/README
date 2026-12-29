@@ -1,3 +1,5 @@
 Code des commandes a la maniere de GNU, sous la licence MIT du depot.
 Ce ne sont pas les sources GNU, qui n'ont ete ni reprises ni consultees.
 Seules quelques options documentees sont presentes (voir man).
+getfattr, setfattr, flock et inotifywait suivent sys/gnu/linux (ces noms
+viennent d'autres paquets que GNU sur les systemes Linux).

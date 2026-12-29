@@ -1,0 +1,9 @@
+flock - lancer une commande en tenant un verrou de fichier
+
+SYNOPSIS
+    flock [-s|-x] [-n] fichier commande [argument...]
+
+DESCRIPTION
+    Verrou exclusif (-x, par defaut) ou partage (-s) sur tout le fichier, cree
+    au besoin ; avec -n, echoue au lieu d'attendre. La commande ne recoit pas le
+    descripteur : le verrou est rendu quand elle se termine.
