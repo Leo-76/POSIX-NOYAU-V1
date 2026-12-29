@@ -7,7 +7,8 @@ DESCRIPTION
     Reserve a root. Ouvre /dev/terminal dans une nouvelle session, le remet en
     mode ordinaire, demande un nom puis lance login. Les comptes livres sont
     verrouilles : la session est refusee tant qu'aucun mot de passe n'est pose.
-    init ne lance pas getty : la console reste un shell root.
+    init ne le lance que sur les terminaux marques getty dans /etc/ttys ;
+    par defaut aucun : la console reste un shell root.
 
 VOIR AUSSI
-    login, passwd
+    init, login, passwd

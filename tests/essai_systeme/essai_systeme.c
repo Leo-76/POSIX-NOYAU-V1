@@ -2,6 +2,7 @@
    interfaces et diffusion. A lancer par root, sur une machine dont la pile IP est eteinte. */
 #include <libc.h>
 #include <poll.h>
+#include <utmpx.h>
 #include <stdlib.h>
 #include <sys/mman.h>
 #include <unistd.h>
@@ -190,6 +191,45 @@ static void terminaux(void)
     V(sortie(OPOST | ONLRET, "a\r\nb"));
     V(sortie(ONLCR | OCRNL, "a\r\nb"));                /* sans OPOST : rien n'est change */
 }
+static int ecrit_ttys(const char *texte)
+{
+    int f = open("/etc/ttys", O_WRONLY | O_TRUNC);
+    int bon = f >= 0 && write(f, texte, strlen(texte)) == (ssize_t)strlen(texte);
+    close(f);
+    return bon && !kill(1, SIGHUP);
+}
+static void init_lance_getty(void)
+{
+    struct utmpx *u;
+    int demarrage = 0;
+    setutxent();
+    while ((u = getutxent())) if (u->ut_type == BOOT_TIME && u->ut_tv.tv_sec > 0) demarrage++;
+    endutxent();
+    V(demarrage == 1);
+
+    char avant[1024];
+    int f = open("/etc/ttys", O_RDONLY);
+    ssize_t n = read(f, avant, sizeof avant - 1);
+    close(f);
+    V(n > 0);
+    avant[n > 0 ? n : 0] = 0;
+    int m = posix_openpt(O_RDWR | O_NOCTTY);
+    V(m >= 0 && !grantpt(m) && !unlockpt(m) && !strcmp(ptsname(m), "/dev/pts/0"));
+    V(ecrit_ttys("pts/0 getty\n") && attend(m, "login : "));
+    V(write(m, "invite\n", 7) == 7 && attend(m, "Mot de passe : "));
+    sleep(3);                                            /* au-dela de ce qu'init tient pour un arret rapide */
+    V(write(m, "rien\n", 5) == 5 && attend(m, "login: refuse"));
+    sleep(2);                                             /* entre deux getty, l'esclave est ferme */
+    V(attend(m, "login : "));                            /* init relance getty */
+    V(ecrit_ttys(avant));                                /* et l'arrete quand la ligne est retiree */
+    sleep(1);
+    struct pollfd p = { m, POLLIN, 0 };
+    char t[256];
+    while (poll(&p, 1, 0) > 0 && read(m, t, sizeof t) > 0) { }
+    write(m, "\n", 1);
+    V(!attend(m, "login : "));
+    close(m);
+}
 /* ---------- un petit serveur de noms sur la boucle locale ---------- */
 static int question(const unsigned char *q, const char *nom)
 {
@@ -323,6 +363,7 @@ int main(void)
     groupes();
     terminaux();
     getty();
+    init_lance_getty();
     noms();
     interfaces();
     printf("essai_systeme : %d/%d\n", total - echecs, total);

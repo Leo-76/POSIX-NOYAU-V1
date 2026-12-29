@@ -82,6 +82,11 @@ res += [
     essai_brut("stty ocrnl : CR devient NL", b"stty ocrnl; printf 'A%s\\rB' 3; stty -ocrnl; echo\n", b"A3\nB"),
     essai_brut("stty -opost : rien n'est change", b"stty -opost; printf 'A%s\\nB' 4; stty opost; echo\n", b"A4\nB"),
 ]
+res += [
+    essai("console getty : annonce apres la fin du shell", b"echo 'console getty' >/etc/ttys; kill -HUP 1; sleep 1; exit\n", b"\nlogin : "),
+    essai("... les comptes livres restent verrouilles", b"root\n", b"Mot de passe : "),
+    essai("... session refusee, getty relance", b"rien\n", b"login: refuse"),
+]
 q.kill()
 print("systeme : %d/%d" % (sum(res), len(res)))
 sys.exit(0 if all(res) else 1)

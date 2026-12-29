@@ -1,4 +1,4 @@
-/* comptes ouverts, dans /var/run/utmpx ; les programmes d'ouverture de session n'y ecrivent pas encore */
+/* comptes ouverts et heure du demarrage, dans /var/run/utmpx (init, login) */
 #ifndef UTMPX_H
 #define UTMPX_H
 #include "libc.h"

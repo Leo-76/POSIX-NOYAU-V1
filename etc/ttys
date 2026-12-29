@@ -1,0 +1,5 @@
+# terminaux sur lesquels init lance getty : "nom getty" ou "nom off" ; puis kill -HUP 1.
+# Sans "console getty", la console garde un shell root. Les comptes livres sont verrouilles :
+# poser un mot de passe (passwd nom) avant de mettre la console en getty.
+console off
+pts/0   off
