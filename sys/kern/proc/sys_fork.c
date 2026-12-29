@@ -20,6 +20,7 @@ int sys_fork(void)
     memcpy(p->nom, cur->nom, sizeof p->nom);
     memcpy(p->login, cur->login, sizeof p->login);
     p->trace = cur->trace ? iget(cur->trace) : NULL;
+    p->sugid = cur->sugid; p->sans_trace = cur->sans_trace; p->sans_privilege = cur->sans_privilege;
     p->uid = cur->uid; p->euid = cur->euid; p->suid = cur->suid;
     p->gid = cur->gid; p->egid = cur->egid; p->sgid = cur->sgid;
     memcpy(p->groupes, cur->groupes, sizeof p->groupes); p->ngroupes = cur->ngroupes;

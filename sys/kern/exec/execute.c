@@ -120,8 +120,12 @@ static long execute(const char *chemin, struct inode *donne)
     if (((ip->mode & S_ISUID) && ip->uid != cur->euid) || ((ip->mode & S_ISGID) && ip->gid != cur->egid)) trace_arrete(cur), cur->suivi = 0, prof_arrete(cur);
     prof_libere(cur);
     if (cur->suivi) signal_envoie(cur, SIGTRAP);
-    if (ip->mode & S_ISUID) cur->euid = ip->uid;
-    if (ip->mode & S_ISGID) cur->egid = ip->gid;
+    /* PROC_NO_NEW_PRIVS : les bits set-uid et set-gid sont ignores */
+    if ((ip->mode & S_ISUID) && !cur->sans_privilege) cur->euid = ip->uid;
+    if ((ip->mode & S_ISGID) && !cur->sans_privilege) cur->egid = ip->gid;
+    cur->sugid = cur->euid != cur->uid || cur->egid != cur->gid;
+    if (cur->sugid) cur->sig_pere = 0;
+    if (cur->sans_trace == 1) cur->sans_trace = 0;      /* PROC_TRACE_CTL_DISABLE cesse a execve */
     cur->suid = cur->euid; cur->sgid = cur->egid;
     cur->a_exec = 1;
     fpu_rend(fpu_neuf);
