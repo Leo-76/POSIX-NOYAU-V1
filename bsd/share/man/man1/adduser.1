@@ -1,0 +1,12 @@
+adduser - creer un compte
+
+SYNOPSIS
+    adduser [-u numero] [-g groupe] [-c commentaire] [-d dossier] [-s shell] nom
+
+DESCRIPTION
+    Ajoute le compte a /etc/passwd, son groupe a /etc/group et cree son dossier.
+    Le compte est verrouille (* dans /etc/shadow) : root lui donne ensuite un mot
+    de passe avec passwd nom. Reserve a root.
+
+VOIR AUSSI
+    passwd, vipw

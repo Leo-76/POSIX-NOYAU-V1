@@ -1,4 +1,5 @@
 #include "libc.h"
+#include <sys/reboot.h>
 #include "base/__brut.c"
 #include "base/syscall.c"
 #include "base/read.c"
@@ -15,6 +16,8 @@
 #include "base/fstat.c"
 #include "base/access.c"
 #include "base/chdir.c"
+#include "base/chroot.c"
+#include "base/reboot.c"
 #include "base/getcwd.c"
 #include "base/mkdir.c"
 #include "base/rmdir.c"

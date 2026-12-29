@@ -1,0 +1,12 @@
+service - commander les services
+
+SYNOPSIS
+    service -l | nom start|stop|restart|status
+
+DESCRIPTION
+    Les services sont les scripts de /etc/rc.d, lances avec un environnement neuf.
+    -l les liste. Deux sont fournis : cron et syslogd. Aucun n'est active au
+    demarrage par ce mecanisme (init lance cron).
+
+VOIR AUSSI
+    daemon

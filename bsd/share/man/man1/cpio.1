@@ -1,0 +1,16 @@
+cpio - archives cpio
+
+SYNOPSIS
+    cpio -o [-v] [-H odc|newc] | -i [-tdmuv] [motif...] | -p [-dmuv] dossier
+
+DESCRIPTION
+    -o lit des noms sur l'entree et ecrit une archive (format odc par defaut,
+    newc avec -H newc). -i extrait, -t liste sans extraire. -p copie les fichiers
+    nommes dans un dossier. -d cree les dossiers, -m garde les dates, -u remplace
+    les fichiers plus recents. Les noms absolus sont rendus relatifs ; un nom
+    avec .. ou passant par un lien symbolique est refuse. Les liens physiques
+    deviennent des fichiers distincts ; les fichiers speciaux ne sont pas
+    restaures. Exemple : find . | cpio -o > /tmp/a.cpio
+
+VOIR AUSSI
+    pax, tar

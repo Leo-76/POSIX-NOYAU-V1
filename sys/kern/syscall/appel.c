@@ -73,6 +73,7 @@ static long appel(struct cadre *c)
     case SYS_fchdir: {
         if (!(f = fd_get((int)a))) return -EBADF;
         if (!(ip = f->ip) || !S_ISDIR(ip->mode)) return -ENOTDIR;
+        if (!fs_sous_racine(ip)) return -EPERM;
         if ((r = permission(ip, X_OK))) return r;
         iget(ip); iput(cur->cwd); cur->cwd = ip;
         return 0;
@@ -282,6 +283,33 @@ static long appel(struct cadre *c)
         if ((r = permission(ip, X_OK))) return r;
         iget(ip); iput(cur->cwd); cur->cwd = ip;
         return 0;
+    }
+    case SYS_chroot: {
+        CHEMIN(p, a);
+        if (cur->euid) return -EPERM;
+        if ((r = namei(p, &ip))) return r;
+        if (!S_ISDIR(ip->mode)) return -ENOTDIR;
+        iget(ip);
+        if (cur->prac) iput(cur->prac);
+        cur->prac = ip;
+        if (!fs_sous_racine(cur->cwd)) { iput(cur->cwd); cur->cwd = iget(ip); }     /* rien ne reste dehors */
+        return 0;
+    }
+    case SYS_reboot: {
+        if (cur->euid) return -EPERM;
+        if (a != REBOOT_MAGIE || b != REBOOT_MAGIE2) return -EINVAL;
+        if (d != REBOOT_RELANCE && d != REBOOT_ARRET && d != REBOOT_ETEINT) return -EINVAL;
+        disque_sync();
+        kprintf("[noyau] %s\n", d == REBOOT_RELANCE ? "redemarrage" : "arret");
+        __asm__ volatile("cli");
+        if (d == REBOOT_RELANCE) {
+            outb(0x64, 0xFE);                  /* le controleur du clavier relance la machine */
+            static const struct { u16 n; u64 b; } __attribute__((packed)) vide = { 0, 0 };
+            for (volatile int i = 0; i < 1000000; i++) { }
+            __asm__ volatile("lidt %0; int3" :: "m"(vide));   /* sinon : faute triple */
+        }
+        if (d == REBOOT_ETEINT) outw(0x604, 0x2000);
+        for (;;) __asm__ volatile("hlt");
     }
     case SYS_rename: { CHEMIN(p, a); CHEMIN(q, b); return fs_rename(p, q); }
     case SYS_link: { CHEMIN(p, a); CHEMIN(q, b); return fs_link(p, q); }

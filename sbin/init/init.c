@@ -1,5 +1,6 @@
 /* init (pid 1) : ouvre la console, relance le shell, recueille les orphelins */
 #include <libc.h>
+#include <utmpx.h>
 int main(void)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -11,6 +12,9 @@ int main(void)
         pid_t sh = fork();
         if (sh == 0) {
             setsid(); tcsetpgrp(0, getpgrp());
+            struct utmpx u = { .ut_type = USER_PROCESS, .ut_pid = getpid(), .ut_line = "console", .ut_id = "co", .ut_user = "root" };
+            u.ut_tv.tv_sec = time(NULL);
+            pututxline(&u);                    /* la session de la console, pour who et users */
             execlp("sh", "sh", (char *)0);
             perror("init: sh"); _exit(127);
         }

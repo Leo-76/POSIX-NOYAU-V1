@@ -1,0 +1,12 @@
+domainname - nom de domaine NIS
+
+SYNOPSIS
+    domainname [nom]
+
+DESCRIPTION
+    Affiche le nom de domaine NIS, vide au demarrage. Root peut le poser ; "" l'efface.
+    La valeur est aussi lisible par sysctl kern.domainname. Aucun service NIS
+    n'existe : ce nom n'est qu'une valeur gardee par le noyau.
+
+VOIR AUSSI
+    hostname, sysctl

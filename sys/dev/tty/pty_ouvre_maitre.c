@@ -4,7 +4,10 @@ static void esclave_rend(int n, u32 uid, u32 gid, u32 mode)
 {
     char nom[16]; struct inode *ip;
     nom_esclave(nom, n);
-    if (!namei(nom, &ip)) ip->uid = uid, ip->gid = gid, ip->mode = S_IFCHR | mode, ip->ctime = maintenant();
+    struct inode *prison = cur ? cur->prac : NULL; if (cur) cur->prac = NULL;     /* /dev est celui de la machine */
+    int absent = namei(nom, &ip);
+    if (cur) cur->prac = prison;
+    if (!absent) ip->uid = uid, ip->gid = gid, ip->mode = S_IFCHR | mode, ip->ctime = maintenant();
 }
 /* ouverture de /dev/ptmx : le fichier recoit un inode sans nom qui designe le maitre */
 int pty_ouvre_maitre(struct file *f)

@@ -19,6 +19,10 @@
 - à la manière de Darwin (`xnu/`) : `sw_vers`, `sysctl`, `vm_stat`
 - à la manière de BSD (`bsd/`) : `jot`, `lam`, `rs`, `printenv`, `whoami`, `mktemp`, `hostname`, `groups`, `uptime`,
   `column`, `hexdump`, `dmesg`, `pgrep`, `pkill`, `killall`, `getopt`, `uuidgen`, `whereis`, `colrm`, `fsync`
+- à la manière de BSD, processus et machine : `pwait`, `domainname`, `top`, `users`, `daemon`, `service`, `lockf`,
+  `script`, `reboot`, `shutdown`, `chroot`, `fsck`
+- à la manière de BSD, textes et fichiers : `less`, `cpio`, `gzip` (et `gunzip`), `number`, `caesar`, `pom`
+- à la manière de BSD, administration : `adduser`, `vipw`, `nologin`, `syslogd`, `zdump` (sans heure d'été)
 
 ## Tâches différées
 

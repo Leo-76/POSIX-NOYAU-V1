@@ -9,6 +9,8 @@
 #include <glob.h>
 #include <ftw.h>
 #include <syslog.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <langinfo.h>
 #include "divers/poll.c"
 #include "divers/writev.c"

@@ -1,0 +1,14 @@
+syslogd - collecteur du journal
+
+SYNOPSIS
+    syslogd [-F] [-f reglages] [-p prise] [-P fichier]
+
+DESCRIPTION
+    Recoit sur /dev/log les messages de syslog(3) et les range d'apres
+    /etc/syslog.conf, dont chaque ligne donne categorie.niveau[;...] puis un
+    fichier (* : tous, none : aucun ; un niveau retient les plus graves). SIGHUP
+    relit les reglages, SIGTERM arrete. -F reste au premier plan. Sans syslogd,
+    syslog(3) ecrit directement dans /var/log/messages. Pas de reseau.
+
+VOIR AUSSI
+    logger, service

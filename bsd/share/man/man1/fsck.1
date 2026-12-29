@@ -1,0 +1,14 @@
+fsck - verifier et reparer un systeme de fichiers de /disque
+
+SYNOPSIS
+    fsck [-n|-y] peripherique|fichier
+
+DESCRIPTION
+    Verifie les blocs, les entrees des dossiers, les inodes hors d'atteinte, les
+    nombres de liens et la carte des blocs. -n (par defaut) signale sans ecrire,
+    -y repare : un inode hors d'atteinte est rattache a la racine sous le nom
+    orphelin.N. Code 0 : sain ; 1 : defauts corriges ; 4 : defauts laisses ;
+    8 : verification impossible. Le disque ne doit pas etre monte.
+
+VOIR AUSSI
+    icheck, dcheck, mkfs

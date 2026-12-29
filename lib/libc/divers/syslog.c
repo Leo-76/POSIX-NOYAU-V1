@@ -1,3 +1,16 @@
+/* au collecteur (syslogd) s'il ecoute sur /dev/log ; 0 s'il a pris le message */
+static int au_collecteur(int priorite, const char *l, size_t n)
+{
+    struct sockaddr_un a = { .sun_family = AF_UNIX };
+    strcpy(a.sun_path, "/dev/log");
+    char m[528];
+    int k = snprintf(m, sizeof m, "<%d>%.*s", priorite, (int)n, l);
+    int s = socket(AF_UNIX, SOCK_DGRAM, 0);
+    if (s < 0) return -1;
+    int r = connect(s, (struct sockaddr *)&a, sizeof a) || send(s, m, k, 0) != k;
+    close(s);
+    return r ? -1 : 0;
+}
 void syslog(int priorite, const char *format, ...)
 {
     int err = errno;
@@ -17,6 +30,8 @@ void syslog(int priorite, const char *format, ...)
     n += snprintf(l + n, sizeof l - n, ": ");
     va_list a; va_start(a, format); n += vsnprintf(l + n, sizeof l - n - 1, f, a); va_end(a);
     if (n > (int)sizeof l - 2) n = sizeof l - 2;
+    int complete = (priorite & 7) | (priorite & ~7 ? priorite & ~7 : origine);
+    if (!au_collecteur(complete, l, n)) { errno = err; return; }
     l[n++] = '\n';
     int d = open("/var/log/messages", O_WRONLY | O_APPEND);
     if (d < 0 && (options_journal & LOG_CONS)) d = open("/dev/console", O_WRONLY);

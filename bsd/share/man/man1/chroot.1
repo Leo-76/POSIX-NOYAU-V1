@@ -1,0 +1,14 @@
+chroot - lancer une commande avec une autre racine
+
+SYNOPSIS
+    chroot [-u utilisateur] [-g groupe] dossier [commande [argument...]]
+
+DESCRIPTION
+    Fait de dossier la racine de la commande (par defaut /bin/sh, cherche dedans) :
+    les chemins absolus, les liens et .. ne sortent pas de ce dossier, et les
+    dossiers ouverts auparavant ne servent plus au dehors. Reserve a root. Ce
+    n'est pas un bac a sable : un root enferme garde les signaux, les montages et
+    mknod ; lui retirer root avec -u.
+
+VOIR AUSSI
+    su

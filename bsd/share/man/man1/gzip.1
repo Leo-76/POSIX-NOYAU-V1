@@ -1,0 +1,13 @@
+gzip - compresser au format gzip
+
+SYNOPSIS
+    gzip [-cdfklqtv] [-1..-9] [fichier...] ; gunzip [fichier...]
+
+DESCRIPTION
+    Remplace fichier par fichier.gz (deflate), ou l'inverse avec -d et gunzip. -c
+    ecrit sur la sortie, -k garde l'original, -f ecrase, -t verifie, -l donne les
+    tailles (du dernier membre), -v le gain, -1 a -9 la vitesse ou le taux (6 par
+    defaut). Sans fichier, filtre l'entree.
+
+VOIR AUSSI
+    compress, zcat

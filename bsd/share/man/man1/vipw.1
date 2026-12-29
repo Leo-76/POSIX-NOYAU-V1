@@ -1,0 +1,12 @@
+vipw - modifier /etc/passwd sans risque
+
+SYNOPSIS
+    vipw [-e editeur]
+
+DESCRIPTION
+    Copie /etc/passwd sous le verrou /etc/ptmp, lance l'editeur ($EDITOR, sinon
+    vi), puis installe la copie si chaque ligne a sept champs corrects et si root
+    reste. Sinon rien n'est change. Reserve a root.
+
+VOIR AUSSI
+    adduser

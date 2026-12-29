@@ -10,7 +10,13 @@ int fs_disque_monte(void) { return racine_disque != NULL; }
 long fs_monte(void)
 {
     if (racine_disque) return -EBUSY;
-    if (!point_montage && (fs_mkdir("/disque", 0755), namei("/disque", &point_montage))) return -ENOENT;
+    if (!point_montage) {
+        struct inode *prison = cur->prac; cur->prac = NULL;
+        fs_mkdir("/disque", 0755);
+        int r = namei("/disque", &point_montage);
+        cur->prac = prison;
+        if (r) return -ENOENT;
+    }
     if (!(racine_disque = disque_monte())) return -EINVAL;
     iget(racine_disque), iget(point_montage);
     return 0;

@@ -51,7 +51,8 @@ struct proc {
     u64 *pml4;
     struct file *fd[OPEN_MAX]; u32 cloexec;
     u32 groupes[NGROUPS_MAX]; int ngroupes;
-    struct inode *cwd; struct inode *at_base[2]; const char *at_chemin[2]; int at_n;   /* appels *at */
+    struct inode *cwd; struct inode *prac;   /* racine posee par chroot ; NULL : la vraie */
+    struct inode *at_base[2]; const char *at_chemin[2]; int at_n;   /* appels *at */
     u32 umask, uid, euid, suid, gid, egid, sgid;
     u64 brk_debut, brk;
     struct region regions[NREGION];
@@ -173,6 +174,7 @@ int fs_cree(const char *, u32 mode, u32 rdev, struct inode **);
 int fs_link(const char *, const char *); int fs_unlink(const char *); int fs_rmdir(const char *);
 int fs_mkdir(const char *, u32); int fs_rename(const char *, const char *);
 int fs_getcwd(struct inode *, char *, u64);
+int fs_sous_racine(struct inode *);     /* le dossier est-il sous la racine du processus ? */
 u32 fs_nb_inodes(void);
 time_t maintenant(void);
 

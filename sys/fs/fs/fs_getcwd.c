@@ -1,7 +1,9 @@
 int fs_getcwd(struct inode *d, char *buf, u64 n)
 {
     char t[PATH_MAX]; u64 debut = sizeof t - 1; t[debut] = 0;
-    while (d != racine) {
+    struct inode *limite = ma_racine();
+    while (d != limite) {
+        if (d == racine) return -ENOENT;          /* hors de la racine du processus */
         struct inode *p; struct entree e; int vu = 0;
         if (racine_disque && d == racine_disque) d = point_montage;      /* son nom est celui du point de montage */
         if (dir_cherche(d, "..", &p)) return -ENOENT;

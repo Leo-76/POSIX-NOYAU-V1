@@ -2,6 +2,7 @@
 #include <libc.h>
 #include <auth.h>
 #include <crypto.h>
+#include <utmpx.h>
 
 int main(int ac, char **av)
 {
@@ -17,6 +18,14 @@ int main(int ac, char **av)
     int faux = lit_secret("Mot de passe : ", s, sizeof s) || shadow_lit(nom, e) || verifie_mdp(s, e);
     efface_secret(s, sizeof s);
     if (faux) { sleep(1); dprintf(2, "login: refuse\n"); return 1; }
+    /* la session est notee (who, users) : le shell garde ce numero de processus */
+    struct utmpx u = { .ut_type = USER_PROCESS, .ut_pid = getpid() };
+    const char *tn = isatty(0) ? ttyname(0) : NULL;
+    strlcpy(u.ut_line, tn && !strncmp(tn, "/dev/", 5) ? tn + 5 : "?", sizeof u.ut_line);
+    strlcpy(u.ut_id, u.ut_line, sizeof u.ut_id);
+    strlcpy(u.ut_user, nom, sizeof u.ut_user);
+    u.ut_tv.tv_sec = time(NULL);
+    pututxline(&u);
     devient(nom, NULL);
     dprintf(2, "login: impossible d'ouvrir la session\n");
     return 1;

@@ -84,6 +84,7 @@ static long depart_de(u64 dfd, u64 uchemin, struct inode **base)
     struct file *f = fd_get((int)dfd);
     if (!f) return -EBADF;
     if (!f->ip || !S_ISDIR(f->ip->mode)) return -ENOTDIR;
+    if (!fs_sous_racine(f->ip)) return -EPERM;       /* ouvert avant un chroot */
     *base = f->ip;
     return 0;
 }

@@ -1,0 +1,19 @@
+#!/bin/sh
+# le collecteur du journal
+pid=/var/run/syslogd.pid
+vivant() { [ -f $pid ] && kill -0 $(cat $pid) 2>/dev/null; }
+case $1 in
+start)
+    if vivant; then echo "syslogd deja lance"; exit 1; fi
+    syslogd && echo "syslogd lance" ;;
+stop)
+    if ! vivant; then echo "syslogd arrete"; exit 1; fi
+    kill $(cat $pid) && pwait -t 5 $(cat $pid 2>/dev/null) 2>/dev/null
+    echo "syslogd arrete" ;;
+status)
+    if vivant; then echo "syslogd en marche"; else echo "syslogd arrete"; exit 1; fi ;;
+restart)
+    $0 stop; $0 start ;;
+*)
+    echo "usage: $0 start|stop|restart|status" >&2; exit 2 ;;
+esac

@@ -23,6 +23,7 @@
 #include <sha512.h>
 #include <execinfo.h>
 #include <sys/tree.h>
+#include <sys/reboot.h>
 
 static int total, bons;
 static void v(const char *nom, int ok)
@@ -916,8 +917,49 @@ static void essais_arbres(void)
     v("arbres : vides par le parcours", ok_rb && RB_EMPTY(&r) && SPLAY_EMPTY(&s));
 }
 
-int main(void)
+/* chroot : rien au dehors ne reste atteignable, meme par ce qui etait ouvert avant ; a lancer par root */
+static void essais_chroot(void)
 {
+    mkdir("/tmp/prison", 0755); mkdir("/tmp/prison/dedans", 0755); mkdir("/tmp/dehors.d", 0755);
+    int d = open("/tmp/dehors.d", O_RDONLY), t = open("/tmp/dehors.d/temoin", O_WRONLY | O_CREAT, 0644);
+    close(t);
+    pid_t fils = fork();
+    if (!fils) {
+        char c[64];
+        struct stat s, r;
+        chdir("/tmp/dehors.d");
+        v("chroot : appel", !chroot("/tmp/prison"));
+        v("chroot : dossier courant ramene", getcwd(c, sizeof c) && !strcmp(c, "/"));
+        v("chroot : .. ne sort pas", !stat("/../../..", &s) && !stat("/", &r) && s.st_ino == r.st_ino);
+        v("chroot : chemin du dehors", stat("/tmp/dehors.d/temoin", &s) && errno == ENOENT);
+        symlink("/../../tmp/dehors.d", "/lien");
+        v("chroot : lien absolu", stat("/lien/temoin", &s) && errno == ENOENT);
+        symlink("../../../tmp/dehors.d", "/dedans/lien");
+        v("chroot : lien relatif", stat("/dedans/lien/temoin", &s) && errno == ENOENT);
+        v("chroot : openat d'avant", openat(d, "temoin", O_RDONLY) < 0 && errno == EPERM);
+        v("chroot : fchdir d'avant", fchdir(d) && errno == EPERM);
+        v("chroot : getcwd dedans", !chdir("dedans") && getcwd(c, sizeof c) && !strcmp(c, "/dedans"));
+        v("chroot : sans root", !setuid(1000) && chroot("/dedans") && errno == EPERM);
+        v("reboot : sans root", reboot(RB_AUTOBOOT) && errno == EPERM);
+        printf("chroot : %d/%d\n", bons, total);
+        fflush(stdout);
+        _exit(bons != total);
+    }
+    int e = 1;
+    waitpid(fils, &e, 0);
+    v("chroot : fils", WIFEXITED(e) && !WEXITSTATUS(e));
+    v("reboot : demande inconnue", reboot(1234) && errno == EINVAL);
+    unlink("/tmp/prison/lien"); unlink("/tmp/prison/dedans/lien"); rmdir("/tmp/prison/dedans"); rmdir("/tmp/prison");
+    unlink("/tmp/dehors.d/temoin"); rmdir("/tmp/dehors.d");
+    close(d);
+}
+
+int main(int ac, char **av)
+{
+    if (ac > 1 && !strcmp(av[1], "chroot")) {        /* seul : essai demandant root */
+        essais_chroot();
+        return bons != total;
+    }
     essais_posix();
     codages();
     essais_json();

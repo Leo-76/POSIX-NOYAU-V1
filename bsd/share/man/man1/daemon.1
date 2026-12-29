@@ -1,0 +1,13 @@
+daemon - lancer une commande en demon
+
+SYNOPSIS
+    daemon [-cfr] [-p fichier] [-P fichier] [-o fichier] commande [argument...]
+
+DESCRIPTION
+    Detache la commande du terminal. -c la lance depuis /, -f ferme ses sorties
+    (/dev/null), -o les ajoute a un fichier, -p note son numero, -P celui du
+    surveillant, -r la relance quand elle finit (un SIGTERM au surveillant arrete
+    le tout). Code 3 si le fichier de numero designe un processus vivant.
+
+VOIR AUSSI
+    nohup, service

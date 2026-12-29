@@ -1,0 +1,15 @@
+#!/bin/sh
+# le demon des travaux differes, lance au demarrage par init
+case $1 in
+start)
+    if pgrep -x cron >/dev/null; then echo "cron deja lance"; exit 1; fi
+    daemon -f /bin/cron && echo "cron lance" ;;
+stop)
+    pkill -x cron && echo "cron arrete" ;;
+status)
+    if pgrep -x cron >/dev/null; then echo "cron en marche"; else echo "cron arrete"; exit 1; fi ;;
+restart)
+    $0 stop; $0 start ;;
+*)
+    echo "usage: $0 start|stop|restart|status" >&2; exit 2 ;;
+esac

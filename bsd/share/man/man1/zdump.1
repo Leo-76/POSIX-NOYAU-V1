@@ -1,0 +1,13 @@
+zdump - heure dans des zones
+
+SYNOPSIS
+    zdump [-t secondes] zone|TZ...
+
+DESCRIPTION
+    Ecrit l'heure actuelle (ou celle de -t) dans chaque zone de
+    /usr/share/zoneinfo/zones.tab, ou pour une valeur de TZ. La bibliotheque
+    ignore l'heure d'ete : il n'y a pas de liste des changements d'heure (-v), et
+    les decalages non entiers sont refuses.
+
+VOIR AUSSI
+    tzsel, date

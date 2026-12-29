@@ -1,0 +1,14 @@
+pwait - attendre la fin de processus
+
+SYNOPSIS
+    pwait [-ov] [-t delai[s|m|h]] pid...
+
+DESCRIPTION
+    Attend que les processus indiques soient termines, meme s'ils ne sont pas des
+    fils. -o rend la main des le premier, -v ecrit chaque fin, -t limite
+    l'attente. Code 0, 124 si le delai expire, 1 si aucun processus n'existe.
+    La table des processus est relue 20 fois par seconde : le code de sortie des
+    processus attendus n'est pas connu.
+
+VOIR AUSSI
+    wait, pgrep

@@ -1,10 +1,10 @@
 /* les fichiers de etc/, incorpores au noyau (tools/incorpore_etc.sh) */
 #define ETC(n) extern const char etc_##n[], etc_##n##_fin[];
-ETC(passwd) ETC(group) ETC(hosts) ETC(networks) ETC(protocols) ETC(services) ETC(motd) ETC(aide) ETC(shadow)
+ETC(passwd) ETC(group) ETC(hosts) ETC(networks) ETC(protocols) ETC(services) ETC(motd) ETC(aide) ETC(shadow) ETC(syslog_conf) ETC(syslogd) ETC(cron)
 
 static void installe(void)
 {
-    static const char *dirs[] = { "/bin", "/dev", "/tmp", "/etc", "/home", "/home/invite", "/dev/shm", "/dev/mqueue", "/dev/sem", "/var", "/var/log", "/var/run" };
+    static const char *dirs[] = { "/bin", "/dev", "/tmp", "/etc", "/home", "/home/invite", "/dev/shm", "/dev/mqueue", "/dev/sem", "/var", "/var/log", "/var/run", "/etc/rc.d" };
     for (int i = 0; i < (int)(sizeof dirs / sizeof *dirs); i++) fs_mkdir(dirs[i], 0755);
     struct inode *ip;
     namei("/tmp", &ip); ip->mode = S_IFDIR | 01777;
@@ -55,8 +55,9 @@ static void installe(void)
         { "/bin/texte", "spell tbl eqn troff refer " },
         { "/bin/liaison", "cu uucp uucpd learn " },
         { "/bin/f77", "ratfor " },
-        { "/bin/sccs", "admin get delta unget sact prs rmdel val " } };
-    for (int i = 0; i < 8; i++)        /* le noyau d'essai de tests/pts n'a pas ces programmes */
+        { "/bin/sccs", "admin get delta unget sact prs rmdel val " },
+        { "/bin/gzip", "gunzip " } };
+    for (int i = 0; i < 9; i++)        /* le noyau d'essai de tests/pts n'a pas ces programmes */
         for (const char *p = namei(v7[i].prog, &ip) ? "" : (iput(ip), v7[i].noms); *p; p++) {
             char chemin[PATH_MAX] = "/bin/"; int n = 5;
             while (*p != ' ') chemin[n++] = *p++;
@@ -82,4 +83,7 @@ static void installe(void)
     fs_cree("/etc/group", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_group, 0, etc_group_fin - etc_group);
     fs_cree("/etc/motd", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_motd, 0, etc_motd_fin - etc_motd);
     fs_cree("/etc/aide", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_aide, 0, etc_aide_fin - etc_aide);
+    fs_cree("/etc/syslog.conf", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_syslog_conf, 0, etc_syslog_conf_fin - etc_syslog_conf);
+    fs_cree("/etc/rc.d/syslogd", S_IFREG | 0755, 0, &ip); inode_ecrit(ip, etc_syslogd, 0, etc_syslogd_fin - etc_syslogd);
+    fs_cree("/etc/rc.d/cron", S_IFREG | 0755, 0, &ip); inode_ecrit(ip, etc_cron, 0, etc_cron_fin - etc_cron);
 }

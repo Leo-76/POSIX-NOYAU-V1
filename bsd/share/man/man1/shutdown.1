@@ -1,0 +1,14 @@
+shutdown - arreter la machine a une heure donnee
+
+SYNOPSIS
+    shutdown -h|-p|-r|-k quand [message...]
+
+DESCRIPTION
+    Annonce sur la console et dans le journal, puis arrete (-h), eteint (-p) ou
+    redemarre (-r). -k annonce seulement. quand : now, +minutes, +secondess
+    (par exemple +30s) ou hh:mm (UTC, ou selon TZ). L'attente se fait en
+    arriere-plan ; le numero affiche permet de l'annuler avec kill. Reserve a
+    root.
+
+VOIR AUSSI
+    reboot

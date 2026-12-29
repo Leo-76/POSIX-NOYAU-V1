@@ -24,7 +24,7 @@ ssize_t read(int, void *, size_t); ssize_t write(int, const void *, size_t);
 int open(const char *, int, ...); int close(int); off_t lseek(int, off_t, int); int pipe(int *);
 int dup(int); int dup2(int, int); int fcntl(int, int, ...); int ftruncate(int, off_t);
 int stat(const char *, struct stat *); int fstat(int, struct stat *); int access(const char *, int);
-int chdir(const char *); char *getcwd(char *, size_t); int mkdir(const char *, mode_t); int rmdir(const char *);
+int chroot(const char *); int chdir(const char *); char *getcwd(char *, size_t); int mkdir(const char *, mode_t); int rmdir(const char *);
 int link(const char *, const char *); int symlink(const char *, const char *); ssize_t readlink(const char *, char *, size_t);
 int lstat(const char *, struct stat *); int lchown(const char *, uid_t, gid_t); char *realpath(const char *, char *);
 int unlink(const char *); int rename(const char *, const char *);

@@ -1,0 +1,16 @@
+less - lire un texte page par page, dans les deux sens
+
+SYNOPSIS
+    less [-EFiNS] [fichier...]
+
+DESCRIPTION
+    q quitter ; espace ou f page suivante ; b page precedente ; j, k ou les fleches
+    une ligne ; d, u une demi-page ; g, G debut et fin ; /texte et ?texte
+    chercher (texte simple, pas d'expression rationnelle) ; n, N suite ; :n, :p
+    fichier suivant et precedent. -N numerote, -S coupe les lignes longues, -i
+    ignore la casse, -F recopie un texte d'un seul ecran, -E quitte a la fin.
+    Si la sortie n'est pas un terminal, le texte est recopie. Au plus 8 Mo par
+    fichier ; la taille de la fenetre n'est lue qu'au lancement.
+
+VOIR AUSSI
+    more

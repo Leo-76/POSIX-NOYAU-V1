@@ -1,0 +1,12 @@
+reboot - redemarrer la machine
+
+SYNOPSIS
+    reboot [-hpq]
+
+DESCRIPTION
+    Previent les processus (SIGTERM puis SIGKILL), ecrit les caches des disques et
+    redemarre. -h arrete le processeur, -p eteint (ACPI de QEMU seulement), -q
+    n'envoie aucun signal. Reserve a root.
+
+VOIR AUSSI
+    shutdown, arret, sync

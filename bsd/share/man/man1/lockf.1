@@ -1,0 +1,13 @@
+lockf - lancer une commande sous verrou
+
+SYNOPSIS
+    lockf [-ks] [-t secondes] fichier commande [argument...]
+
+DESCRIPTION
+    Verrouille le fichier (verrou fcntl exclusif), lance la commande et attend sa
+    fin. -t limite l'attente du verrou (0 : aucune), -s se tait s'il est pris, -k
+    garde le fichier, retire sinon. Code de la commande, ou 75 si le verrou n'est
+    pas obtenu.
+
+VOIR AUSSI
+    fcntl

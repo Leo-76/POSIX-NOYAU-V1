@@ -721,4 +721,115 @@ v ed-G "$(printf 'G/a$/\ns/a/A/\n&\n,p\nQ\n' | ed -s /tmp/ed.$$ | tr '\n' /)" "a
 v ed-r-commande "$(printf 'r !echo venu\n,p\nQ\n' | ed -s /tmp/ed.$$ | tr '\n' /)" "alpha/beta/venu/"
 v ed-w-commande "$(printf 'w !cat\nQ\n' | ed -s /tmp/ed.$$ | tr '\n' /)" "alpha/beta/"
 rm -f /tmp/ed.$$
+# bsd : pwait, domainname, number, caesar, pom, nologin, zdump
+cd /tmp
+sleep 1 & a=$!; v pwait "$(pwait -v $a)" "$a : termine"
+sleep 5 & a=$!; pwait -t 1 $a; v pwait-delai $? 124; kill $a; wait $a 2>/dev/null
+pwait 9999 2>/dev/null; v pwait-absent $? 1
+domainname essai.nis; v domainname "$(domainname)" essai.nis
+v domainname-sysctl "$(sysctl -n kern.domainname)" essai.nis
+domainname ""; v domainname-vide "$(domainname)" ""
+v number "$(number -l 71 1001)" "soixante et onze
+mille un"
+v number-accord "$(number 80 200000 2000000080 | tr '\n' /)" "quatre-vingts./deux cent mille./deux milliards quatre-vingts./"
+v number-zero "$(number -l -- -0)" zero
+number 12a 2>/dev/null; v number-faux $? 1
+v caesar "$(echo Abc-xyz | caesar 3)" Def-abc
+p="Les lettres de cette phrase sont decalees puis retrouvees seules"
+v caesar-devine "$(echo $p | caesar 7 | caesar)" "$p"
+v pom-nouvelle "$(pom -p 2000-01-06 18:14)" 0
+v pom-pleine "$(pom -p 2000-01-21 04:40)" 100
+pom hier 2>/dev/null; v pom-faux $? 1
+nologin >/dev/null; v nologin $? 1
+v zdump "$(zdump -t 0 Europe/Paris 2>/dev/null)" "Europe/Paris  Thu Jan  1 01:00:00 1970 CET"
+zdump Terre/Lune 2>/dev/null; v zdump-absent $? 1
+# cpio
+mkdir -p c/a/b c2 c3 c4; cd c; echo un > a/f; echo deux > a/b/g; ln -s f a/l
+find a | cpio -o > ../c.odc; find a | cpio -o -H newc > ../c.newc
+v cpio-t "$(cpio -it < ../c.newc | tr '\n' ' ')" "a a/b a/b/g a/f a/l "
+cd ../c2; cpio -id < ../c.odc; v cpio-odc "$(cat a/f a/b/g a/l | tr '\n' /)" "un/deux/un/"
+cd ../c3; cpio -id < ../c.newc; v cpio-newc "$(cat a/b/g)" deux
+cd ../c; find a | cpio -pd ../c4; v cpio-p "$(cat ../c4/a/l)" un
+echo ../c/a/f | cpio -o > ../mal; cd ../c3; cpio -i < ../mal 2>/dev/null; v cpio-dehors $? 1
+cd /tmp; rm -r c c2 c3 c4 c.odc c.newc mal
+# gzip
+cp /bin/sh g; gzip -9 g; v gzip-retire "$(ls g g.gz 2>/dev/null)" g.gz
+gzip -t g.gz; v gzip-t $? 0
+gunzip g.gz; cmp g /bin/sh; v gunzip $? 0
+v gzip-filtre "$(echo aaaaaaaaaaaaaaaa | gzip | gzip -d)" aaaaaaaaaaaaaaaa
+gzip < /dev/null | gunzip > g0; v gzip-vide "$(wc -c < g0 | tr -d ' ')" 0
+# un fichier fait par le gzip de l'hote (dynamique, avec nom)
+echo 'H4sICAAAAAAC/2gAS8rPy8ovLVJISVXISVTITUzOyMxLVcjIL0nVUUjCIwciFbkAfvmLaD4AAAA=' | base64 -d > hote.gz
+v gzip-hote "$(gunzip -c hote.gz | wc -c | tr -d ' ')" 62
+echo pas-gzip > x.gz; gunzip x.gz 2>/dev/null; v gzip-faux "$? $(ls x x.gz 2>/dev/null)" "1 x.gz"
+rm -f g g0 hote.gz x.gz
+# less, script
+v less-tube "$(printf 'a\nb\n' | less | tr '\n' /)" a/b/
+awk 'BEGIN{for(i=1;i<=200;i++) print "ligne " i}' > l200
+printf q | script -q ts less l200 >/dev/null; v less-debut "$(grep -c 'ligne 200' ts)" 0
+printf Gq | script -q ts less l200 >/dev/null; v less-fin "$(grep -c 'ligne 200' ts)" 1
+printf '/ligne 150\nq' | script -q ts less l200 >/dev/null; v less-cherche "$(grep -c 'ligne 160' ts)" 1
+script -q ts sh -c 'echo dans-$((1+1)); exit 4' >/dev/null; v script-code $? 4
+v script "$(grep -c dans-2 ts)" 1
+rm -f ts l200
+# lockf
+v lockf "$(lockf -t 0 lk echo dedans)" dedans
+v lockf-retire "$(ls lk 2>/dev/null)" ""
+lockf -k lk sleep 2 & sleep 1; lockf -s -t 0 lk echo non; v lockf-pris $? 75
+v lockf-attend "$(lockf -t 5 lk echo apres)" apres; wait
+lockf lk sh -c 'exit 3'; v lockf-code $? 3
+# top, users
+v top "$(top -b -s 40 | grep -c ' root .* top$')" 1
+v users "$(users)" root
+# daemon, service, syslogd
+daemon -p d.pid -o d.out sh -c 'echo demon; sleep 30'; sleep 1; v daemon "$(cat d.out)" demon
+daemon -p d.pid sleep 1 2>/dev/null; v daemon-deja $? 3
+kill $(cat d.pid); sleep 1; v daemon-fin "$(ls d.pid 2>/dev/null)" ""
+daemon -r -P s.pid -o r.out echo tour; sleep 2; kill $(cat s.pid); sleep 2
+v daemon-relance "$([ $(wc -l < r.out) -ge 2 ] && echo oui)" oui
+rm -f d.out r.out
+v service-l "$(service -l | tr '\n' ' ')" "cron syslogd "
+v service-cron "$(service cron status)" "cron en marche"
+service absent start 2>/dev/null; v service-inconnu $? 1
+v syslogd-start "$(service syslogd start)" "syslogd lance"
+v syslogd-status "$(service syslogd status)" "syslogd en marche"
+logger message-collecte; sleep 1; v syslogd-recu "$(grep -c 'root: message-collecte' /var/log/messages)" 1
+v syslogd-stop "$(service syslogd stop)" "syslogd arrete"
+logger message-direct; v syslog-sans "$(grep -c message-direct /var/log/messages)" 1
+# adduser, vipw (les fichiers sont remis en etat ensuite)
+cp /etc/passwd pw; cp /etc/group gr; cp /etc/shadow sw
+adduser -c Essai essai9 >/dev/null; v adduser "$(grep essai9 /etc/passwd)" "essai9:x:1001:1001:Essai:/home/essai9:/bin/sh"
+v adduser-verrou "$(grep essai9 /etc/shadow)" "essai9:*"
+v adduser-groupe "$(grep essai9 /etc/group)" "essai9:x:1001:"
+adduser essai9 2>/dev/null; v adduser-deja $? 1
+adduser 'A:b' 2>/dev/null; v adduser-nom $? 1
+printf '#!/bin/sh\nsed s/Essai/Autre/ $1 > v.n; cat v.n > $1\n' > ed.sh; chmod 755 ed.sh
+vipw -e ./ed.sh; v vipw "$(grep -c ':Autre:' /etc/passwd)" 1
+printf '#!/bin/sh\necho casse >> $1\n' > ed.sh
+vipw -e ./ed.sh 2>/dev/null; v vipw-faux "$? $(grep -c casse /etc/passwd)" "1 0"
+cat pw > /etc/passwd; cat gr > /etc/group; cat sw > /etc/shadow; rm -r /home/essai9 pw gr sw ed.sh v.n
+# chroot
+v chroot-noyau "$(essai_lib chroot)" "chroot : 11/11"
+mkdir -p j/bin; cp /bin/sh /bin/boite j/bin; ln j/bin/boite j/bin/ls
+echo secret > dehors
+v chroot "$(chroot j /bin/sh -c 'cd ../..; pwd')" /
+v chroot-ls "$(chroot j /bin/sh -c 'ls /../..' | tr '\n' ' ')" "bin "
+chroot j /bin/sh -c 'read x < /../tmp/dehors' 2>/dev/null; v chroot-dehors "$([ $? -ne 0 ] && echo refuse)" refuse
+su -c 'chroot /tmp/j' 1000 2>/dev/null; v chroot-root $? 1
+rm -r j dehors
+# fsck
+mkfs fs 64 >/dev/null; v fsck-sain "$(fsck fs)" "fsck : 0 defaut(s), 0 laisse(s)"
+printf '\001' | dd of=fs bs=1 seek=4096 conv=notrunc 2>/dev/null
+fsck -n fs >/dev/null; v fsck-voit $? 4
+fsck -y fs >/dev/null; v fsck-repare $? 1
+fsck fs >/dev/null; v fsck-apres $? 0
+printf '\244\201\0\0' | dd of=fs bs=1 seek=12352 conv=notrunc 2>/dev/null
+fsck -y fs >/dev/null; v fsck-orphelin "$(ncheck fs | grep -c orphelin.514)" 1
+rm -f fs
+# reboot, shutdown : seuls les refus ici (l'arret reel termine la machine)
+su -c reboot 1000 2>/dev/null; v reboot-root $? 1
+reboot -z 2>/dev/null; v reboot-usage $? 1
+shutdown -r 2>/dev/null; v shutdown-usage $? 1
+shutdown -k now essai >/dev/null; v shutdown-k "$(grep -c 'avis d.arret dans 0 s : essai' /var/log/messages)" 1
+cd /
 echo "shell : $((n-e))/$n"
