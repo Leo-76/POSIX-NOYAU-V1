@@ -1,6 +1,6 @@
 # lot 3 : bibliotheques de lib/ et leurs commandes
 
-essai("essai_lib : codec, json, ini, v7, util, sbuf, md, execinfo, tree, ajouts POSIX et BSD", "essai_lib", "bibliotheques : 224/224")
+essai("essai_lib : codec, json, ini, v7, util, sbuf, md, execinfo, tree, ajouts POSIX et BSD", "essai_lib", "bibliotheques : 245/245")
 essai("base64 : code", "echo -n bonjour | base64", "Ym9uam91cg==")
 essai("base64 : aller et retour d'un programme", "base64 /bin/man | base64 -d | cmp - /bin/man && echo pareil", "pareil")
 essai("base64 -d refuse", "echo 'a*b=' | base64 -d", "texte incorrect", code=1)

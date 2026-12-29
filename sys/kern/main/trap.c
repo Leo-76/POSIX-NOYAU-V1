@@ -9,6 +9,7 @@ void trap(struct cadre *c)
             tics++;
             compute_mach_factor();
             if (user) tics_utilisateur++;
+            if (user) pc_releve(c->rip);
             if (user && cur->prof) prof_tic(c->rip);
             else if (moi && moi->etat == F_PRET) tics_noyau++;
             else tics_repos++;

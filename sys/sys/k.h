@@ -11,7 +11,7 @@
 #define MMAP_HAUT 0x7f000000UL
 #define NRAM 512             /* inodes en memoire */
 #define NDISQUE_MAX 256       /* puis ceux du disque */
-#define NRAM_SUP 512          /* puis d'autres en memoire : le format du disque depend de NRAM */
+#define NRAM_SUP 1024         /* puis d'autres en memoire : le format du disque depend de NRAM */
 #define NINODE (NRAM + NDISQUE_MAX + NRAM_SUP)
 #define NFILE 256
 #define KPILE 16384
@@ -223,6 +223,8 @@ extern struct vm_compteurs { u64 defauts, lues, donnees, rendues, copies; } vm_c
 long sys_host_info(u64, u64, u64);
 /* xnu/osfmk/ipc */
 long sys_mach_port(int, u32, u64), sys_mach_msg(u64); void ipc_port_fin(int pid);
+/* gnu/kern/gsync.c, pc_sample.c */
+long sys_gsync(u64), sys_pc_sample(u64); void pc_releve(u64 rip), pc_releve_fin(int pid);
 /* gnu/kern/mach_factor.c */
 struct host_load_info;
 void compute_mach_factor(void), charge_lit(struct host_load_info *);

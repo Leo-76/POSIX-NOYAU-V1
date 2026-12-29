@@ -15,6 +15,8 @@
 #include <sys/event.h>
 #include <mach/mach_host.h>
 #include <mach/message.h>
+#include <mach/gsync.h>
+#include <mach/pc_sample.h>
 #include <libutil.h>
 #include <sbuf.h>
 #include <md5.h>
@@ -954,6 +956,76 @@ static void essais_chroot(void)
     close(d);
 }
 
+static void essais_gsync(void)
+{
+    mach_port_t moi = mach_task_self();
+    static unsigned int mot[2];
+    unsigned int *m = mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    int etat = 0;
+    errno = 0;
+    mot[0] = 5, mot[1] = 6;
+    v("gsync : valeur differente", gsync_wait(moi, mot, 4, 0, 0, 0) == KERN_INVALID_ARGUMENT);
+    v("gsync : second mot different", gsync_wait(moi, mot, 5, 7, 0, GSYNC_QUAD) == KERN_INVALID_ARGUMENT);
+    v("gsync : delai nul", gsync_wait(moi, mot, 5, 0, 0, GSYNC_TIMED) == KERN_TIMEDOUT);
+    v("gsync : delai", gsync_wait(moi, mot, 5, 6, 30, GSYNC_TIMED | GSYNC_QUAD) == KERN_TIMEDOUT);
+    v("gsync : personne a reveiller", gsync_wake(moi, mot, 0, 0) == KERN_INVALID_ARGUMENT);
+    v("gsync : mutation", gsync_wake(moi, mot, 9, GSYNC_MUTATE) == KERN_INVALID_ARGUMENT && mot[0] == 9);
+    v("gsync : adresse", gsync_wait(moi, (unsigned int *)16, 0, 0, 0, 0) == KERN_INVALID_ADDRESS
+      && gsync_wait(moi, (unsigned int *)((char *)mot + 1), 0, 0, 0, 0) == KERN_INVALID_ADDRESS);
+    v("gsync : tache inconnue", gsync_wake(2, mot, 0, 0) == KERN_INVALID_ARGUMENT);
+
+    /* deux fils d'un autre processus, reveilles par la memoire partagee */
+    fflush(stdout);
+    pid_t fils[2];
+    m[0] = 0, m[1] = 0;
+    for (int i = 0; i < 2; i++) {
+        fils[i] = fork();
+        if (!fils[i]) {
+            __atomic_add_fetch(&m[1], 1, __ATOMIC_SEQ_CST);
+            _exit(gsync_wait(moi, m, 0, 0, 5000, GSYNC_SHARED | GSYNC_TIMED) != KERN_SUCCESS);
+        }
+    }
+    while (__atomic_load_n(&m[1], __ATOMIC_SEQ_CST) < 2) usleep(10000);
+    usleep(100000);
+    /* les deux attentes passent sur m + 2, la plus ancienne est reveillee */
+    v("gsync : deplacement", gsync_requeue(moi, m, m + 2, 1, GSYNC_SHARED) == KERN_SUCCESS);
+    v("gsync : plus rien a l'ancienne adresse", gsync_wake(moi, m, 0, GSYNC_SHARED | GSYNC_BROADCAST) == KERN_INVALID_ARGUMENT);
+    v("gsync : reveil a la nouvelle", gsync_wake(moi, m + 2, 0, GSYNC_SHARED | GSYNC_BROADCAST) == KERN_SUCCESS);
+    int bons_fils = 0;
+    for (int i = 0; i < 2; i++) bons_fils += waitpid(fils[i], &etat, 0) == fils[i] && WIFEXITED(etat) && !WEXITSTATUS(etat);
+    v("gsync : les deux fils reveilles", bons_fils == 2);
+    munmap(m, 4096);
+}
+
+static volatile unsigned long puits;
+static void essais_pc_sample(void)
+{
+    static struct sampled_pc pcs[PC_SAMPLE_MAX];
+    unsigned int usec = 0, seq = 0, n = PC_SAMPLE_MAX;
+    errno = 0;
+    v("pc : pas encore releve", task_get_sampled_pcs(0, &seq, pcs, &n) == KERN_FAILURE);
+    v("pc : debut", task_enable_pc_sampling(0, &usec) == KERN_SUCCESS && usec > 0 && usec <= 100000);
+    for (time_t fin = time(NULL) + 2; time(NULL) < fin; ) for (int i = 0; i < 100000; i++) puits += i;
+    n = PC_SAMPLE_MAX;
+    v("pc : releves", task_get_sampled_pcs(0, &seq, pcs, &n) == KERN_SUCCESS && n > 10 && seq == n);
+    int dedans = 1;
+    for (unsigned i = 0; i < n; i++) dedans &= pcs[i].pc >= 0x40000000UL && pcs[i].pc < 0x80000000UL && pcs[i].id > 0;
+    v("pc : adresses du programme", n && dedans);
+    unsigned int avant = seq;
+    n = 1;
+    for (time_t fin = time(NULL) + 2; time(NULL) < fin; ) puits++;
+    v("pc : la suite seulement, bornee", task_get_sampled_pcs(0, &seq, pcs, &n) == KERN_SUCCESS && n == 1 && seq == avant + 1);
+    v("pc : fin", task_disable_pc_sampling(0) == KERN_SUCCESS && task_disable_pc_sampling(0) == KERN_FAILURE);
+    v("pc : processus inconnu", task_enable_pc_sampling(30000, NULL) == KERN_INVALID_ARGUMENT);
+    fflush(stdout);
+    pid_t fils = fork();
+    int etat = 0;
+    if (!fils) _exit(!(!setuid(1000) && task_enable_pc_sampling(getppid(), NULL) == KERN_INVALID_RIGHT));
+    waitpid(fils, &etat, 0);
+    v("pc : autre utilisateur refuse", WIFEXITED(etat) && !WEXITSTATUS(etat));
+    v("pc : errno intact", errno == 0);
+}
+
 int main(int ac, char **av)
 {
     if (ac > 1 && !strcmp(av[1], "chroot")) {        /* seul : essai demandant root */
@@ -973,6 +1045,8 @@ int main(int ac, char **av)
     essais_kqueue();
     essai_charge();
     essais_mach();
+    essais_gsync();
+    essais_pc_sample();
     essais_tailles();
     essais_fparseln();
     essais_pidfile();

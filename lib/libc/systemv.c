@@ -37,5 +37,6 @@
 #include "systemv/host_info.c"
 #include "systemv/getloadavg.c"
 #include "systemv/mach_msg.c"
+#include "systemv/gsync.c"
 #include "systemv/waitid.c"
 #include "systemv/ppoll.c"
