@@ -34,15 +34,17 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
     sys/            noyau : amd64 (démarrage, interruptions), kern, vm, fs, net, netinet, dev, sys (k.h)
     sys/bsd/ gnu/ xnu/  code noyau à la manière de BSD, de GNU Mach et de XNU, écrit ici (voir leurs README) ; V1 n'est compatible
                     binaire ni avec BSD, ni avec XNU, ni avec GNU Mach
-    bin/            sh, psh (second shell), et boite qui réunit les utilitaires
-    sbin/           init
-    usr.bin/        newgrp, outils de développement, c17, as, ld, vi, réseau, commandes à la manière de la V7, pdp11...
+    bin/            test, sh, psh (second shell), et boite qui réunit les utilitaires
+    sbin/           init, disques, rcorder
+    usr.bin/        newgrp, outils de développement, c17, as, ld, vi, réseau, commandes à la manière de la V7, pdp11...,
+                    fmt, install, getent et les autres outils listés dans docs/commandes.md
     gnu/ xnu/ bsd/  commandes à la manière de GNU, de Darwin et de BSD (code à nous)
     games/          jeux sur terminal
     share/          pages de manuel, fuseaux horaires, locales, claviers
-    usr.sbin/       planif (at, batch, crontab, cron)
+    usr.sbin/       planif (at, batch, crontab, cron), compta, pciconf, mtree, sysrc, periodic, newsyslog
     lib/            libc (avec crt0 et le script d'édition des liens), libm, libl, liby, libauth, libcodec, libjson,
-                    libini, libreseau, libson, libv7, libutil, libsbuf, libmd, libexecinfo
+                    libini, libreseau, libson, libv7, libutil, libsbuf, libmd, libexecinfo,
+                    libcalendar, libfetch
     include/        en-têtes ; abi.h est partagé avec le noyau (numéros d'appels et de signaux, structures)
     etc/            fichiers installés dans /etc au démarrage
     stand/          configuration du chargeur de démarrage
