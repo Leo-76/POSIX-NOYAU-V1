@@ -523,6 +523,8 @@ static long appel(struct cadre *c)
         return msgbuf_copie(a, b);
     case SYS_kqueue: return sys_kqueue((int)a);
     case SYS_kevent: return sys_kevent((int)a, b);
+    case SYS_mach_port: return sys_mach_port((int)a, (u32)b, d);
+    case SYS_mach_msg: return sys_mach_msg(a);
     case SYS_host_info: return sys_host_info(a, b, d);
     case SYS_sysctl: return sys_sysctl(a, (long)b, d);
     case SYS_meminfo: {

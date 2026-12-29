@@ -36,5 +36,6 @@
 #include "systemv/getentropy.c"
 #include "systemv/host_info.c"
 #include "systemv/getloadavg.c"
+#include "systemv/mach_msg.c"
 #include "systemv/waitid.c"
 #include "systemv/ppoll.c"

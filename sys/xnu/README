@@ -4,3 +4,12 @@ compatible binaire avec XNU.
 
 Sources consultees, non recopiees (XNU) :
     osfmk/kern/host.c       osfmk/kern/host.c
+    osfmk/ipc/ipc_port.c    osfmk/ipc/ipc_port.c
+    osfmk/ipc/mach_msg.c    osfmk/ipc/mach_msg.c, osfmk/mach/message.h
+
+Les ports (osfmk/ipc) sont un sous-ensemble : 32 ports dans le systeme,
+8 messages en attente par port, 4096 octets par message, donnees dans le
+message seulement (ni droits de port transmis, ni memoire hors ligne). Le
+processus qui cree un port est seul a recevoir ; les processus du meme
+utilisateur, et root, envoient. Le port disparait avec son processus. Les noms
+de bootstrap_register servent a se trouver. Interface dans <mach/message.h>.

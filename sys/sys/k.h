@@ -218,6 +218,8 @@ long tty_ioctl(u32 rdev, int, u64); void console_putc(char);
 /* xnu/osfmk/kern/host.c */
 extern struct vm_compteurs { u64 defauts, lues, donnees, rendues, copies; } vm_compteurs;
 long sys_host_info(u64, u64, u64);
+/* xnu/osfmk/ipc */
+long sys_mach_port(int, u32, u64), sys_mach_msg(u64); void ipc_port_fin(int pid);
 /* gnu/kern/mach_factor.c */
 struct host_load_info;
 void compute_mach_factor(void), charge_lit(struct host_load_info *);

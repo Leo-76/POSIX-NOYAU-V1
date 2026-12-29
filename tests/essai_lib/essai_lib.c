@@ -14,6 +14,7 @@
 #include <sys/queue.h>
 #include <sys/event.h>
 #include <mach/mach_host.h>
+#include <mach/message.h>
 
 static int total, bons;
 static void v(const char *nom, int ok)
@@ -481,6 +482,84 @@ static void essai_charge(void)
       && n == HOST_LOAD_INFO_COUNT && h.avenrun[0] > 100 && h.mach_factor[0] < LOAD_SCALE && h.mach_factor[0] > 0);
 }
 
+struct envoi { mach_msg_header_t h; char texte[32]; };
+
+static mach_msg_return_t poste(mach_port_t dest, mach_port_t reponse, int id, const char *texte)
+{
+    struct envoi m = { { 0, sizeof m, dest, reponse, 0, id }, "" };
+    strncpy(m.texte, texte, sizeof m.texte - 1);
+    return mach_msg(&m.h, MACH_SEND_MSG | MACH_SEND_TIMEOUT, sizeof m, 0, 0, 0, 0);
+}
+static mach_msg_return_t releve(mach_port_t port, struct envoi *m, unsigned ms)
+{
+    return mach_msg(&m->h, MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, sizeof *m, port, ms, 0);
+}
+
+static void essais_mach(void)
+{
+    mach_port_t p = 0, q = 0, t;
+    struct envoi m;
+    int etat = 0;
+    errno = 0;
+    v("mach : port", mach_port_allocate(mach_task_self(), MACH_PORT_RIGHT_RECEIVE, &p) == KERN_SUCCESS && p);
+    v("mach : droit refuse", mach_port_allocate(mach_task_self(), 0, &q) == KERN_INVALID_ARGUMENT);
+    v("mach : rien a recevoir", releve(p, &m, 20) == MACH_RCV_TIMED_OUT);
+    v("mach : envoi", poste(p, 0, 42, "bonjour") == MACH_MSG_SUCCESS);
+    v("mach : reception", releve(p, &m, 0) == MACH_MSG_SUCCESS && m.h.msgh_id == 42 && m.h.msgh_local_port == p
+      && m.h.msgh_voucher_port == (unsigned)getpid() && !strcmp(m.texte, "bonjour"));
+    for (int i = 0; i < MACH_PORT_QLIMIT; i++) poste(p, 0, i, "x");
+    v("mach : file pleine", poste(p, 0, 9, "x") == MACH_SEND_TIMED_OUT);
+    int ordre = 1;
+    for (int i = 0; i < MACH_PORT_QLIMIT; i++) ordre &= releve(p, &m, 0) == MACH_MSG_SUCCESS && m.h.msgh_id == i;
+    v("mach : ordre d'arrivee", ordre);
+    poste(p, 0, 7, "long");
+    v("mach : tampon trop petit, message garde", mach_msg(&m.h, MACH_RCV_MSG, 0, sizeof m.h, p, 0, 0) == MACH_RCV_TOO_LARGE
+      && releve(p, &m, 0) == MACH_MSG_SUCCESS && m.h.msgh_id == 7);
+    v("mach : en-tete trop court", mach_msg(&m.h, MACH_SEND_MSG, 8, 0, 0, 0, 0) == MACH_SEND_MSG_TOO_SMALL);
+    v("mach : message trop grand", mach_msg(&m.h, MACH_SEND_MSG, MACH_MSG_SIZE_MAX + 1, 0, 0, 0, 0) == MACH_SEND_TOO_LARGE);
+    v("mach : port inconnu", poste(999999, 0, 1, "") == MACH_SEND_INVALID_DEST && releve(999999, &m, 0) == MACH_RCV_INVALID_NAME);
+    v("mach : annuaire", bootstrap_register(mach_task_self(), "essai.echo", p) == KERN_SUCCESS
+      && bootstrap_look_up(mach_task_self(), "essai.echo", &t) == KERN_SUCCESS && t == p);
+    q = mach_reply_port();
+    v("mach : nom deja pris", bootstrap_register(mach_task_self(), "essai.echo", q) == KERN_NAME_EXISTS);
+    v("mach : nom absent", bootstrap_look_up(mach_task_self(), "essai.rien", &t) == KERN_INVALID_NAME);
+
+    /* demande et reponse entre deux processus */
+    fflush(stdout);
+    pid_t fils = fork();
+    if (!fils) {
+        mach_port_t serveur, r = mach_reply_port();
+        int ok = bootstrap_look_up(mach_task_self(), "essai.echo", &serveur) == KERN_SUCCESS;
+        ok = ok && releve(serveur, &m, 0) == MACH_RCV_INVALID_NAME;             /* pas a nous */
+        ok = ok && mach_port_destroy(mach_task_self(), serveur) == KERN_INVALID_RIGHT;
+        ok = ok && poste(serveur, r, 1, "question") == MACH_MSG_SUCCESS;
+        ok = ok && releve(r, &m, 2000) == MACH_MSG_SUCCESS && !strcmp(m.texte, "reponse");
+        _exit(!ok);
+    }
+    int recu = releve(p, &m, 2000) == MACH_MSG_SUCCESS && !strcmp(m.texte, "question") && m.h.msgh_voucher_port == (unsigned)fils;
+    v("mach : demande d'un autre processus", recu);
+    mach_port_t retour = m.h.msgh_remote_port;
+    v("mach : reponse", recu && poste(retour, 0, 2, "reponse") == MACH_MSG_SUCCESS);
+    waitpid(fils, &etat, 0);
+    v("mach : droits du fils", WIFEXITED(etat) && !WEXITSTATUS(etat));
+    v("mach : port mort avec son processus", poste(retour, 0, 3, "") == MACH_SEND_INVALID_DEST);
+
+    fils = fork();
+    if (!fils) _exit(!(!setuid(1000) && poste(p, 0, 4, "") == MACH_SEND_INVALID_DEST));
+    waitpid(fils, &etat, 0);
+    v("mach : autre utilisateur refuse", WIFEXITED(etat) && !WEXITSTATUS(etat));
+
+    v("mach : destruction", mach_port_destroy(mach_task_self(), p) == KERN_SUCCESS && poste(p, 0, 1, "") == MACH_SEND_INVALID_DEST
+      && bootstrap_look_up(mach_task_self(), "essai.echo", &t) == KERN_INVALID_NAME);
+    mach_port_destroy(mach_task_self(), q);
+    mach_port_t tous[40];
+    int n = 0;
+    while (n < 40 && mach_port_allocate(mach_task_self(), MACH_PORT_RIGHT_RECEIVE, &tous[n]) == KERN_SUCCESS) n++;
+    v("mach : table pleine", n == 32);
+    while (n) mach_port_destroy(mach_task_self(), tous[--n]);
+    v("mach : errno intact", errno == 0);
+}
+
 int main(void)
 {
     essais_posix();
@@ -495,6 +574,7 @@ int main(void)
     essai_daemon();
     essais_kqueue();
     essai_charge();
+    essais_mach();
     printf("bibliotheques : %d/%d\n", bons, total);
     return bons != total;
 }
