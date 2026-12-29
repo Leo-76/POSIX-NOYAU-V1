@@ -3,6 +3,8 @@
 #include <sys/procctl.h>
 #include <debogue.h>
 #include <sys/ktrace.h>
+#include <sys/umtx.h>
+#include <pthread.h>
 
 static int fini_bien(pid_t p)
 {
@@ -203,4 +205,74 @@ static void essais_ktrace(void)
     v("ktrace : autre utilisateur refuse", fini_bien(p));
     close(aller[0]); close(aller[1]); close(retour[0]); close(retour[1]);
     unlink(f);
+}
+
+static struct umutex um;
+static volatile int sous_mutex;
+static void *prend_mutex(void *arg)
+{
+    for (int i = 0; i < 20; i++) {
+        if (_umtx_op(&um, UMTX_OP_MUTEX_LOCK, 0, NULL, NULL)) return arg;
+        int lu = sous_mutex;
+        sched_yield();                  /* sans le mutex, des increments se perdraient */
+        sous_mutex = lu + 1;
+        if (_umtx_op(&um, UMTX_OP_MUTEX_UNLOCK, 0, NULL, NULL)) return arg;
+    }
+    return NULL;
+}
+
+static unsigned int mot_prive;
+static void *attend_mot(void *arg)
+{
+    while (__atomic_load_n(&mot_prive, __ATOMIC_SEQ_CST) == 0)
+        if (_umtx_op(&mot_prive, UMTX_OP_WAIT_UINT_PRIVATE, 0, NULL, NULL)) return arg;
+    return NULL;
+}
+
+static void essais_umtx(void)
+{
+    static unsigned int mot = 5;
+    struct timespec court = { 0, 30000000 };
+    void *rendu = &mot;
+    pthread_t a, b;
+    errno = 0;
+    v("umtx : operation inconnue", _umtx_op(&mot, 99, 0, NULL, NULL) == -1 && errno == EINVAL);
+    v("umtx : adresse", _umtx_op((void *)16, UMTX_OP_WAKE, 1, NULL, NULL) == -1 && errno == EFAULT);
+    v("umtx : valeur differente", !_umtx_op(&mot, UMTX_OP_WAIT_UINT, 4, NULL, NULL));
+    v("umtx : delai", _umtx_op(&mot, UMTX_OP_WAIT_UINT, 5, NULL, &court) == -1 && errno == ETIMEDOUT);
+
+    um.m_owner = 0;
+    v("umutex : libre", !_umtx_op(&um, UMTX_OP_MUTEX_TRYLOCK, 0, NULL, NULL) && um.m_owner != 0);
+    v("umutex : deja pris", _umtx_op(&um, UMTX_OP_MUTEX_TRYLOCK, 0, NULL, NULL) == -1 && errno == EBUSY);
+    v("umutex : interblocage", _umtx_op(&um, UMTX_OP_MUTEX_LOCK, 0, NULL, NULL) == -1 && errno == EDEADLK);
+    v("umutex : rendu", !_umtx_op(&um, UMTX_OP_MUTEX_UNLOCK, 0, NULL, NULL) && um.m_owner == UMUTEX_UNOWNED);
+    v("umutex : pas a soi", _umtx_op(&um, UMTX_OP_MUTEX_UNLOCK, 0, NULL, NULL) == -1 && errno == EPERM);
+    sous_mutex = 0;
+    void *ra = &mot, *rb = &mot;
+    int cree = !pthread_create(&a, NULL, prend_mutex, &mot) && !pthread_create(&b, NULL, prend_mutex, &mot);
+    if (cree) pthread_join(a, &ra), pthread_join(b, &rb);
+    v("umutex : deux fils, aucun increment perdu", cree && !ra && !rb && sous_mutex == 40 && um.m_owner == 0);
+
+    mot_prive = 0;
+    cree = !pthread_create(&a, NULL, attend_mot, &mot);
+    usleep(50000);
+    __atomic_store_n(&mot_prive, 1, __ATOMIC_SEQ_CST);
+    void *mots[1] = { &mot_prive };
+    int reveil = !_umtx_op(mots, UMTX_OP_NWAKE_PRIVATE, 1, NULL, NULL);
+    if (cree) pthread_join(a, &rendu);
+    v("umtx : reveil d'un fil", cree && reveil && !rendu);
+
+    /* semaphore dans une page partagee entre deux processus */
+    struct _usem2 *s = mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    s->_count = 0; s->_flags = USYNC_PROCESS_SHARED;
+    v("usem : delai", _umtx_op(s, UMTX_OP_SEM2_WAIT, 0, NULL, &court) == -1 && errno == ETIMEDOUT);
+    s->_count = 0;
+    fflush(stdout);
+    pid_t p = fork();
+    if (!p) _exit(!(!_umtx_op(s, UMTX_OP_SEM2_WAIT, 0, NULL, NULL) && (s->_count & USEM_MAX_COUNT) == 1));
+    while (!(__atomic_load_n(&s->_count, __ATOMIC_SEQ_CST) & USEM_HAS_WAITERS)) usleep(10000);
+    __atomic_add_fetch(&s->_count, 1, __ATOMIC_SEQ_CST);
+    v("usem : reveil", !_umtx_op(s, UMTX_OP_SEM2_WAKE, 0, NULL, NULL));
+    v("usem : l'autre processus passe", fini_bien(p) && s->_count == 1);
+    munmap(s, 4096);
 }

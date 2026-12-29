@@ -41,5 +41,6 @@
 #include "systemv/rfork.c"
 #include "systemv/procctl.c"
 #include "systemv/ktrace.c"
+#include "systemv/umtx.c"
 #include "systemv/waitid.c"
 #include "systemv/ppoll.c"

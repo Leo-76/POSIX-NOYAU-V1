@@ -584,6 +584,7 @@ static long appel(struct cadre *c)
     case SYS_close_range: return sys_close_range(a, b, (int)d);
     case SYS_ktrace: return sys_ktrace(a, b, (int)d);
     case SYS_utrace: return sys_utrace(a, b);
+    case SYS_umtx_op: return sys_umtx_op(a);
     case SYS_issetugid: return sys_issetugid();
     case SYS_procctl: return sys_procctl((int)a, (int)b, d);
     case SYS_kqueue: return sys_kqueue((int)a);

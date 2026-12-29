@@ -1053,6 +1053,7 @@ int main(int ac, char **av)
     essais_descripteurs();
     essais_procctl();
     essais_ktrace();
+    essais_umtx();
     essais_pc_sample();
     essais_tailles();
     essais_fparseln();

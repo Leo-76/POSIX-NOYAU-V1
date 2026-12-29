@@ -15,7 +15,7 @@ ARCHIVES = $(addprefix $(B)/,libl.a liby.a libcodec.a libjson.a libini.a librese
 PAGES = $(wildcard $(TOP)/share/man/man1/*.1 $(TOP)/gnu/share/man/man1/*.1 $(TOP)/xnu/share/man/man1/*.1 $(TOP)/bsd/share/man/man1/*.1)
 ETC = $(addprefix $(TOP)/etc/,passwd group hosts networks protocols services motd aide shadow at.deny cron.deny resolv.conf syslog.conf rc.d/syslogd rc.d/cron rc ttys)
 # l'ordre des objets est celui de l'edition des liens
-KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o ecran.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o ipc.o trace.o entropie.o sha256.o fil.o sock.o ata.o disque.o etc.o binaires.o pilotes.o pci.o clavier.o sata.o reseau.o son.o usb.o disque_brut.o compta.o debogue.o serie.o subr_msgbuf.o kern_sysctl.o host.o kern_event.o mach_factor.o gsync.o pc_sample.o kern_fork.o kern_descrip.o kern_prot.o kern_procctl.o kern_ktrace.o ipc_port.o mach_msg.o)
+KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o ecran.o exec.o syscall.o verrou.o menu.o temps.o select.o mmap.o ipc.o trace.o entropie.o sha256.o fil.o sock.o ata.o disque.o etc.o binaires.o pilotes.o pci.o clavier.o sata.o reseau.o son.o usb.o disque_brut.o compta.o debogue.o serie.o subr_msgbuf.o kern_sysctl.o host.o kern_event.o mach_factor.o gsync.o pc_sample.o kern_fork.o kern_descrip.o kern_prot.o kern_procctl.o kern_ktrace.o kern_umtx.o ipc_port.o mach_msg.o)
 
 vpath %.c kern vm fs net dev bsd/kern xnu/osfmk/kern gnu/kern xnu/osfmk/ipc
 vpath %.S amd64
@@ -23,7 +23,7 @@ vpath %.S amd64
 .DEFAULT_GOAL := all
 all: $(B)/noyau.elf
 
-$(B)/k/%.o: %.c sys/k.h $(TOP)/include/abi.h $(TOP)/include/sys/event.h $(TOP)/include/mach/mach_host.h $(TOP)/include/mach/message.h $(TOP)/include/mach/gsync.h $(TOP)/include/mach/pc_sample.h $(TOP)/include/sys/unistd.h $(TOP)/include/sys/procctl.h $(TOP)/include/sys/ktrace.h xnu/osfmk/ipc/ipc_port.h dev/claviers.h dev/pilote.h $(TOP)/include/reseau_dev.h $(wildcard */*/*.c netinet/*) | $(B)/k
+$(B)/k/%.o: %.c sys/k.h $(TOP)/include/abi.h $(TOP)/include/sys/event.h $(TOP)/include/mach/mach_host.h $(TOP)/include/mach/message.h $(TOP)/include/mach/gsync.h $(TOP)/include/mach/pc_sample.h $(TOP)/include/sys/unistd.h $(TOP)/include/sys/procctl.h $(TOP)/include/sys/ktrace.h $(TOP)/include/sys/umtx.h xnu/osfmk/ipc/ipc_port.h dev/claviers.h dev/pilote.h $(TOP)/include/reseau_dev.h $(wildcard */*/*.c netinet/*) | $(B)/k
 	$(CC) $(KFLAGS) -c $< -o $@
 # SHA-256 de crypto/, compile comme le noyau
 $(B)/k/sha256.o: $(TOP)/crypto/libcrypto/sha256.c $(TOP)/include/crypto.h | $(B)/k
