@@ -76,7 +76,8 @@ les essais. Aucun code tiers.
 - Un processeur ; le noyau n'est pas préemptible ; disque en attente active.
 - Pas de gestionnaires de signaux, pas de reprise des tâches (`fg`, `bg`), pas de droits ni d'utilisateurs.
 - ffs : écrire réécrit le fichier entier, 256 Kio au plus ; pas de liens ni de renommage ; un disque plein
-  pendant la mise à jour d'un répertoire perd son contenu ; rien n'est écrit sur disque avant `sync`,
+  garde l'ancien contenu (mais un ajout est alors refusé même si l'ancien et le nouveau tiendraient
+  l'un après l'autre) ; rien n'est écrit sur disque avant `sync`,
   `arret` ou l'éviction d'un tampon ; pas de réparation après un arrêt brutal.
 - 31 processus, 16 descripteurs par processus, 16 sockets locales, 16 tubes.
 - Réseau : adresses fixes, pas de DNS, pas de `listen` pour les programmes ; la pile n'est pas faite pour un
@@ -87,3 +88,6 @@ les essais. Aucun code tiers.
 `make test` : essais internes (mémoire, horloge), essais depuis le mode utilisateur, shell par la console,
 relecture du disque après redémarrage, réseau face à l'hôte, puis les essais utilisateur avec 40 pages en
 mémoire. Le 29 décembre 2026 : 53/53.
+
+Puis `tests/limites.py` : disque plein, table des processus pleine, lignes et tubes démesurés, coupure
+brutale après `sync`, connexions en nombre. 21/21.

@@ -66,7 +66,7 @@ static long appel(struct cadre_trap *c)
     case SYS_exec: return s_exec(c);
     case SYS_wait: {
         if (a && !u_ok(a, sizeof(int), 1)) return -1;
-        int code = 0, r = proc_attend(&code);
+        int code = 0, r = proc_attend(&code, b != 0);
         if (r > 0 && a && u_ok(a, sizeof(int), 1)) *(int *)a = code;
         return r;
     }

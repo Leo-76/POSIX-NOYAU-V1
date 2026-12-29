@@ -137,11 +137,9 @@ static void vide(struct ffs *f, struct inode *i)
     if (i->indirect) libere(f, i->indirect, 1);
     memset(i->direct, 0, sizeof i->direct); i->indirect = 0; i->taille = 0;
 }
-int ffs_ecrit(struct ffs *f, int ino, const void *src, int n)
+/* NOYAU-BSD : ecrit n octets dans des blocs neufs decrits par i (vide au depart) ; en cas d'echec, les rend */
+static int remplit(struct ffs *f, int ino, struct inode *i, const void *src, int n)
 {
-    struct inode i;
-    if (ffs_inode(f, ino, &i) || !i.type || n < 0 || nblocs(n) > NDIRECT + NINDIRECT) return -1;
-    vide(f, &i);
     int table[NINDIRECT]; memset(table, 0, sizeof table);
     for (int l = 0; l < nblocs(n); l++) {
         /* un gros fichier change de groupe tous les MAXBPG blocs, pour ne pas remplir le sien */
@@ -151,18 +149,34 @@ int ffs_ecrit(struct ffs *f, int ino, const void *src, int n)
             int dec = l * FRAGS * TBLOC + k * TBLOC, t = n - dec < TBLOC ? n - dec : TBLOC;
             met(f, b + k, 0, (const char *)src + dec, t);
         }
-        if (l < NDIRECT) i.direct[l] = b;
+        if (l < NDIRECT) i->direct[l] = b;
         else {
-            if (!i.indirect) { int x = alloue(f, GROUPE_DE(ino), 1); if (x < 0) { libere(f, b, nf); goto plein; } i.indirect = x; }
-            table[l - NDIRECT] = b; met(f, i.indirect, 0, table, sizeof table);
+            if (!i->indirect) { int x = alloue(f, GROUPE_DE(ino), 1); if (x < 0) { libere(f, b, nf); goto plein; } i->indirect = x; }
+            table[l - NDIRECT] = b; met(f, i->indirect, 0, table, sizeof table);
         }
-        i.taille = l * FRAGS * TBLOC + (n - l * FRAGS * TBLOC < FRAGS * TBLOC ? n - l * FRAGS * TBLOC : FRAGS * TBLOC);
+        i->taille = l * FRAGS * TBLOC + (n - l * FRAGS * TBLOC < FRAGS * TBLOC ? n - l * FRAGS * TBLOC : FRAGS * TBLOC);
     }
-    i.taille = n; met_inode(f, ino, &i);
-    return n;
+    i->taille = n;
+    return 0;
 plein:
-    vide(f, &i); met_inode(f, ino, &i);
+    vide(f, i);
     return -1;
+}
+/* NOYAU-BSD : l'ancien contenu n'est rendu qu'une fois le nouveau ecrit, pour ne rien perdre sur un disque
+   plein. Sans place pour les deux, un contenu qui ne grandit pas (repertoire) reprend les blocs de l'ancien. */
+int ffs_ecrit(struct ffs *f, int ino, const void *src, int n)
+{
+    struct inode i;
+    if (ffs_inode(f, ino, &i) || !i.type || n < 0 || nblocs(n) > NDIRECT + NINDIRECT) return -1;
+    struct inode neuf = { .type = i.type };
+    if (!remplit(f, ino, &neuf, src, n)) vide(f, &i);
+    else {
+        if (n > i.taille) return -1;
+        vide(f, &i);
+        if (remplit(f, ino, &neuf, src, n)) { met_inode(f, ino, &i); return -1; }
+    }
+    met_inode(f, ino, &neuf);
+    return n;
 }
 int ffs_lit(struct ffs *f, int ino, void *dst, int max)
 {
@@ -218,7 +232,11 @@ int ffs_cree(struct ffs *f, int rep, const char *nom, int type)
     int ino = nouvel_inode(f, type == F_REPERTOIRE ? groupe_repertoire(f) : GROUPE_DE(rep), type);
     if (ino < 0) return -1;
     memset(&e[k], 0, sizeof e[k]); e[k].ino = ino; strcpy(e[k].nom, nom);
-    if (ffs_ecrit(f, rep, e, (k < n ? n : n + 1) * sizeof *e) < 0) return -1;
+    if (ffs_ecrit(f, rep, e, (k < n ? n : n + 1) * sizeof *e) < 0) {     /* NOYAU-BSD : rendre l'inode */
+        struct inode libre = { .type = F_LIBRE }; met_inode(f, ino, &libre);
+        struct carte c; lit_carte(f, GROUPE_DE(ino), &c); c.ino[ino % NINODES] = 0; met_carte(f, GROUPE_DE(ino), &c);
+        return -1;
+    }
     return ino;
 }
 int ffs_supprime(struct ffs *f, int rep, const char *nom)

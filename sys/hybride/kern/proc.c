@@ -208,12 +208,13 @@ _Noreturn void proc_quitte(int code)
     panique("un mort a repris la main");
 }
 
-int proc_attend(int *code)
+/* sans_attendre : rend 0 si aucun fils n'a fini */
+int proc_attend(int *code, int sans_attendre)
 {
     for (;;) {
         int r = pr_wait(&table, pid_courant, code);
         if (r > 0) { free(procs[r].pile); procs[r].pile = NULL; }
-        if (r) return r;
+        if (r || sans_attendre) return r;
         dormir(&procs[pid_courant]);
     }
 }

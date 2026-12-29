@@ -33,7 +33,7 @@ void reveiller(const void *canal);
 int  proc_fork(struct cadre_trap *c);
 int  proc_exec(struct cadre_trap *c, const char *nom, char *args, int argc, size_t lg);
 _Noreturn void proc_quitte(int code);
-int  proc_attend(int *code);
+int  proc_attend(int *code, int sans_attendre);
 int  proc_tue(int pid, int sig);
 void proc_retour_utilisateur(void);
 void proc_horloge(void);
