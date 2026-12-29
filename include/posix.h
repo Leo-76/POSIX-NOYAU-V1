@@ -57,6 +57,7 @@ struct passwd *getpwnam(const char *), *getpwuid(uid_t), *getpwent(void); void s
 struct group *getgrnam(const char *), *getgrgid(gid_t), *getgrent(void); void setgrent(void), endgrent(void);
 int getgroups(int, gid_t *), setgroups(size_t, const gid_t *);
 int getgrouplist(const char *, gid_t, gid_t *, int *), initgroups(const char *, gid_t);
+int setlogin(const char *);
 char *getlogin(void), *cuserid(char *), *ctermid(char *), *ttyname(int);
 
 int creat(const char *, mode_t), execl(const char *, const char *, ...), execle(const char *, const char *, ...);

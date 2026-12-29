@@ -60,6 +60,7 @@ void kmain(u32 magie, const u32 *mbi)
     struct proc *p = proc_alloue();
     p->pgid = p->sid = p->pid;
     p->cwd = iget(racine); p->umask = 022;
+    strlcpy(p->login, "root", sizeof p->login);
     cur = p;
     moi = fil_alloue(p); moi->tid = p->pid;
     static char *argv[] = { "init", NULL }, *envp[] = { "PATH=/bin", "HOME=/", "LOGNAME=root", "TERM=vt100", NULL };

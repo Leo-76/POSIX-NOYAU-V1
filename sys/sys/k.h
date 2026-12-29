@@ -54,6 +54,7 @@ struct proc {
     struct inode *cwd; struct inode *prac;   /* racine posee par chroot ; NULL : la vraie */
     struct inode *at_base[2]; const char *at_chemin[2]; int at_n;   /* appels *at */
     u32 umask, uid, euid, suid, gid, egid, sgid;
+    char login[LOGIN_NAME_MAX];  /* nom de connexion de la session (setlogin) */
     u64 brk_debut, brk;
     struct region regions[NREGION];
     struct sigaction act[NSIG]; u64 pending;

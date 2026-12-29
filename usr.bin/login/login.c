@@ -26,6 +26,7 @@ int main(int ac, char **av)
     strlcpy(u.ut_user, nom, sizeof u.ut_user);
     u.ut_tv.tv_sec = time(NULL);
     pututxline(&u);
+    if (setlogin(nom)) { perror("login: setlogin"); return 1; }
     devient(nom, NULL);
     dprintf(2, "login: impossible d'ouvrir la session\n");
     return 1;

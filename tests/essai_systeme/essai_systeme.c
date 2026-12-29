@@ -111,6 +111,18 @@ static void droits(void)
     cree("/tmp/essai_sys/equipe/f", 0644);
     V(!stat("/tmp/essai_sys/equipe/f", &s) && s.st_gid == 100 && !(s.st_mode & S_ISGID));
 }
+static int nom_de_connexion(void)
+{
+    char t[LOGIN_NAME_MAX];
+    setenv("LOGNAME", "personne", 1);
+    if (!getlogin() || strcmp(getlogin(), "root")) return 1;          /* la variable ne compte pas */
+    if (getlogin_r(t, 2) != ERANGE) return 2;
+    if (setlogin("invite") || getlogin_r(t, sizeof t) || strcmp(t, "invite")) return 3;
+    if (setlogin("un-nom-bien-trop-long-pour-le-noyau-ici") != -1 || errno != EINVAL) return 4;
+    if (ordinaire()) return 5;
+    if (setlogin("root") != -1 || errno != EPERM) return 6;
+    return getlogin() && !strcmp(getlogin(), "invite") ? 0 : 7;
+}
 static void groupes(void)
 {
     gid_t g[8];
@@ -119,6 +131,8 @@ static void groupes(void)
     n = 1;
     V(getgrouplist("invite", 1000, g, &n) == -1 && n == 2 && g[0] == 1000);
     V(dans_un_fils(groupes_poses) == 0);
+    V(dans_un_fils(nom_de_connexion) == 0);
+    V(getlogin() && !strcmp(getlogin(), "root"));    /* le fils n'a rien change ici */
 }
 
 /* lit sur m jusqu'a voir le texte attendu */

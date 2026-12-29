@@ -372,6 +372,21 @@ static long appel(struct cadre *c)
         if (copyout(a, g ? &cur->gid : &cur->uid, 4) || copyout(b, g ? &cur->egid : &cur->euid, 4) || copyout(d, g ? &cur->sgid : &cur->suid, 4)) return -EFAULT;
         return 0;
     }
+    case SYS_getlogin: {
+        u64 n = strlen(cur->login) + 1;
+        if (n == 1) return -ENXIO;
+        if (n > b) return -ERANGE;
+        return copyout(a, cur->login, n) ? -EFAULT : 0;
+    }
+    case SYS_setlogin: {                    /* root ; menee par le chef de session : toute la session */
+        char nom[LOGIN_NAME_MAX];
+        if (cur->euid) return -EPERM;
+        if ((r = copyinstr(nom, a, sizeof nom)) < 0) return r == -ENAMETOOLONG ? -EINVAL : r;
+        for (int i = 0; i < NPROC; i++)
+            if (&procs[i] == cur || (cur->sid == cur->pid && procs[i].etat != LIBRE && procs[i].sid == cur->sid))
+                strlcpy(procs[i].login, nom, sizeof procs[i].login);
+        return 0;
+    }
     case SYS_getrandom: return alea(a, b);
     case SYS_waitid: return sys_waitid((int)a, (int)b, d, (int)c->r10);
     case SYS_ppoll: return sys_ppoll(a, b, d, c->r10);

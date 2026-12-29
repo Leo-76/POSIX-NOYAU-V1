@@ -36,3 +36,4 @@ Ce qui a change (decembre 2026)
 - options de POSIX.1-2024 ajoutees : find (operateurs et primaires), ps (-o, -p, -u...), dd (conv, ibs, obs, cbs), tr, pr, logger, date, locale, getconf, compress -d, split, tsort -w, comm --, read -d, command -p -V, jobs -l -p, wait a plusieurs pid
 - sys/gnu/kern : gsync (gsync_wait, gsync_wake, gsync_requeue) et releve du compteur de programme (task_enable_pc_sampling, task_get_sampled_pcs)
 - projections partagees : la premiere ecriture par un non-root retire les bits set-uid et set-gid, comme write
+- getlogin, getlogin_r et logname ne lisent plus LOGNAME : le noyau tient le nom de connexion (setlogin, root ; pose par login et cron, herite par la session)
