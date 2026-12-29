@@ -1,0 +1,5 @@
+*.o
+*.a
+/pile
+tests/essais
+tests/essais-verif
