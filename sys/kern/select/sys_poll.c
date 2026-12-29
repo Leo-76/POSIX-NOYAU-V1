@@ -14,7 +14,7 @@ static int etat_poll(struct file *f, int voulu)
         if (lecture && !ecriture && !p->ecrivains) r |= POLLHUP;
         if (ecriture && !p->lecteurs) r |= POLLERR;
         else if (ecriture && p->ecrit - p->lu < PIPE_BUF) r |= POLLOUT | POLLWRNORM;
-    } else {
+    } else if (!f->kq) {
         if (pret(f, 0)) r |= POLLIN | POLLRDNORM;
         if (pret(f, 1)) r |= POLLOUT | POLLWRNORM;
     }

@@ -25,3 +25,4 @@ Ce qui a change (decembre 2026)
 - fonctions : ioctl, _setjmp, _longjmp, _toupper, _tolower, toascii, tempnam, siginterrupt
 - bsd/ : pgrep, pkill, killall, getopt, uuidgen, whereis, colrm, fsync
 - libc : err.h (err, errx, warn, warnx), getopt_long, sys/queue.h (SLIST, STAILQ, LIST, TAILQ), strsep, strcasestr, daemon
+- sys/bsd : kqueue et kevent (lecture, ecriture, minuteur, signal volontaire), <sys/event.h>

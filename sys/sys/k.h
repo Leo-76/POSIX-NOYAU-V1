@@ -40,7 +40,7 @@ struct inode {
 };
 struct pipe { char *buf; u32 lu, ecrit, lecteurs, ecrivains, ouv_l, ouv_e; u8 utilise; };
 /* description de fichier ouvert : partagee par dup et fork (position commune) */
-struct file { int refs, flags; struct inode *ip; struct pipe *pipe; struct sock *sock; u64 off; int tty;               /* esclave de pseudo-terminal ouvert : place + 1 */ };
+struct file { int refs, flags; struct inode *ip; struct pipe *pipe; struct sock *sock; struct kqueue *kq; u64 off; int tty;               /* esclave de pseudo-terminal ouvert : place + 1 */ };
 
 /* un processus : ce que ses fils d'execution partagent */
 enum etat { LIBRE, VIVANT, ARRETE, ZOMBIE };
@@ -218,6 +218,8 @@ long tty_ioctl(u32 rdev, int, u64); void console_putc(char);
 /* xnu/osfmk/kern/host.c */
 extern struct vm_compteurs { u64 defauts, lues, donnees, rendues, copies; } vm_compteurs;
 long sys_host_info(u64, u64, u64);
+/* bsd/kern/kern_event.c */
+long sys_kqueue(int), sys_kevent(int, u64); void kqueue_ferme(struct kqueue *); void knote_fdclose(int);
 /* bsd/kern/kern_sysctl.c */
 extern char nom_machine[64]; long sys_sysctl(u64, long, u64);
 /* bsd/kern/subr_msgbuf.c */

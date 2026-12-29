@@ -1,6 +1,7 @@
 static long write_fichier(struct file *f, u64 buf, u64 n)
 {
     if (!user_ok(buf, n, 0)) return -EFAULT;
+    if (f->kq) return -ENXIO;
     if (f->pipe) return pipe_ecrit(f, buf, n);
     if (f->sock) return sock_ecrit(f, buf, n);
     struct inode *ip = f->ip;
@@ -18,7 +19,7 @@ long sys_lseek(int fd, long d, int d_ou)
 {
     struct file *f = fd_get(fd);
     if (!f) return -EBADF;
-    if (f->pipe || f->sock || (S_ISCHR(f->ip->mode) && !pilote_positionnable(f->ip->rdev))) return -ESPIPE;
+    if (f->pipe || f->sock || f->kq || (S_ISCHR(f->ip->mode) && !pilote_positionnable(f->ip->rdev))) return -ESPIPE;
     long base = d_ou == SEEK_SET ? 0 : d_ou == SEEK_CUR ? (long)f->off : d_ou == SEEK_END ? (long)f->ip->size : -1;
     if (base < 0 || base + d < 0) return -EINVAL;
     f->off = base + d;

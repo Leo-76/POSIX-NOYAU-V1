@@ -8,6 +8,7 @@
 #include <sys/shm.h>
 #include <sys/wait.h>
 #include "systemv/ftok.c"
+#include "systemv/kqueue.c"
 #include "systemv/msgget.c"
 #include "systemv/msgctl.c"
 #include "systemv/msgsnd.c"

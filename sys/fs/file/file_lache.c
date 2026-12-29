@@ -3,6 +3,7 @@ void file_lache(struct file *f)
 {
     if (--f->refs) return;
     if (f->sock) sock_ferme(f->sock);
+    if (f->kq) kqueue_ferme(f->kq);
     tty_ferme(f);
     struct pipe *p = f->pipe;
     if (p) {

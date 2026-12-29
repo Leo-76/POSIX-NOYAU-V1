@@ -12,6 +12,7 @@
 #include <err.h>
 #include <getopt.h>
 #include <sys/queue.h>
+#include <sys/event.h>
 
 static int total, bons;
 static void v(const char *nom, int ok)
@@ -378,6 +379,93 @@ static void essai_daemon(void)
     close(p[0]);
 }
 
+static int attend(int kq, struct kevent *e, int ms)
+{
+    struct timespec t = { ms / 1000, ms % 1000 * 1000000 };
+    return kevent(kq, NULL, 0, e, 1, &t);
+}
+static int pose(int kq, unsigned long ident, int filtre, int drapeaux, unsigned fd, long donnee)
+{
+    struct kevent c;
+    EV_SET(&c, ident, filtre, drapeaux, fd, donnee, NULL);
+    return kevent(kq, &c, 1, NULL, 0, NULL);
+}
+
+static void essais_kqueue(void)
+{
+    struct kevent e, c;
+    char t[16];
+    int p[2], q = kqueue(), moi = 0;
+    pipe(p);
+    v("kqueue", q >= 0);
+    v("kqueue : surveiller", !pose(q, p[0], EVFILT_READ, EV_ADD, 0, 0));
+    v("kqueue : tube vide", !attend(q, &e, 0));
+    write(p[1], "abc", 3);
+    v("kqueue : lecture prete", attend(q, &e, 0) == 1 && e.ident == (unsigned long)p[0] && e.filter == EVFILT_READ && e.data == 3);
+    v("kqueue : niveau, signale a nouveau", attend(q, &e, 0) == 1);
+    pose(q, p[0], EVFILT_READ, EV_ADD | EV_CLEAR, 0, 0);
+    v("kqueue : EV_CLEAR une fois", attend(q, &e, 0) == 1 && !attend(q, &e, 0));
+    read(p[0], t, 3);
+    attend(q, &e, 0);
+    write(p[1], "d", 1);
+    v("kqueue : EV_CLEAR au retour", attend(q, &e, 0) == 1 && e.data == 1);
+    pose(q, p[0], EVFILT_READ, EV_DISABLE, 0, 0);
+    write(p[1], "e", 1);
+    v("kqueue : EV_DISABLE", !attend(q, &e, 0));
+    pose(q, p[0], EVFILT_READ, EV_ADD | EV_ENABLE | EV_ONESHOT, 0, 0);
+    v("kqueue : EV_ONESHOT", attend(q, &e, 0) == 1 && !attend(q, &e, 0));
+    v("kqueue : condition absente", pose(q, p[0], EVFILT_READ, EV_DELETE, 0, 0) < 0 && errno == ENOENT);
+
+    pose(q, p[1], EVFILT_WRITE, EV_ADD, 0, 0);
+    v("kqueue : ecriture possible", attend(q, &e, 0) == 1 && e.filter == EVFILT_WRITE && e.data > 0);
+    v("kqueue : EV_DELETE", !pose(q, p[1], EVFILT_WRITE, EV_DELETE, 0, 0) && !attend(q, &e, 0));
+
+    read(p[0], t, sizeof t);
+    pose(q, p[0], EVFILT_READ, EV_ADD, 0, 0);
+    close(p[1]);
+    v("kqueue : fin du tube", attend(q, &e, 0) == 1 && (e.flags & EV_EOF) && e.data == 0);
+    close(p[0]);
+    v("kqueue : fermer retire", !attend(q, &e, 0));
+
+    pose(q, 7, EVFILT_TIMER, EV_ADD, 0, 50);
+    v("kqueue : minuteur pas encore", !attend(q, &e, 0));
+    v("kqueue : minuteur", attend(q, &e, 2000) == 1 && e.ident == 7 && e.filter == EVFILT_TIMER && e.data >= 1);
+    v("kqueue : minuteur periodique", attend(q, &e, 2000) == 1 && e.ident == 7);
+    pose(q, 7, EVFILT_TIMER, EV_DELETE, 0, 0);
+
+    pose(q, 1, EVFILT_USER, EV_ADD | EV_CLEAR, 0, 0);
+    v("kqueue : signal volontaire au repos", !attend(q, &e, 0));
+    pose(q, 1, EVFILT_USER, 0, NOTE_TRIGGER | 5, 0);
+    v("kqueue : signal volontaire", attend(q, &e, 0) == 1 && e.filter == EVFILT_USER && e.fflags == 5 && !attend(q, &e, 0));
+
+    int f = open("/tmp/kq", O_RDWR | O_CREAT | O_TRUNC, 0600);
+    write(f, "0123456789", 10);
+    lseek(f, 4, SEEK_SET);
+    pose(q, f, EVFILT_READ, EV_ADD, 0, 0);
+    v("kqueue : fichier, octets restants", attend(q, &e, 0) == 1 && e.data == 6);
+    close(f);
+    unlink("/tmp/kq");
+
+    v("kqueue : descripteur ferme", pose(q, 40, EVFILT_READ, EV_ADD, 0, 0) < 0 && errno == EBADF);
+    v("kqueue : filtre inconnu", pose(q, 0, -99, EV_ADD, 0, 0) < 0 && errno == EINVAL);
+    EV_SET(&c, 40, EVFILT_READ, EV_ADD, 0, 0, NULL);
+    v("kqueue : erreur rendue en evenement", kevent(q, &c, 1, &e, 1, NULL) == 1 && (e.flags & EV_ERROR) && e.data == EBADF);
+    v("kqueue : ni read ni write", read(q, t, 1) < 0 && write(q, t, 1) < 0 && lseek(q, 0, SEEK_CUR) < 0);
+    struct stat st;
+    v("kqueue : fstat", !fstat(q, &st) && !S_ISREG(st.st_mode));
+    fflush(stdout);
+    pid_t fils = fork();
+    if (!fils) _exit(!(attend(q, &e, 0) < 0 && errno == EBADF));
+    waitpid(fils, &moi, 0);
+    v("kqueue : pas heritee", WIFEXITED(moi) && !WEXITSTATUS(moi));
+    close(q);
+    int n = 0, qs[40];
+    while (n < 40 && (qs[n] = kqueue()) >= 0) n++;
+    v("kqueue : table pleine", n == 16 && errno == ENFILE);
+    while (n) close(qs[--n]);
+    v("kqueue : places rendues", (q = kqueue()) >= 0 && !close(q));
+}
+
 int main(void)
 {
     essais_posix();
@@ -390,6 +478,7 @@ int main(void)
     essais_options();
     essais_err();
     essai_daemon();
+    essais_kqueue();
     printf("bibliotheques : %d/%d\n", bons, total);
     return bons != total;
 }

@@ -521,6 +521,8 @@ static long appel(struct cadre *c)
         if (d == 1) { if (cur->euid) return -EPERM; msgbuf_efface(); return 0; }
         if (d) return -EINVAL;
         return msgbuf_copie(a, b);
+    case SYS_kqueue: return sys_kqueue((int)a);
+    case SYS_kevent: return sys_kevent((int)a, b);
     case SYS_host_info: return sys_host_info(a, b, d);
     case SYS_sysctl: return sys_sysctl(a, (long)b, d);
     case SYS_meminfo: {

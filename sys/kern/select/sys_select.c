@@ -2,6 +2,7 @@ static int pret(struct file *f, int ecriture)
 {
     if (f->sock) return sock_poll(f->sock) >> (ecriture ? 1 : 0) & 1;
     struct pipe *p = f->pipe;
+    if (f->kq) return 0;
     if (p) return ecriture ? !p->lecteurs || p->ecrit - p->lu < PIPE_BUF : p->lu != p->ecrit || !p->ecrivains;
     if (S_ISCHR(f->ip->mode)) return tty_pret(f->ip->rdev, ecriture);
     return 1;

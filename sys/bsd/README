@@ -4,3 +4,10 @@ suit celle du sys/ de FreeBSD. Ce code n'est pas compatible binaire avec FreeBSD
 Sources consultees, non recopiees (FreeBSD, __FreeBSD_version 1600033) :
     kern/subr_msgbuf.c      sys/kern/subr_msgbuf.c
     kern/kern_sysctl.c      sys/kern/kern_sysctl.c
+    kern/kern_event.c       sys/kern/kern_event.c, sys/sys/event.h
+
+kqueue (kern_event.c) est un sous-ensemble : filtres EVFILT_READ,
+EVFILT_WRITE, EVFILT_TIMER (millisecondes ou NOTE_SECONDS) et EVFILT_USER.
+16 files dans le systeme, 32 conditions par file, conditions reexaminees a
+chaque tic. La file ne s'herite pas par fork : seul le processus qui l'a creee
+s'en sert. poll et select ne surveillent pas une file.
