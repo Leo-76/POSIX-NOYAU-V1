@@ -1,6 +1,8 @@
 /* fonctions courantes : options, popen, chaines, conversions, asprintf */
 #include <libc.h>
 #include <posix.h>
+#include <err.h>
+#include <getopt.h>
 #include "courantes/getopt.c"
 #include "courantes/popen.c"
 #include "courantes/pclose.c"
@@ -19,3 +21,15 @@
 #include "courantes/lldiv.c"
 #include "courantes/vasprintf.c"
 #include "courantes/asprintf.c"
+#include "courantes/getopt_long.c"
+#include "courantes/vwarnx.c"
+#include "courantes/vwarn.c"
+#include "courantes/warn.c"
+#include "courantes/warnx.c"
+#include "courantes/verr.c"
+#include "courantes/verrx.c"
+#include "courantes/err.c"
+#include "courantes/errx.c"
+#include "courantes/strsep.c"
+#include "courantes/strcasestr.c"
+#include "courantes/daemon.c"

@@ -1,4 +1,5 @@
-/* essais des bibliotheques libcodec, libjson, libini et libv7, dans le noyau */
+/* essais des bibliotheques libcodec, libjson, libini et libv7, et des ajouts
+   de la libc venus de l'usage BSD, dans le noyau */
 #include <libc.h>
 #include <codec.h>
 #include <ini.h>
@@ -8,6 +9,9 @@
 #include <dbm.h>
 #include <setjmp.h>
 #include <sys/ioctl.h>
+#include <err.h>
+#include <getopt.h>
+#include <sys/queue.h>
 
 static int total, bons;
 static void v(const char *nom, int ok)
@@ -188,6 +192,192 @@ static void essais_posix(void)
     v("ioctl", ioctl(fd, 0x9999, 0) == -1 && errno);
     close(fd);
 }
+struct noeud {
+    int n;
+    SLIST_ENTRY(noeud) s;
+    STAILQ_ENTRY(noeud) f;
+    LIST_ENTRY(noeud) l;
+    TAILQ_ENTRY(noeud) t;
+};
+/* les numeros ecrits a la suite, pour comparer l'ordre d'un parcours */
+#define ORDRE(PARCOURS) ({ long r_ = 0; struct noeud *x; PARCOURS r_ = r_ * 10 + x->n; r_; })
+
+static void essais_files(void)
+{
+    struct noeud n[6], *x, *apres;
+    for (int i = 0; i < 6; i++) n[i].n = i;
+
+    SLIST_HEAD(, noeud) s = SLIST_HEAD_INITIALIZER(s);
+    v("SLIST : vide", SLIST_EMPTY(&s));
+    SLIST_INSERT_HEAD(&s, &n[1], s);
+    SLIST_INSERT_HEAD(&s, &n[2], s);
+    SLIST_INSERT_AFTER(&n[2], &n[3], s);
+    v("SLIST : insertions", ORDRE(SLIST_FOREACH(x, &s, s)) == 231);
+    SLIST_REMOVE(&s, &n[3], noeud, s);
+    v("SLIST : retrait au milieu", ORDRE(SLIST_FOREACH(x, &s, s)) == 21);
+    SLIST_REMOVE_HEAD(&s, s);
+    v("SLIST : retrait en tete", SLIST_FIRST(&s) == &n[1] && !SLIST_NEXT(&n[1], s));
+
+    STAILQ_HEAD(, noeud) f = STAILQ_HEAD_INITIALIZER(f);
+    STAILQ_INSERT_TAIL(&f, &n[1], f);
+    STAILQ_INSERT_TAIL(&f, &n[2], f);
+    STAILQ_INSERT_HEAD(&f, &n[3], f);
+    v("STAILQ : ajouts", ORDRE(STAILQ_FOREACH(x, &f, f)) == 312);
+    STAILQ_FOREACH_SAFE(x, &f, f, apres) STAILQ_REMOVE_HEAD(&f, f);
+    STAILQ_INSERT_TAIL(&f, &n[4], f);
+    v("STAILQ : videe puis reprise", ORDRE(STAILQ_FOREACH(x, &f, f)) == 4);
+
+    LIST_HEAD(, noeud) l;
+    LIST_INIT(&l);
+    LIST_INSERT_HEAD(&l, &n[1], l);
+    LIST_INSERT_HEAD(&l, &n[2], l);
+    LIST_INSERT_AFTER(&n[1], &n[3], l);
+    LIST_INSERT_BEFORE(&n[2], &n[4], l);
+    v("LIST : insertions", ORDRE(LIST_FOREACH(x, &l, l)) == 4213);
+    LIST_REMOVE(&n[1], l);
+    LIST_REMOVE(&n[4], l);
+    v("LIST : retraits", ORDRE(LIST_FOREACH(x, &l, l)) == 23);
+    LIST_FOREACH_SAFE(x, &l, l, apres) LIST_REMOVE(x, l);
+    v("LIST : videe", LIST_EMPTY(&l));
+
+    TAILQ_HEAD(file, noeud) t = TAILQ_HEAD_INITIALIZER(t);
+    TAILQ_INSERT_TAIL(&t, &n[1], t);
+    TAILQ_INSERT_HEAD(&t, &n[2], t);
+    TAILQ_INSERT_TAIL(&t, &n[3], t);
+    TAILQ_INSERT_AFTER(&t, &n[3], &n[4], t);
+    TAILQ_INSERT_BEFORE(&n[2], &n[5], t);
+    v("TAILQ : insertions", ORDRE(TAILQ_FOREACH(x, &t, t)) == 52134);
+    v("TAILQ : a rebours", ORDRE(TAILQ_FOREACH_REVERSE(x, &t, file, t)) == 43125);
+    v("TAILQ : voisins", TAILQ_LAST(&t, file) == &n[4] && TAILQ_PREV(&n[2], file, t) == &n[5] && !TAILQ_PREV(&n[5], file, t));
+    TAILQ_REMOVE(&t, &n[5], t);
+    TAILQ_REMOVE(&t, &n[1], t);
+    TAILQ_REMOVE(&t, &n[4], t);
+    v("TAILQ : retraits", ORDRE(TAILQ_FOREACH(x, &t, t)) == 23 && ORDRE(TAILQ_FOREACH_REVERSE(x, &t, file, t)) == 32);
+    TAILQ_FOREACH_SAFE(x, &t, t, apres) TAILQ_REMOVE(&t, x, t);
+    TAILQ_INSERT_TAIL(&t, &n[0], t);
+    v("TAILQ : videe puis reprise", TAILQ_FIRST(&t) == &n[0] && TAILQ_LAST(&t, file) == &n[0]);
+}
+
+static void essais_chaines(void)
+{
+    char t[] = "a,,b;c", *s = t;
+    v("strsep : premier champ", !strcmp(strsep(&s, ",;"), "a"));
+    v("strsep : champ vide", !strcmp(strsep(&s, ",;"), ""));
+    v("strsep : suite", !strcmp(strsep(&s, ",;"), "b") && !strcmp(strsep(&s, ",;"), "c"));
+    v("strsep : fin", !s && !strsep(&s, ",;"));
+    const char *m = "Le Petit Noyau";
+    v("strcasestr : trouve", strcasestr(m, "petit") == m + 3 && strcasestr(m, "NOYAU") == m + 9);
+    v("strcasestr : absent", !strcasestr(m, "noyaux"));
+    v("strcasestr : motif vide", strcasestr(m, "") == m);
+}
+
+static const struct option longues[] = {
+    { "nombre", required_argument, NULL, 'n' },
+    { "verbeux", no_argument, NULL, 'v' },
+    { "version", no_argument, NULL, 'V' },
+    { "couleur", optional_argument, NULL, 'c' },
+    { NULL, 0, NULL, 0 }
+};
+
+/* les reponses de getopt_long mises bout a bout : lettre puis argument */
+static const char *analyse(char **av, const char *courtes)
+{
+    static char r[128];
+    int ac = 0, c, n = 0;
+    while (av[ac]) ac++;
+    optind = 0;
+    while ((c = getopt_long(ac, av, courtes, longues, NULL)) != -1)
+        n += snprintf(r + n, sizeof r - n, "%c%s ", c == 1 ? '=' : c, optarg ? optarg : "");
+    r[n] = 0;
+    return r;
+}
+
+static void essais_options(void)
+{
+    opterr = 0;
+    char *a[] = { "p", "--nombre=3", "--nombre", "4", "-n5", "-v", "--verbeux", NULL };
+    v("getopt_long : formes", !strcmp(analyse(a, "n:v"), "n3 n4 n5 v v ") && optind == 7);
+    char *b[] = { "p", "un", "-v", "deux", "--nombre", "7", "trois", "-vn", "8", "--", "-v", NULL };
+    v("getopt_long : options apres les arguments", !strcmp(analyse(b, "n:v"), "v n7 v n8 "));
+    v("getopt_long : arguments repousses dans l'ordre", optind == 7 && !strcmp(b[7], "un") && !strcmp(b[8], "deux")
+      && !strcmp(b[9], "trois") && !strcmp(b[10], "-v") && !strcmp(b[6], "--"));
+    char *c[] = { "p", "-v", "un", "-v", NULL };
+    v("getopt_long : + arrete au premier argument", !strcmp(analyse(c, "+v"), "v ") && optind == 2);
+    v("getopt_long : - rend les arguments", !strcmp(analyse(c, "-v"), "v =un v "));
+    char *d[] = { "p", "--coul", "--couleur=bleu", "--verb", NULL };
+    v("getopt_long : abreviations et argument facultatif", !strcmp(analyse(d, "v"), "c cbleu v "));
+    char *e[] = { "p", "--ver", "--rien", "--verbeux=1", "--nombre", NULL };
+    v("getopt_long : refus", !strcmp(analyse(e, "v"), "? ? ? ? "));
+    v("getopt_long : argument manquant avec :", !strcmp(analyse(e, ":v"), "? ? ? : ") && optopt == 'n');
+    int drapeau = 0, rang = -1;
+    const struct option f[] = { { "oui", no_argument, &drapeau, 42 }, { NULL, 0, NULL, 0 } };
+    char *g[] = { "p", "--oui", NULL };
+    optind = 0;
+    v("getopt_long : drapeau et rang", getopt_long(2, g, "", f, &rang) == 0 && drapeau == 42 && rang == 0);
+    opterr = 1;
+    optind = 0;
+}
+
+/* ce que le fils ecrit sur sa sortie d'erreur, et son code de retour */
+static int ecrit(void (*quoi)(void), const char *attendu, int code)
+{
+    int p[2], etat;
+    char t[256];
+    if (pipe(p)) return 0;
+    fflush(stdout);
+    pid_t fils = fork();
+    if (!fils) { dup2(p[1], 2); close(p[0]); close(p[1]); quoi(); _exit(0); }
+    close(p[1]);
+    size_t n = 0;
+    ssize_t r;
+    while (n < sizeof t - 1 && (r = read(p[0], t + n, sizeof t - 1 - n)) > 0) n += r;
+    t[n] = 0;
+    close(p[0]);
+    waitpid(fils, &etat, 0);
+    return !strcmp(t, attendu) && WIFEXITED(etat) && WEXITSTATUS(etat) == code;
+}
+static void dit_warn(void) { errno = ENOENT; warn("fichier %s", "x"); }
+static void dit_warnx(void) { warnx("%d fois", 2); warnx(NULL); errno = EACCES; warn(NULL); }
+static void dit_err(void) { errno = EACCES; err(3, "ouvrir"); }
+static void dit_errx(void) { errx(4, "fin"); }
+
+static void essais_err(void)
+{
+    __nom_prog = "/bin/essai_lib";           /* seul le dernier nom doit paraitre */
+    char t[128];
+    snprintf(t, sizeof t, "essai_lib: fichier x: %s\n", strerror(ENOENT));
+    v("warn", ecrit(dit_warn, t, 0));
+    snprintf(t, sizeof t, "essai_lib: 2 fois\nessai_lib: \nessai_lib: %s\n", strerror(EACCES));
+    v("warnx et format nul", ecrit(dit_warnx, t, 0));
+    snprintf(t, sizeof t, "essai_lib: ouvrir: %s\n", strerror(EACCES));
+    v("err", ecrit(dit_err, t, 3));
+    v("errx", ecrit(dit_errx, "essai_lib: fin\n", 4));
+}
+
+static void essai_daemon(void)
+{
+    int p[2], etat;
+    char r = 0;
+    if (pipe(p)) { v("daemon : tube", 0); return; }
+    fflush(stdout);
+    pid_t fils = fork();
+    if (!fils) {
+        close(p[0]);
+        if (daemon(0, 0)) _exit(1);
+        char ici[64];
+        struct stat nul, flux;
+        int ok = getsid(0) == getpid() && getcwd(ici, sizeof ici) && !strcmp(ici, "/") && !stat("/dev/null", &nul);
+        for (int fd = 0; fd <= 2; fd++) ok = ok && !fstat(fd, &flux) && flux.st_mode == nul.st_mode && flux.st_rdev == nul.st_rdev;
+        write(p[1], ok ? "o" : "n", 1);
+        _exit(0);
+    }
+    close(p[1]);
+    waitpid(fils, &etat, 0);
+    v("daemon : le pere s'arrete", WIFEXITED(etat) && !WEXITSTATUS(etat));
+    v("daemon : session, dossier et flux", read(p[0], &r, 1) == 1 && r == 'o');
+    close(p[0]);
+}
+
 int main(void)
 {
     essais_posix();
@@ -195,6 +385,11 @@ int main(void)
     essais_json();
     essais_ini();
     essais_v7();
+    essais_files();
+    essais_chaines();
+    essais_options();
+    essais_err();
+    essai_daemon();
     printf("bibliotheques : %d/%d\n", bons, total);
     return bons != total;
 }

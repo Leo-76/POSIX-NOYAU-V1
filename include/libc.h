@@ -46,6 +46,8 @@ int tcgetwinsize(int, struct winsize *); int tcsetwinsize(int, const struct wins
 pid_t tcgetpgrp(int); int tcsetpgrp(int, pid_t); int isatty(int);
 int uname(struct utsname *); time_t time(time_t *); clock_t times(struct tms *);
 void *sbrk(long);
+int daemon(int, int);
+extern char *__nom_prog;                     /* argv[0], range par crt0 */
 
 typedef struct { int fd; struct dirent d; } DIR;
 DIR *opendir(const char *); struct dirent *readdir(DIR *); int closedir(DIR *); void rewinddir(DIR *);
@@ -53,6 +55,7 @@ DIR *opendir(const char *); struct dirent *readdir(DIR *); int closedir(DIR *); 
 size_t strlen(const char *); int strcmp(const char *, const char *); int strncmp(const char *, const char *, size_t);
 char *strcpy(char *, const char *); char *strcat(char *, const char *); char *strchr(const char *, int);
 char *strrchr(const char *, int); char *strstr(const char *, const char *); char *strdup(const char *); char *strndup(const char *, size_t);
+char *strsep(char **, const char *), *strcasestr(const char *, const char *);
 void *memcpy(void *, const void *, size_t); void *memset(void *, int, size_t); void *memmove(void *, const void *, size_t);
 int memcmp(const void *, const void *, size_t);
 int isdigit(int), isalpha(int), isalnum(int), isspace(int);
