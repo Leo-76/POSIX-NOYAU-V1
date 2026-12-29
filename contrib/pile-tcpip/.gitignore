@@ -3,3 +3,4 @@
 /pile
 tests/essais
 tests/essais-verif
+*.dSYM/
