@@ -8,7 +8,7 @@ long sock_appel(struct cadre *c)
     }
     if (c->rax == SYS_socketpair) {
         int fds[2];
-        if ((int)c->rdi != AF_UNIX) return (int)c->rdi == AF_INET ? -EOPNOTSUPP : -EAFNOSUPPORT;
+        if ((int)c->rdi != AF_UNIX) return internet((int)c->rdi) ? -EOPNOTSUPP : -EAFNOSUPPORT;
         if (!user_ok(c->r10, sizeof fds, 1)) return -EFAULT;
         if ((r = sock_cree((int)c->rdi, (int)c->rsi, (int)c->rdx, &s))) return r;
         if ((r = sock_cree((int)c->rdi, (int)c->rsi, (int)c->rdx, &t))) { sock_ferme(s); return r; }

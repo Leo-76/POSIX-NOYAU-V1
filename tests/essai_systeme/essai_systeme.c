@@ -358,6 +358,63 @@ static void noms(void)
     resolution(ancien);
 }
 
+/* la boucle locale IPv6 : un flot, des datagrammes, les noms */
+static void ipv6(void)
+{
+    struct sockaddr_in6 a = { 0 }, de;
+    socklen_t l = sizeof a;
+    char b[INET6_ADDRSTRLEN], service[16];
+    a.sin6_family = AF_INET6; a.sin6_addr = in6addr_loopback;
+    int e = socket(AF_INET6, SOCK_STREAM, 0), oui = 1, non = 0;
+    V(e >= 0 && !bind(e, (struct sockaddr *)&a, sizeof a) && !listen(e, 2));
+    V(!setsockopt(e, IPPROTO_IPV6, IPV6_V6ONLY, &oui, sizeof oui) && setsockopt(e, IPPROTO_IPV6, IPV6_V6ONLY, &non, sizeof non) == -1);
+    V(!getsockname(e, (struct sockaddr *)&a, &l) && l == sizeof a && a.sin6_family == AF_INET6 && a.sin6_port);
+    pid_t p = fork();
+    if (!p) {
+        int c = socket(AF_INET6, SOCK_STREAM, 0);
+        _exit(connect(c, (struct sockaddr *)&a, sizeof a) || write(c, "six", 3) != 3);
+    }
+    l = sizeof de;
+    int c = accept(e, (struct sockaddr *)&de, &l);
+    char t[8] = "";
+    V(c >= 0 && l == sizeof de && de.sin6_family == AF_INET6 && IN6_IS_ADDR_LOOPBACK(&de.sin6_addr));
+    V(read(c, t, sizeof t) == 3 && !memcmp(t, "six", 3));
+    int st;
+    V(waitpid(p, &st, 0) == p && WIFEXITED(st) && !WEXITSTATUS(st));
+    close(c);
+    /* les ports des deux familles sont a part */
+    struct sockaddr_in q = { 0 };
+    q.sin_family = AF_INET; q.sin_port = a.sin6_port; q.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    int c4 = socket(AF_INET, SOCK_STREAM, 0);
+    V(connect(c4, (struct sockaddr *)&q, sizeof q) == -1 && errno == ECONNREFUSED);
+    close(c4); close(e);
+    int u = socket(AF_INET6, SOCK_DGRAM, 0), v = socket(AF_INET6, SOCK_DGRAM, 0);
+    a.sin6_port = htons(5353);
+    V(!bind(u, (struct sockaddr *)&a, sizeof a) && sendto(v, "udp", 3, 0, (struct sockaddr *)&a, sizeof a) == 3);
+    l = sizeof de;
+    V(recvfrom(u, t, sizeof t, 0, (struct sockaddr *)&de, &l) == 3 && l == sizeof de && IN6_IS_ADDR_LOOPBACK(&de.sin6_addr));
+    V(sendto(u, "ok", 2, 0, (struct sockaddr *)&de, l) == 2 && recv(v, t, sizeof t, 0) == 2);
+    close(u); close(v);
+    int d = socket(AF_INET6, SOCK_DGRAM, 0);
+    inet_pton(AF_INET6, "2001:db8::1", &a.sin6_addr);
+    V(bind(d, (struct sockaddr *)&a, sizeof a) == -1 && errno == EADDRNOTAVAIL);
+    V(sendto(d, "x", 1, 0, (struct sockaddr *)&a, sizeof a) == -1 && errno == ENETUNREACH);
+    close(d);
+
+    V(inet_pton(AF_INET6, "::1", &a.sin6_addr) == 1 && !strcmp(inet_ntop(AF_INET6, &a.sin6_addr, b, sizeof b), "::1"));
+    struct addrinfo w = { 0 }, *r = NULL;
+    w.ai_family = AF_INET6; w.ai_socktype = SOCK_STREAM;
+    V(!getaddrinfo("localhost", "80", &w, &r) && r->ai_family == AF_INET6 && !r->ai_next
+        && IN6_IS_ADDR_LOOPBACK(&((struct sockaddr_in6 *)r->ai_addr)->sin6_addr));
+    V(!getnameinfo(r->ai_addr, r->ai_addrlen, b, sizeof b, service, sizeof service, NI_NUMERICHOST | NI_NUMERICSERV)
+        && !strcmp(b, "::1") && !strcmp(service, "80"));
+    V(!getnameinfo(r->ai_addr, r->ai_addrlen, b, sizeof b, NULL, 0, 0) && !strcmp(b, "localhost"));
+    freeaddrinfo(r);
+    w.ai_family = AF_UNSPEC;
+    V(!getaddrinfo(NULL, "80", &w, &r) && r->ai_family == AF_INET && r->ai_next && r->ai_next->ai_family == AF_INET6);
+    freeaddrinfo(r);
+    V(getaddrinfo("127.0.0.1", NULL, &(struct addrinfo){ .ai_family = AF_INET6 }, &r) == EAI_NONAME);
+}
 static int lit_config(void)
 {
     if (ordinaire()) return 1;
@@ -402,6 +459,7 @@ int main(void)
     getty();
     init_lance_getty();
     noms();
+    ipv6();
     interfaces();
     printf("essai_systeme : %d/%d\n", total - echecs, total);
     return echecs != 0;

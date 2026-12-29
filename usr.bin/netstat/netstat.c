@@ -12,6 +12,12 @@ static void adresse(char *d, size_t n, unsigned a, unsigned short port)
     if (port) snprintf(d, n, "%s:%u", inet_ntoa(x), ntohs(port));
     else snprintf(d, n, "%s:*", inet_ntoa(x));
 }
+/* AF_INET6 : le noyau ne connait que :: (0) et ::1 */
+static void adresse6(char *d, size_t n, unsigned a, unsigned short port)
+{
+    if (port) snprintf(d, n, "[%s]:%u", a ? "::1" : "::", ntohs(port));
+    else snprintf(d, n, "[%s]:*", a ? "::1" : "::");
+}
 static void route(unsigned dest, unsigned masque, unsigned via, const char *iface)
 {
     char d[20], m[20], v[20];
@@ -29,6 +35,7 @@ int main(int ac, char **av)
     if ((inter || routes) && syscall(SYS_ioctl, s, RESEAU_LIT_IP, (long)&c)) { perror("netstat"); return 1; }
     if (inter) {
         puts("lo    127.0.0.1");
+        puts("lo    ::1");
         if (c.adresse) { struct in_addr x = { c.adresse }; printf("eth0  %s\n", inet_ntoa(x)); }
         return 0;
     }
@@ -47,11 +54,12 @@ int main(int ac, char **av)
         struct reseau_prise p = { .rang = i };
         if (syscall(SYS_ioctl, s, RESEAU_PRISE, (long)&p)) break;
         if (p.etat == PRISE_LIBRE || (!tout && p.etat != PRISE_CONNECTEE)) continue;
-        const char *t = p.domaine == AF_UNIX ? "unix" : p.type == SOCK_STREAM ? "tcp" : "udp";
+        const char *t = p.domaine == AF_UNIX ? "unix" : p.domaine == AF_INET6 ? (p.type == SOCK_STREAM ? "tcp6" : "udp6") : p.type == SOCK_STREAM ? "tcp" : "udp";
         char l[80] = "-", d[80] = "-";
-        if (p.domaine == AF_INET) {
-            if (p.port_loc) adresse(l, sizeof l, p.adr_loc, p.port_loc);
-            if (p.port_dist) adresse(d, sizeof d, p.adr_dist, p.port_dist);
+        if (p.domaine != AF_UNIX) {
+            void (*ecrit)(char *, size_t, unsigned, unsigned short) = p.domaine == AF_INET6 ? adresse6 : adresse;
+            if (p.port_loc) ecrit(l, sizeof l, p.adr_loc, p.port_loc);
+            if (p.port_dist) ecrit(d, sizeof d, p.adr_dist, p.port_dist);
             if (!p.port_loc && p.etat == PRISE_OUVERTE) continue;      /* dont la notre */
         } else if (p.chemin[0]) snprintf(l, sizeof l, "%s", p.chemin);
         printf("%-5s %-22s %-22s %s\n", t, l, d, etats[p.etat]);

@@ -1,4 +1,4 @@
-/* Prises : AF_UNIX et boucle locale AF_INET (127.0.0.0/8).
+/* Prises : AF_UNIX et boucle locale AF_INET (127.0.0.0/8) et AF_INET6 (::1).
  * les octets passent d'une file de reception a l'autre dans le noyau.
  * Les adresses exterieures passent par la pile de sys/netinet, une fois l'interface configuree. */
 #include "k.h"

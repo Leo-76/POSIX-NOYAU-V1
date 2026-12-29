@@ -450,6 +450,7 @@ struct linger { int l_onoff, l_linger; };
 #define IPPROTO_TCP 6
 #define IPPROTO_UDP 17
 #define IPPROTO_IPV6 41
+#define IPV6_V6ONLY 26
 #define IPPROTO_RAW 255
 #define TCP_NODELAY 1
 #endif

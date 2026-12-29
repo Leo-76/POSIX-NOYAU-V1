@@ -82,8 +82,8 @@ static long emet(struct file *f, struct sock *s, struct msghdr *m, const char *a
             /* connectee : le correspondant est deja connu (socketpair n'a pas d'adresse) */
             if (!adr && s->pair) r = 0;
             else r = destinataire(s, adr ? adr : s->adr_pair, &dst);
-            if (r == -ECONNREFUSED && s->domaine == AF_INET) {             /* datagramme perdu */
-                if (!s->lie) port_libre(s, 0x0100007f);
+            if (r == -ECONNREFUSED && internet(s->domaine)) {             /* datagramme perdu */
+                if (!s->lie) port_libre(s, BOUCLE4);
                 r = total; goto fin_;
             }
             if (r) goto fin_;
@@ -91,7 +91,7 @@ static long emet(struct file *f, struct sock *s, struct msghdr *m, const char *a
                 if (s->domaine == AF_UNIX) { r = -EPERM; goto fin_; }
                 r = total; goto fin_;
             }
-            if (s->domaine == AF_INET && !s->lie && (r = port_libre(s, 0x0100007f))) goto fin_;
+            if (internet(s->domaine) && !s->lie && (r = port_libre(s, BOUCLE4))) goto fin_;
         } else if (!dst || dst->ferme_l) { r = envoye ? envoye : casse(drapeaux); goto fin_; }
 
         u32 besoin;
@@ -101,9 +101,9 @@ static long emet(struct file *f, struct sock *s, struct msghdr *m, const char *a
             if (d.n) { d.pos = dst->ecrit; dst->droits[dst->ndroits++] = d; }
             if (messages(s)) {
                 struct entete e = { (u16)total, (u8)(d.n != 0), (u8)(a_connexion(s) ? 0 : s->adr_n) };
-                if (s->domaine == AF_INET && !a_connexion(s)) {
+                if (internet(s->domaine) && !a_connexion(s)) {
                     char moi_a[ADRMAX];
-                    pose_inet(moi_a, 0x0100007f, ((struct sockaddr_in *)s->adr)->sin_port);
+                    pose_ip(s->domaine, moi_a, BOUCLE4, ((struct sockaddr_in *)s->adr)->sin_port);
                     met(dst, &e, sizeof e); met(dst, moi_a, e.nadr);
                 } else { met(dst, &e, sizeof e); met(dst, s->adr, e.nadr); }
                 for (u64 i = 0; i < m->msg_iovlen; i++) met(dst, m->msg_iov[i].iov_base, m->msg_iov[i].iov_len);
@@ -123,7 +123,7 @@ static long emet(struct file *f, struct sock *s, struct msghdr *m, const char *a
             if (envoye >= total) return envoye;
             continue;
         }
-        if (!a_connexion(s) && s->domaine == AF_INET) { r = total; goto fin_; }   /* file pleine : perdu */
+        if (!a_connexion(s) && internet(s->domaine)) { r = total; goto fin_; }   /* file pleine : perdu */
         if (!bloque) { r = envoye ? envoye : -EAGAIN; goto fin_; }
         if ((r = attend(dst, fin))) { if (envoye) r = envoye; goto fin_; }
     }
