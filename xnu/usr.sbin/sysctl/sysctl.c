@@ -16,12 +16,18 @@ int main(int ac, char **av)
     if (tout ? i < ac : i == ac) goto usage;
     struct sysctl_val v;
     for (long k = 0; tout && !syscall(SYS_sysctl, (long)&v, k, 0); k++) montre(&v);
+    for (long k = 0; tout && !syscall(SYS_mib, (long)&v, k, 0); k++) montre(&v);
     for (; i < ac; i++) {
         char *neuf = strchr(av[i], '=');
         if (neuf) *neuf++ = 0;
         memset(&v, 0, sizeof v);
         snprintf(v.nom, sizeof v.nom, "%s", av[i]);
-        if (strlen(av[i]) >= sizeof v.nom || syscall(SYS_sysctl, (long)&v, -1L, (long)neuf) < 0) {
+        long r = strlen(av[i]) >= sizeof v.nom ? -1 : syscall(SYS_sysctl, (long)&v, -1L, (long)neuf);
+        if (r < 0 && strlen(av[i]) < sizeof v.nom && errno == ENOENT) {
+            r = syscall(SYS_mib, (long)&v, -1L, 0);        /* les noms de sys/xnu/bsd */
+            if (r >= 0 && neuf) r = -1, errno = EPERM;
+        }
+        if (r < 0) {
             if (strlen(av[i]) >= sizeof v.nom || errno == ENOENT) dprintf(2, "sysctl: %s: nom inconnu\n", av[i]);
             else dprintf(2, "sysctl: %s: %s\n", av[i], strerror(errno));
             erreur = 1;

@@ -1,3 +1,9 @@
-Code des commandes a la maniere de Darwin, sous la licence MIT du depot.
-Ce ne sont pas les sources XNU ou Apple, qui n'ont ete ni reprises ni consultees.
-Seules quelques options documentees sont presentes (voir man).
+Code des commandes a la maniere de Darwin, ecrit pour ce systeme, sous la
+licence MIT du depot ; non compatible binaire avec Darwin. Seules quelques
+options sont presentes (voir man).
+
+    usr.bin/   sw_vers, hostinfo, pagesize, lsmp, vmmap, taskinfo
+    usr.sbin/  sysctl, vm_stat
+
+Consulte, sans rien recopier : la liste des dossiers de xnu/usr.bin et
+xnu/usr.sbin du depot GNU-XNU-src, pour les noms et le rangement.

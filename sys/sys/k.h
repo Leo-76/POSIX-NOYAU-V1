@@ -225,6 +225,11 @@ extern struct vm_compteurs { u64 defauts, lues, donnees, rendues, copies; } vm_c
 long sys_host_info(u64, u64, u64);
 /* xnu/osfmk/ipc */
 long sys_mach_port(int, u32, u64), sys_mach_msg(u64); void ipc_port_fin(int pid);
+/* xnu/osfmk : horloges, semaphores, taches, regions ; xnu/bsd : noms de sysctl */
+struct mach_objet; struct region_appel;
+long sys_mach_clock(int, int, u64), sys_semaphore(u64), sys_mach_task(int, u32, u64), sys_mach_objet(u64, u64), sys_mib(u64, long);
+void semaphore_fin(int pid); int semaphore_objet(int, struct mach_objet *);
+int vm_region_suivante(struct proc *, struct region_appel *); void vm_tailles(struct proc *, unsigned long *, unsigned long *);
 /* gnu/kern/gsync.c, pc_sample.c */
 long sys_gsync(u64), sys_pc_sample(u64); void pc_releve(u64 rip), pc_releve_fin(int pid);
 /* gnu/kern/mach_factor.c */

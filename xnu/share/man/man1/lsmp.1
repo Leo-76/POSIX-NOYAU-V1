@@ -1,0 +1,10 @@
+lsmp - lister les ports et les semaphores Mach
+
+SYNOPSIS
+    lsmp [-p pid]
+
+DESCRIPTION
+    Une ligne par objet : genre, processus proprietaire, nom, valeur (messages
+    en file pour un port, compte pour un semaphore), fils en attente (semaphore
+    seulement) et nom dans l'annuaire. -p ne garde qu'un processus. On ne voit
+    que les objets de son utilisateur ; root les voit tous.

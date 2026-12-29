@@ -8,4 +8,9 @@ DESCRIPTION
     kern.version, kern.hostname, kern.boottime, kern.maxproc, kern.openfiles,
     hw.machine, hw.ncpu, hw.pagesize, hw.physmem, hw.memsize, vm.page_count,
     vm.page_free_count, vfs.numvnodes. -n n'ecrit que la valeur. Seul root
-    peut changer une valeur, et seul kern.hostname est modifiable.
+    peut changer une valeur, et seuls kern.hostname et kern.domainname sont
+    modifiables. S'ajoutent, en lecture seule : machdep.cpu.vendor,
+    machdep.cpu.brand_string, machdep.cpu.family, machdep.cpu.model,
+    hw.byteorder, hw.tbfrequency, kern.hz, vm.loadavg, kern.argmax,
+    kern.ngroups, kern.maxfiles, kern.maxfilesperproc, kern.ipc.mach_ports et
+    kern.ipc.mach_semaphores.

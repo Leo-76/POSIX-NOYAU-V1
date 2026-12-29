@@ -1,15 +1,41 @@
-Code noyau a la maniere de XNU, sous la licence MIT du depot, range comme XNU
-(osfmk pour la partie Mach, bsd pour la partie BSD). Ce code n'est pas
-compatible binaire avec XNU.
+Code noyau a la maniere de XNU, ecrit pour ce systeme, sous la licence MIT du
+depot, range comme XNU (osfmk pour la partie Mach, bsd pour la partie BSD). Ce
+code n'est pas compatible binaire avec XNU : les noms des fonctions se
+ressemblent, les numeros d'appels, les structures et les noms de ports sont
+ceux d'ici.
 
-Sources consultees, non recopiees (XNU) :
-    osfmk/kern/host.c       osfmk/kern/host.c
-    osfmk/ipc/ipc_port.c    osfmk/ipc/ipc_port.c
-    osfmk/ipc/mach_msg.c    osfmk/ipc/mach_msg.c, osfmk/mach/message.h
+    osfmk/kern/host.c        informations sur l'hote          <mach/mach_host.h>
+    osfmk/kern/clock.c       horloges                         <mach/clock.h>
+    osfmk/kern/sync_sema.c   semaphores                       <mach/semaphore.h>
+    osfmk/kern/task.c        taches et fils, lecture seule    <mach/task.h>
+    osfmk/vm/vm_region.c     regions d'un processus           <mach/vm.h>
+    osfmk/ipc/               ports, messages, inventaire      <mach/message.h>, <mach/port_info.h>
+    bsd/kern/kern_mib.c      noms de sysctl ajoutes           <sys/sysctl.h>
 
-Les ports (osfmk/ipc) sont un sous-ensemble : 32 ports dans le systeme,
-8 messages en attente par port, 4096 octets par message, donnees dans le
-message seulement (ni droits de port transmis, ni memoire hors ligne). Le
-processus qui cree un port est seul a recevoir ; les processus du meme
-utilisateur, et root, envoient. Le port disparait avec son processus. Les noms
-de bootstrap_register servent a se trouver. Interface dans <mach/message.h>.
+Sources consultees, non recopiees (depot GNU-XNU-src, dossier xnu) :
+    pour osfmk/kern/host.c, osfmk/ipc/ipc_port.c et osfmk/ipc/mach_msg.c : les
+    fichiers de meme nom, et osfmk/mach/message.h ;
+    pour le reste : l'arborescence et les noms des dossiers (sys/osfmk, sys/bsd,
+    usr.bin, usr.sbin).
+
+Ports : un sous-ensemble : 32 ports dans le systeme, 8 messages en attente par
+port, 4096 octets par message, donnees dans le message seulement (ni droits de
+port transmis, ni memoire hors ligne). Le processus qui cree un port est seul a
+recevoir ; les processus du meme utilisateur, et root, envoient. Le port
+disparait avec son processus. Les noms de bootstrap_register servent a se
+trouver.
+
+Semaphores : 32 dans le systeme, ordre d'arrivee seulement (SYNC_POLICY_FIFO).
+Le nom vaut dans tout le systeme (un fils de fork s'en sert tel quel). Il
+disparait avec le processus createur ; les attentes rendent KERN_TERMINATED.
+
+Horloges : resolution du tic (10 ms). Une echeance du calendrier est convertie
+au debut de l'attente : regler l'heure ensuite ne la deplace pas.
+
+Taches : mach_task_self() vaut 1 ; task_for_pid rend un nom qui n'est pas un
+port. On lit les processus de son utilisateur (root : tous).
+
+Laisse de cote, faute de support dans le noyau : envoi de droits et ensembles
+de ports, task_suspend et thread_suspend, ecriture dans la memoire d'une autre
+tache (mach_vm_write), defauts de page comptes par tache, temps programme et
+noyau comptes par fil.
