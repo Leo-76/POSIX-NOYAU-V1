@@ -53,6 +53,8 @@ int main(void)
     verifie("lance assembleur", lance("/tmp/asm") == 0);
     refuse("int main(void){__asm__(\"inconnue\"); return 0;}", "instruction inconnue");
     refuse("int main(void){int x; __asm__(\"nop\" : \"=x\"(x)); return 0;}", "contrainte non compilee");
+    verifie("compile etendu", lance("c17 -o /tmp/etendu /usr/share/c17/etendu.c -lm") == 0);
+    verifie("lance etendu", lance("/tmp/etendu") == 0);
     verifie("-c", lance("cd /tmp && c17 -c /usr/share/c17/systeme.c /usr/share/c17/autre.c && c17 -o s2 systeme.o autre.o && ./s2 >/dev/null") == 0);
     verifie("-D -U -I -E", lance("cd /tmp && printf 'A B __LINE__\\n' > e.c && test \"$(c17 -E -DA=1 -D B=deux e.c)\" = '1 deux 1' && test \"$(c17 -E -DA -UA e.c)\" = 'A B 1'") == 0);
     verifie("a.out et entree standard", lance("cd /tmp && echo 'int main(void){return 7;}' | c17 - && ./a.out; test $? = 7") == 0);
@@ -60,7 +62,7 @@ int main(void)
     refuse("int main(void){return f();}", "fonction non declaree : f");
     refuse("int f(void); int main(void){return f();}", "reference indefinie vers f");
     refuse("int main(void){return 0}", "attendu avant");
-    refuse("int main(void){long double d = 1; return d > 0;}", "long double");
+    refuse("union u { long double x; int i; } f(void); int main(void){f(); return 0;}", "union avec long double");
     refuse("int main(void){double d = 1; return d % 2;}", "valeur entiere attendue");
     refuse("int main(void){double d = 1; int *p = 0; p = d; return 0;}", "pointeur et un nombre a virgule");
     refuse("struct s { int a : 3; } v; int main(void){int *p = &v.a; return 0;}", "adresse d'un champ de bits");

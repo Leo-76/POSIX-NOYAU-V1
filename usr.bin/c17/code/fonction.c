@@ -40,12 +40,10 @@ static void fonction(Var *v, char *nom, Type *t, int statique)
     Compte k = { 0, 0, 0 };
     pointeur_resultat = 0;
     if (t->base->k == K_STRUCT && t->base->taille > 16) { cadre += 8; pointeur_resultat = -cadre; k.gp = 1; }
-    pas_long_double(t->base, mot);
     entre();
     for (int i = 0; i < t->nparams; i++) {
         Type *pt = t->params[i];
         if (!t->noms[i]) ERR_MOT(mot, "parametre sans nom");
-        pas_long_double(pt, mot);
         if (pt->k == K_STRUCT && !pt->complet) ERR_MOT(mot, "parametre de type incomplet");
         if (t->vars && t->vars[i]) {
             params[i] = t->vars[i]; params[i]->local = 1;

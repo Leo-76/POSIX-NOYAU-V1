@@ -63,6 +63,9 @@ static Type *tableau(Type *b, long n)
 }
 static int entier(Type *t) { return t->k >= K_BOOL && t->k <= K_LONG; }
 static int reel(Type *t) { return t->k == K_FLOTTANT; }
+static int etendu(Type *t) { return t->k == K_FLOTTANT && t->taille == 16; }          /* long double */
+/* la valeur est-elle representee par l'adresse de l'objet ? */
+static int par_adresse(Type *t) { return t->k == K_STRUCT || etendu(t); }
 static int scalaire(Type *t) { return entier(t) || reel(t) || t->k == K_PTR; }
 static int agregat(Type *t) { return t->k == K_STRUCT || t->k == K_TABLEAU; }
 
@@ -115,6 +118,7 @@ struct noeud {
     Mot *mot;
     Type *vt;                       /* N_TAILLE, I_TAILLE */
     struct assembleur *as;          /* I_ASM */
+    long double ld;                 /* constante long double */
 };
 
 static Mot *mot;                    /* le mot courant */
@@ -130,12 +134,13 @@ static long constante_entiere(void);
 static long evalue(Noeud *n, Var **sym);
 static Type *specificateurs(int *stockage);
 static Type *declarateur(Type *base, char **nom);
+static Noeud *constante_etendue(long double x);
+static int avec_etendu(Type *t), que_des_etendus(Type *t);
 static Type *nom_de_type(void), *atomique(Type *t, Mot *m);
 static int est_type(Mot *m);
 static Var *chaine_anonyme(const char *octets, int n);
 static Noeud *dereference(Noeud *a, Mot *m);
 static Noeud *litteral_compose(Type *t);
-static void pas_long_double(Type *t, Mot *m) { if (reel(t) && t->taille == 16) ERR_MOT(m, "long double n'est pas compile par c17"); }
 
 /* ---------- conversions de types ---------- */
 static Type *promu(Type *t) { return entier(t) && t->taille < 4 ? &t_int : t; }
@@ -144,8 +149,8 @@ static Type *promu_argument(Type *t) { return reel(t) && t->taille == 4 ? &t_dou
 static Type *commun(Type *a, Type *b, Mot *m)
 {
     if (reel(a) || reel(b)) {                           /* conversions arithmetiques usuelles */
-        pas_long_double(a, m); pas_long_double(b, m);
         if (a->k == K_PTR || b->k == K_PTR) ERR_MOT(m, "operation impossible entre un pointeur et un nombre a virgule");
+        if (etendu(a) || etendu(b)) return &t_ldouble;
         return (reel(a) && a->taille == 8) || (reel(b) && b->taille == 8) ? &t_double : &t_float;
     }
     a = promu(a); b = promu(b);
@@ -156,7 +161,6 @@ static Type *commun(Type *a, Type *b, Mot *m)
 }
 static Noeud *converti(Noeud *n, Type *t)
 {
-    pas_long_double(t, n->mot); pas_long_double(n->type, n->mot);
     if ((reel(t) && n->type->k == K_PTR) || (t->k == K_PTR && reel(n->type))) ERR_MOT(n->mot, "conversion impossible entre un pointeur et un nombre a virgule");
     Noeud *c = noeud(N_CONVERSION); c->mot = n->mot; c->g = n; c->type = nu(t); return c;
 }
@@ -205,7 +209,7 @@ static int est_constante(Noeud *n)
 }
 static Type *atomique(Type *t, Mot *m)
 {
-    if (!scalaire(t)) ERR_MOT(m, "c17 ne compile _Atomic que pour les entiers, les nombres a virgule et les pointeurs");
+    if (!scalaire(t) || etendu(t)) ERR_MOT(m, "c17 ne compile _Atomic que pour les entiers, les nombres a virgule et les pointeurs");
     return qualifie(t, Q_ATOMIC);
 }
 static Noeud *addition(Noeud *a, Noeud *b, int moins, Mot *m)

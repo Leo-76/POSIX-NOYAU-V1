@@ -103,6 +103,12 @@ static Noeud *litteral_chaine(void)
     return x;
 }
 static long bits_reels(Type *t, double x);
+static Noeud *constante_etendue(long double x)
+{
+    Noeud *n = constante(0, &t_ldouble);
+    n->ld = x;
+    return n;
+}
 static Noeud *litteral_nombre(void)
 {
     const char *s = mot->t;
@@ -112,7 +118,12 @@ static Noeud *litteral_nombre(void)
         double d = strtod(s, &fin);
         Type *t = &t_double;
         if ((*fin | 32) == 'f') { d = strtof(s, NULL); t = &t_float; fin++; }
-        else if ((*fin | 32) == 'l') ERR_MOT(mot, "long double n'est pas compile par c17");
+        else if ((*fin | 32) == 'l') {
+            if (fin[1]) ERR_MOT(mot, "nombre incorrect : %s", s);
+            Noeud *n = constante_etendue(strtold(s, NULL));
+            avance();
+            return n;
+        }
         if (*fin) ERR_MOT(mot, "nombre incorrect : %s", s);
         avance();
         return constante(bits_reels(t, d), t);
@@ -160,13 +171,26 @@ static Noeud *acces_membre(Noeud *g, Mot *m)
     n->g = g; n->membre = x; n->val = d; n->type = qualifie(x->type, g->type->qual);
     return n;
 }
+static int avec_etendu(Type *t)
+{
+    if (t->k == K_TABLEAU) return avec_etendu(t->base);
+    if (t->k != K_STRUCT) return etendu(t);
+    for (Membre *m = t->membres; m; m = m->s) if (avec_etendu(m->type)) return 1;
+    return 0;
+}
+static int que_des_etendus(Type *t)
+{
+    if (t->k == K_TABLEAU) return que_des_etendus(t->base);
+    if (t->k != K_STRUCT) return etendu(t);
+    for (Membre *m = t->membres; m; m = m->s) if (!que_des_etendus(m->type)) return 0;
+    return 1;
+}
 static Noeud *appel(Noeud *f)
 {
     Mot *m = mot;
     Noeud *cible = valeur(f);
     if (cible->type->k != K_PTR || cible->type->base->k != K_FONCTION) ERR_MOT(m, "ce n'est pas une fonction");
     Type *tf = cible->type->base;
-    pas_long_double(tf->base, m);
     Noeud *args[64];
     int n = 0;
     while (!accepte(")")) {
@@ -175,6 +199,7 @@ static Noeud *appel(Noeud *f)
         Noeud *a = valeur(affectation());
         if (n >= tf->nparams && !tf->variadique) ERR_MOT(m, "trop d'arguments");
         if (a->type->k == K_STRUCT) {
+            if (a->type->taille == 16 && avec_etendu(a->type) && !que_des_etendus(a->type)) ERR_MOT(a->mot, "union avec long double par valeur : non compilee par c17");
             if (n < tf->nparams && a->type != nu(tf->params[n])) ERR_MOT(a->mot, "structures de types differents");
         } else {
             exige_scalaire(a);

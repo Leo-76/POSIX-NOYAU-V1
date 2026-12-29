@@ -11,7 +11,6 @@ static Noeud *incremente(Noeud *a, int sens, int apres, Mot *m)
 {
     modifiable(a);
     exige_scalaire(a);
-    pas_long_double(a->type, m);
     long pas = sens * (a->type->k == K_PTR ? a->type->base->taille : 1);
     if (a->type->k == K_PTR && a->type->base->var) {          /* pas connu a l'execution */
         Noeud *n = noeud(N_COMPOSE);

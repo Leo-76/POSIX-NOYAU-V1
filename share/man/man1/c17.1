@@ -5,12 +5,13 @@ SYNOPSIS
 
 DESCRIPTION
     Compilateur du systeme ; il ne couvre pas tout le langage. Il compile les types entiers et les nombres
-    float et double, les structures et unions (aussi par valeur), les champs de bits, les enumerations,
+    float, double et long double (80 bits du x87), les structures et unions (aussi par valeur), les champs de bits, les enumerations,
     _Generic (const et volatile compris), les arguments variables, les definitions a l'ancienne, les tableaux de taille
     variable, _Thread_local, _Atomic (entiers,
     nombres a virgule, pointeurs), <stdatomic.h> et <math.h>. Le code produit suit l'ABI System V x86_64.
 
-    Ne sont pas compiles : long double, _Complex, les structures _Atomic et les extensions GNU, sauf
+    Ne sont pas compiles : _Complex, les long double _Atomic, une union melant long double et autre chose
+    passee par valeur, les structures _Atomic et les extensions GNU, sauf
     l'assembleur en ligne.
 
     L'assembleur en ligne (asm, __asm__) a la forme etendue de GNU ; le texte est assemble comme par

@@ -34,22 +34,18 @@ static double reel_de(Type *t, long v)
     if (t->taille == 4) { float f; memcpy(&f, &v, 4); return f; }
     double x; memcpy(&x, &v, 8); return x;
 }
-/* valeur d'une expression constante, en virgule */
-static double evalue_reel(Noeud *n)
+/* valeur d'une expression constante, en virgule, arrondie au type du noeud */
+static long double arrondi(Type *t, long double x) { return t->taille == 4 ? (long double)(float)x : t->taille == 8 ? (long double)(double)x : x; }
+static long double evalue_reel(Noeud *n)
 {
-    double r = 0;
+    long double r = 0;
     if (!reel(n->type)) {
         long v = evalue(n, NULL);
-        return n->type->uns && n->type->taille == 8 ? (double)(unsigned long)v : (double)v;
+        return n->type->uns && n->type->taille == 8 ? (long double)(unsigned long)v : (long double)v;
     }
     switch (n->genre) {
-    case N_NUM: return reel_de(n->type, n->val);
-    case N_CONVERSION:
-        if (!reel(n->g->type) && n->type->taille == 4) {          /* un seul arrondi */
-            long v = evalue(n->g, NULL);
-            return n->g->type->uns && n->g->type->taille == 8 ? (float)(unsigned long)v : (float)v;
-        }
-        r = evalue_reel(n->g); break;
+    case N_NUM: return etendu(n->type) ? n->ld : (long double)reel_de(n->type, n->val);
+    case N_CONVERSION: r = evalue_reel(n->g); break;
     case N_NEG: return -evalue_reel(n->g);
     case N_COND: r = evalue(n->c, NULL) ? evalue_reel(n->g) : evalue_reel(n->d); break;
     case N_VIRGULE: r = evalue_reel(n->d); break;
@@ -59,7 +55,7 @@ static double evalue_reel(Noeud *n)
     case N_DIV: r = evalue_reel(n->g) / evalue_reel(n->d); break;
     default: ERR_MOT(n->mot, "%s", message_constante);
     }
-    return n->type->taille == 4 ? (float)r : r;
+    return arrondi(n->type, r);
 }
 static long adresse_de(Noeud *n, Var **sym)
 {
@@ -74,11 +70,11 @@ static long evalue(Noeud *n, Var **sym)
     long a, b;
     if (reel(n->type)) return bits_reels(n->type, evalue_reel(n));
     if (n->genre >= N_EQ && n->genre <= N_LE && reel(n->g->type)) {
-        double x = evalue_reel(n->g), y = evalue_reel(n->d);
+        long double x = evalue_reel(n->g), y = evalue_reel(n->d);
         return n->genre == N_EQ ? x == y : n->genre == N_NE ? x != y : n->genre == N_LT ? x < y : x <= y;
     }
     if (n->genre == N_CONVERSION && n->type->k != K_VOID && reel(n->g->type)) {
-        double x = evalue_reel(n->g);
+        long double x = evalue_reel(n->g);
         if (n->type->k == K_BOOL) return x != 0;
         return n->type->uns && n->type->taille == 8 ? (long)(unsigned long)x : tronque((long)x, n->type);
     }

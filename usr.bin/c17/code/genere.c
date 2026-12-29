@@ -4,6 +4,7 @@ static void argument_variable(Noeud *n)
 {
     Type *t = n->type;
     int c[2], nm = classes(t, c), ng = 0, nf = 0;
+    long pas = par_adresse(t) ? (t->taille + 7) / 8 * 8 : 8;
     for (int i = 0; i < nm; i++) if (c[i] == C_SSE) nf++; else ng++;
     int pile = etiquette_neuve(), fin = etiquette_neuve();
     long copie_ = t->k == K_STRUCT ? reserve_cadre(t->taille > 16 ? 16 : t->taille) : 0;
@@ -24,7 +25,10 @@ static void argument_variable(Noeud *n)
     }
     ici(pile);
     o4(0x48, 0x8B, 0x47, 0x08);
-    o1(0x48); o3(0x81, 0x47, 0x08); d32(t->k == K_STRUCT ? (t->taille + 7) / 8 * 8 : 8);
+    if (t->align >= 16) {
+        o4(0x48, 0x83, 0xC0, 0x0F); o4(0x48, 0x83, 0xE0, 0xF0);          /* aligne a 16 */
+        o3(0x48, 0x8D, 0x88); d32(pas); o4(0x48, 0x89, 0x4F, 0x08);
+    } else { o1(0x48); o3(0x81, 0x47, 0x08); d32(pas); }
     ici(fin);
     charge(t);
 }
@@ -66,7 +70,15 @@ static void boucle_atomique(Noeud *objet, Noeud *operande, int op, Type *t, int 
 static void genere(Noeud *n)
 {
     switch (n->genre) {
-    case N_NUM: immediat(tronque(n->val, n->type)); return;
+    case N_NUM:
+        if (etendu(n->type)) {          /* la constante est rangee avec les donnees en lecture seule */
+            char octets_[16] = { 0 };
+            memcpy(octets_, &n->ld, 10);
+            aligne(&sec[SEC_RO], 16);
+            Var *v = chaine_anonyme(octets_, 16);
+            o3(0x48, 0x8D, 0x05); relocation(SEC_CODE, sec[SEC_CODE].n, R_PC32, v->sym, -4); d32(0);
+        } else immediat(tronque(n->val, n->type));
+        return;
     case N_TAILLE: o3(0x48, 0x8B, 0x85); d32(n->vt->cache); return;
     case N_VAR: case N_DEREF: case N_LITTERAL: adresse(n); charge(n->type); return;
     case N_MEMBRE: adresse(n); if (champ(n)) charge_champ(n->membre); else charge(n->type); return;
@@ -115,6 +127,17 @@ static void genere(Noeud *n)
             return;
         }
         adresse(n->g); pousse();
+        if (etendu(n->type)) {
+            charge(n->type); pousse();                          /* l'ancienne valeur */
+            immediat(n->val); convertit(&t_long, n->type);
+            o3(0x48, 0x89, 0xC7);
+            o1(0x48); o3(0x8B, 0x04, 0x24);                     /* mov rax,[rsp] */
+            operation_reelle(N_ADD, n->type, 0);
+            o1(0x48); o4(0x8B, 0x7C, 0x24, 0x08);               /* mov rdi,[rsp+8] */
+            o3(0x48, 0x8B, 0x08); o3(0x48, 0x89, 0x0F); o4(0x48, 0x8B, 0x48, 0x08); o4(0x48, 0x89, 0x4F, 0x08);
+            tire_rax(); o4(0x48, 0x83, 0xC4, 0x08); profondeur--;
+            return;
+        }
         if (champ(n->g)) {          /* ancienne valeur sous l'adresse, puis rangement */
             Membre *m = n->g->membre;
             charge_champ(m); tire_rdi(); pousse(); o1(0x57); profondeur++;          /* push rdi */
@@ -134,7 +157,8 @@ static void genere(Noeud *n)
         return;
     case N_NEG:
         genere(n->g);
-        if (reel(n->type)) { o4(0x48, 0x0F, 0xBA, 0xF8); o1(n->type->taille == 4 ? 31 : 63); }          /* le bit de signe */
+        if (etendu(n->type)) { x87_rax(0xDB, 5); o2(0xD9, 0xE0); depile_etendu(); }          /* fchs */
+        else if (reel(n->type)) { o4(0x48, 0x0F, 0xBA, 0xF8); o1(n->type->taille == 4 ? 31 : 63); }          /* le bit de signe */
         else { o3(0x48, 0xF7, 0xD8); normalise(n->type); }
         return;
     case N_COMPL: genere(n->g); o3(0x48, 0xF7, 0xD0); normalise(n->type); return;

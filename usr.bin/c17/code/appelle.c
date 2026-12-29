@@ -120,9 +120,85 @@ static void entier_vers_reel(Type *t)            /* rax (avec signe) -> xmm0 */
     o1(sse(t)); o4(0x48, 0x0F, 0x2A, 0xC0);
 }
 /* la valeur de rax, de type "de", prend le type "vers" */
+static long reserve_cadre(long n) { cadre = (cadre + (n + 15) / 16 * 16 + 15) & ~15; return -cadre; }
+/* ---------- long double : la valeur est l'adresse d'un objet de 16 octets, calcule par le x87 ---------- */
+static void lea_local(int reg, int decal);
+static void x87_local(int code, int modrm, long d) { o2(code, 0x85 | modrm << 3); d32(d); }          /* [rbp+d] */
+static void x87_rax(int code, int modrm) { o2(code, modrm << 3); }                                    /* [rax] */
+static void range_local(long d) { o3(0x48, 0x89, 0x85); d32(d); }          /* mov [rbp+d],rax */
+static void charge_local(long d) { o3(0x48, 0x8B, 0x85); d32(d); }          /* mov rax,[rbp+d] */
+static void depile_etendu(void)          /* st0 dans un temporaire ; rax = son adresse */
+{
+    long t = reserve_cadre(16);
+    x87_local(0xDB, 7, t);
+    lea_local(0, t);
+}
+/* st0 -> entier signe de 64 bits dans rax, en tronquant */
+static void tronque_x87(void)
+{
+    long t = reserve_cadre(16);
+    x87_local(0xD9, 7, t);                                             /* fnstcw */
+    o3(0x0F, 0xB7, 0x8D); d32(t);                                      /* movzx ecx, mot de controle */
+    o2(0x81, 0xC9); d32(0x0C00);                                       /* or ecx : arrondi vers zero */
+    o3(0x66, 0x89, 0x8D); d32(t + 2);
+    x87_local(0xD9, 5, t + 2);                                         /* fldcw */
+    x87_local(0xDF, 7, t + 8);                                         /* fistp qword */
+    x87_local(0xD9, 5, t);
+    charge_local(t + 8);
+}
+static void convertit_etendu(Type *de, Type *vers)
+{
+    if (etendu(de) && etendu(vers)) return;
+    if (etendu(vers)) {
+        long t = reserve_cadre(16);
+        range_local(t);
+        if (reel(de)) x87_local(de->taille == 4 ? 0xD9 : 0xDD, 0, t);          /* fld dword ou qword */
+        else {
+            x87_local(0xDF, 5, t);                                              /* fild qword */
+            if (de->uns && de->taille == 8) {          /* au-dela de 2^63 : ajouter 2^64 */
+                int fin = etiquette_neuve();
+                teste(); saut(0x89, fin);
+                immediat(0x43F0000000000000L); range_local(t);
+                x87_local(0xDC, 0, t);                                          /* fadd qword */
+                ici(fin);
+            }
+        }
+        depile_etendu();
+        return;
+    }
+    x87_rax(0xDB, 5);                                                           /* fld tbyte [rax] */
+    if (reel(vers)) {
+        long t = reserve_cadre(8);
+        x87_local(vers->taille == 4 ? 0xD9 : 0xDD, 3, t);                       /* fstp */
+        if (vers->taille == 4) { o2(0x8B, 0x85); d32(t); } else charge_local(t);
+        return;
+    }
+    if (vers->k == K_BOOL) {
+        o2(0xD9, 0xEE); o2(0xDF, 0xE9); o2(0xDD, 0xD8);                         /* fldz ; fucomip ; fstp st0 */
+        o3(0x0F, 0x95, 0xC0); o3(0x0F, 0x9A, 0xC1); o2(0x08, 0xC8); o3(0x0F, 0xB6, 0xC0);
+        return;
+    }
+    if (vers->uns && vers->taille == 8) {
+        int petit = etiquette_neuve(), fin = etiquette_neuve();
+        long t = reserve_cadre(8);
+        immediat(0x43E0000000000000L); range_local(t);                          /* 2^63 */
+        x87_local(0xDD, 0, t);                                                  /* st0 = 2^63, st1 = x */
+        o2(0xD9, 0xC9); o2(0xDB, 0xE9);                                         /* fxch ; fucomi st0,st1 */
+        saut(0x82, petit);
+        o2(0xD8, 0xE1);                                                         /* fsub st0,st1 */
+        o2(0xDD, 0xD9);                                                         /* fstp st1 */
+        tronque_x87(); o4(0x48, 0x0F, 0xBA, 0xF8); o1(63); saut(0xE9, fin);
+        ici(petit); o2(0xDD, 0xD9); tronque_x87();
+        ici(fin);
+        return;
+    }
+    tronque_x87();
+    normalise(vers);
+}
 static void convertit(Type *de, Type *vers)
 {
     if (vers->k == K_VOID) return;
+    if (etendu(de) || etendu(vers)) { convertit_etendu(de, vers); return; }
     if (!reel(de) && !reel(vers)) { normalise(vers); return; }
     if (reel(de) && reel(vers)) {
         if (de->taille == vers->taille) return;
@@ -166,6 +242,23 @@ static void convertit(Type *de, Type *vers)
 }
 static void operation_reelle(int op, Type *t, int calme)          /* rax op rdi */
 {
+    if (etendu(t)) {
+        if (op >= N_EQ && op <= N_LE) {
+            /* st0 = a, st1 = b pour == ; pour < et <=, on compare b avec a */
+            int ordre = op == N_LT || op == N_LE;
+            if (ordre) { x87_rax(0xDB, 5); o2(0xDB, 0x2F); } else { o2(0xDB, 0x2F); x87_rax(0xDB, 5); }
+            o2(0xDF, ordre && !calme ? 0xF1 : 0xE9); o2(0xDD, 0xD8);          /* fcomip ou fucomip ; fstp st0 */
+            if (op == N_EQ) { o3(0x0F, 0x94, 0xC0); o3(0x0F, 0x9B, 0xC1); o2(0x20, 0xC8); }
+            else if (op == N_NE) { o3(0x0F, 0x95, 0xC0); if (calme != 2) { o3(0x0F, 0x9A, 0xC1); o2(0x08, 0xC8); } }
+            else o3(0x0F, op == N_LT ? 0x97 : 0x93, 0xC0);
+            o3(0x0F, 0xB6, 0xC0);
+            return;
+        }
+        o2(0xDB, 0x2F); x87_rax(0xDB, 5);                  /* st1 = rdi, st0 = rax */
+        o2(0xDE, op == N_ADD ? 0xC1 : op == N_MUL ? 0xC9 : op == N_SUB ? 0xE1 : 0xF1);      /* rax op rdi */
+        depile_etendu();
+        return;
+    }
     vers_xmm(0);
     o4(0x66, 0x48, 0x0F, 0x6E); o1(0xCF);                          /* movq xmm1,rdi */
     switch (op) {
@@ -185,9 +278,39 @@ static void operation_reelle(int op, Type *t, int calme)          /* rax op rdi 
     o3(0x0F, 0xB6, 0xC0);
 }
 /* isnan, isinf, isfinite, isnormal, signbit, fpclassify : lecture des bits */
+/* les memes classes pour un long double : fxam donne C3 C2 C0 (bits 14, 10, 8) et le signe C1 (bit 9) */
+static void classement_etendu(Noeud *n)
+{
+    genere(n->g);
+    x87_rax(0xDB, 5); o2(0xD9, 0xE5); o2(0xDF, 0xE0); o2(0xDD, 0xD8);          /* fld ; fxam ; fnstsw ax ; fstp */
+    if (n->op == 4) { o3(0xC1, 0xE8, 9); o3(0x83, 0xE0, 1); return; }
+    o1(0x25); d32(0x4500);                                              /* and eax */
+    if (n->op == 5) {
+        long *v = (long *)n->nom;
+        static const int codes[] = { 0x0100, 0x0500, 0x0400, 0x4400, 0x4000 };          /* nan, inf, normal, sous-normal, zero */
+        int fin = etiquette_neuve();
+        o2(0x89, 0xC1);
+        for (int i = 0; i < 5; i++) {
+            int autre = etiquette_neuve();
+            o2(0x81, 0xF9); d32(codes[i]); saut(0x85, autre);
+            immediat(v[i]); saut(0xE9, fin);
+            ici(autre);
+        }
+        immediat(v[0]);
+        ici(fin);
+        return;
+    }
+    if (n->op == 2) {          /* fini : ni nan ni infini, soit C0 nul */
+        o1(0xA9); d32(0x0100); o3(0x0F, 0x94, 0xC0);
+    } else {
+        o1(0x3D); d32(n->op == 0 ? 0x0100 : n->op == 1 ? 0x0500 : 0x0400); o3(0x0F, 0x94, 0xC0);
+    }
+    o3(0x0F, 0xB6, 0xC0);
+}
 static void classement(Noeud *n)
 {
     Type *t = n->g->type;
+    if (etendu(t)) { classement_etendu(n); return; }
     int court = t->taille == 4;
     long infini = court ? 0xFF000000L : (long)0xFFE0000000000000UL, mini = court ? 0x01000000L : 0x0020000000000000L;
     genere(n->g);
@@ -222,7 +345,13 @@ static void classement(Noeud *n)
 static void charge(Type *t)             /* rax : adresse -> valeur */
 {
     if (agregat(t) || t->k == K_FONCTION) return;
-    pas_long_double(t, mot);
+    if (etendu(t)) {          /* une copie : la valeur ne suit pas les affectations suivantes */
+        long c = reserve_cadre(16);
+        o3(0x48, 0x8B, 0x08); o3(0x48, 0x89, 0x8D); d32(c);
+        o4(0x48, 0x8B, 0x48, 0x08); o3(0x48, 0x89, 0x8D); d32(c + 8);
+        lea_local(0, c);
+        return;
+    }
     if (t->taille == 1) { if (t->uns) o3(0x0F, 0xB6, 0x00); else o4(0x48, 0x0F, 0xBE, 0x00); }
     else if (t->taille == 2) { if (t->uns) o3(0x0F, 0xB7, 0x00); else o4(0x48, 0x0F, 0xBF, 0x00); }
     else if (t->taille == 4) { if (t->uns) o2(0x8B, 0x00); else o3(0x48, 0x63, 0x00); }
@@ -237,6 +366,11 @@ static void range(Type *t)              /* valeur dans rax, adresse au sommet de
 {
     tire_rdi();
     if (t->k == K_STRUCT) { copie_bloc(t->taille); return; }
+    if (etendu(t)) {          /* rax garde la source */
+        o3(0x48, 0x8B, 0x08); o3(0x48, 0x89, 0x0F);
+        o4(0x48, 0x8B, 0x48, 0x08); o4(0x48, 0x89, 0x4F, 0x08);
+        return;
+    }
     if (t->taille == 1) o2(0x88, 0x07);
     else if (t->taille == 2) o3(0x66, 0x89, 0x07);
     else if (t->taille == 4) o2(0x89, 0x07);
@@ -332,6 +466,7 @@ static void classe_de(Type *t, long decal, int *c)
 static int classes(Type *t, int *c)
 {
     c[0] = c[1] = C_RIEN;
+    if (etendu(t)) return 0;
     if (t->k != K_STRUCT) { c[0] = reel(t) ? C_SSE : C_ENTIER; return 1; }
     if (t->taille > 16 || t->taille == 0) return 0;
     classe_de(t, 0, c);
@@ -351,11 +486,11 @@ static Place place_argument(Type *t, Compte *k, long *ou)
         for (int i = 0; i < n; i++) p.r[i] = c[i] == C_SSE ? 8 + k->fp++ : k->gp++;
         return p;
     }
+    if (t->align >= 16) k->pile = (k->pile + 15) & ~15L;
     *ou = k->pile;
-    k->pile += 8 * (t->k == K_STRUCT ? (t->taille + 7) / 8 : 1);
+    k->pile += 8 * (par_adresse(t) ? (t->taille + 7) / 8 : 1);
     return p;
 }
-static long reserve_cadre(long n) { cadre = (cadre + (n + 15) / 16 * 16 + 15) & ~15; return -cadre; }
 static void appelle(Noeud *n)
 {
     Noeud *args[64];
@@ -375,7 +510,7 @@ static void appelle(Noeud *n)
     for (i = na - 1; i >= 0; i--) {                 /* d'abord les arguments places sur la pile */
         if (place[i].n) continue;
         genere(args[i]);
-        if (args[i]->type->k == K_STRUCT) {
+        if (par_adresse(args[i]->type)) {
             o4(0x48, 0x8D, 0xBC, 0x24); d32(ou[i]);                     /* lea rdi,[rsp+ou] */
             o3(0x48, 0x89, 0xC6); o1(0xB9); d32(args[i]->type->taille); o2(0xF3, 0xA4);
         } else { o4(0x48, 0x89, 0x84, 0x24); d32(ou[i]); }
@@ -413,7 +548,10 @@ static void appelle(Noeud *n)
     if (rend_struct) {
         if (!grand) {          /* mots ENTIER dans rax puis rdx, mots SSE dans xmm0 puis xmm1 */
             int c[2], nm = classes(n->type, c), ng = 0, nf = 0;
-            if (!nm && n->type->taille) ERR_MOT(n->mot, "long double n'est pas compile par c17");
+            if (!nm && n->type->taille) {          /* une structure d'un long double revient dans st0 */
+                if (!que_des_etendus(n->type)) ERR_MOT(n->mot, "union avec long double par valeur : non compilee par c17");
+                x87_local(0xDB, 7, resultat);
+            }
             for (i = 0; i < nm; i++) {
                 if (c[i] == C_SSE) { o3(0x66, 0x0F, 0xD6); o1(0x85 | nf++ << 3); }
                 else o3(0x48, 0x89, ng++ ? 0x95 : 0x85);
@@ -421,6 +559,7 @@ static void appelle(Noeud *n)
             }
             lea_local(0, resultat);
         }
-    } else if (reel(n->type)) depuis_xmm0();
+    } else if (etendu(n->type)) depile_etendu();
+    else if (reel(n->type)) depuis_xmm0();
     else normalise(n->type);
 }

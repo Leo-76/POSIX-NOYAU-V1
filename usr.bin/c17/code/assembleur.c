@@ -59,7 +59,7 @@ static void operande_asm(struct assembleur *a, int sortie)
         if (champ(e) && o->genre == A_MEM) ERR_MOT(m, "adresse d'un champ de bits");
     } else e = valeur(e);
     if (o->genre == A_IMM) o->val = evalue(e, NULL);
-    else if (o->genre == A_REG && !scalaire(e->type)) ERR_MOT(m, "valeur scalaire attendue");
+    else if (o->genre == A_REG && (!scalaire(e->type) || etendu(e->type))) ERR_MOT(m, "valeur scalaire attendue");
     o->e = e;
     a->n++;
     if (sortie) a->nsorties++;

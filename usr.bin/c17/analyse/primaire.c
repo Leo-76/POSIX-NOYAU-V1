@@ -21,6 +21,8 @@ static Noeud *integree(const char *nom)
     Noeud *x = NULL;
     if (!strcmp(nom, "huge_val") || !strcmp(nom, "inf")) { exige("("); exige(")"); return constante(bits_reels(&t_double, __builtin_inf()), &t_double); }
     if (!strcmp(nom, "huge_valf") || !strcmp(nom, "inff")) { exige("("); exige(")"); return constante(bits_reels(&t_float, __builtin_inf()), &t_float); }
+    if (!strcmp(nom, "huge_vall") || !strcmp(nom, "infl")) { exige("("); exige(")"); return constante_etendue(__builtin_infl()); }
+    if (!strcmp(nom, "nanl")) { exige("("); affectation(); exige(")"); return constante_etendue(__builtin_nanl("")); }
     if (!strcmp(nom, "nan") || !strcmp(nom, "nanf")) {
         Type *t = nom[3] ? &t_float : &t_double;
         exige("("); affectation(); exige(")");
@@ -209,7 +211,6 @@ static Noeud *primaire(void)
         Noeud *n = noeud(N_VA_ARG);
         n->g = valeur(affectation()); exige(",");
         n->type = nu(nom_de_type()); exige(")");
-        pas_long_double(n->type, m);
         if (!scalaire(n->type) && n->type->k != K_STRUCT) ERR_MOT(m, "va_arg : type non compile par c17");
         return n;
     }

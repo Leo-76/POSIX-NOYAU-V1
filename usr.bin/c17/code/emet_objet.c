@@ -38,6 +38,11 @@ static void emet_objet(Var *v, const char *nom, int global, int initialise)
     s->sec = don; s->valeur = base;
     for (Noeud *i = elements; i; i = i->suite) {
         if (i->type->k == K_STRUCT) ERR_MOT(i->mot, "expression non constante");
+        if (etendu(i->type)) {          /* 10 octets utiles sur 16 */
+            long double v = evalue_reel(i->g);
+            memcpy(sec[don].p + base + i->val, &v, 10);
+            continue;
+        }
         Var *cible = NULL;
         long x = evalue(i->g, &cible);
         if (cible) {
