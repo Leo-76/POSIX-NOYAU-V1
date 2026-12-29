@@ -1,4 +1,4 @@
-# APUE-3E
+# v-bsd
 
 Implémentations en C (Linux) des programmes de *Advanced Programming in the UNIX
 Environment*, 3e édition (Stevens & Rago). Le code est réécrit ; le livre n'est

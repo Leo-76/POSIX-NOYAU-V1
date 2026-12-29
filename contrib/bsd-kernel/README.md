@@ -1,4 +1,4 @@
-# BSD-KERNEL-DESIGN
+# bsd-kernel
 
 Implémentations originales en C11 de mécanismes de noyau de type FreeBSD, chapitre par chapitre.
 Ce sont des **modèles en espace utilisateur** : ni un noyau amorçable, ni du code FreeBSD.
