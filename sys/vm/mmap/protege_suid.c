@@ -1,6 +1,6 @@
 /* Une projection partagee d'un fichier set-uid ou set-gid reste en lecture seule jusqu'a la premiere
    ecriture : la faute retire alors les bits (droits_abaisse), comme le ferait write(). */
-static int prot_partagee(struct region *r)
+int region_prot_partagee(struct region *r)
 {
     int prot = r->prot;
     if (r->ip && r->partage && S_ISREG(r->ip->mode) && (r->ip->mode & (S_ISUID | S_ISGID)) && (prot & PROT_WRITE))
@@ -17,7 +17,7 @@ void mmap_protege(struct inode *ip)
         for (int i = 0; i < NREGION; i++) {
             struct region *r = &p->regions[i];
             if (!r->fin || !r->ip || !r->partage || (ip && r->ip != ip)) continue;
-            int prot = prot_partagee(r);
+            int prot = region_prot_partagee(r);
             if (prot != r->prot) for (u64 v = r->debut; v < r->fin; v += PAGE) vm_droits(p->pml4, v, prot);
         }
     }

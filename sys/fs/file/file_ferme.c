@@ -1,5 +1,5 @@
-static int lisible(struct file *f) { return (f->flags & O_ACCMODE) != O_WRONLY; }
-static int ecrivable(struct file *f) { return (f->flags & O_ACCMODE) != O_RDONLY; }
+int lisible(struct file *f) { return (f->flags & O_ACCMODE) != O_WRONLY; }
+int ecrivable(struct file *f) { return (f->flags & O_ACCMODE) != O_RDONLY; }
 
 void file_ferme(struct file *f)
 {

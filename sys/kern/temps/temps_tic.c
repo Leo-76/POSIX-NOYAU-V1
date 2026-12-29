@@ -1,8 +1,3 @@
-#define NS_TIC (1000000000 / HZ)
-static int delai_valide(const struct timespec *t) { return t->tv_sec >= 0 && t->tv_nsec >= 0 && t->tv_nsec < 1000000000; }
-static u64 en_tics(const struct timespec *t) { return t->tv_sec * HZ + (t->tv_nsec + NS_TIC - 1) / NS_TIC; }
-static struct timespec en_temps(u64 n) { struct timespec t = { n / HZ, (n % HZ) * NS_TIC }; return t; }
-
 /* appele a chaque tic pour chaque processus */
 void temps_tic(struct proc *p)
 {

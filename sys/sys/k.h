@@ -148,9 +148,9 @@ extern volatile u16 *ecran_texte; extern u64 pdpt_noyau[], ecran_pdpt_case, ecra
 void ecran_init(u32, const u32 *), ecran_rafraichit(void), ecran_curseur(u16);
 int menu_demarrage(void); void clavier_qwerty(void); time_t horloge_rtc(void);
 
-/* temps.c */
-void temps_tic(struct proc *); long temps_appel(long n, u64 a, u64 b, u64 d);
-/* select.c, file.c, tty.c */
+/* temps.c ; bsd/kern/kern_time.c */
+void temps_tic(struct proc *); long temps_appel(struct cadre *);
+/* bsd/kern/sys_generic.c, fs/file.c, dev/tty.c */
 long sys_select(u64), sys_poll(u64, u64, i64); struct file *fd_get(int); int tty_pret(u32 rdev, int ecriture);
 
 /* signal.c */
@@ -208,7 +208,8 @@ u64 vm_debogue(u64 *pml4, u64 va, int ecriture);
 long compta_pose(u64 chemin); void compta_note(int statut); void compta_etat(struct etat_machine *);
 extern u64 tics_utilisateur, tics_noyau, tics_repos, secteurs_lus, secteurs_ecrits;
 u32 nb_prises(unsigned long *max);
-long sys_fcntl(int, int, long); void file_ferme(struct file *); u32 nb_fichiers(void);
+long sys_fcntl(int, int, long); struct pipe *pipe_alloue(void); void pipe_libere(struct pipe *);
+long pipe_lit(struct file *, u64 buf, u64 n), pipe_ecrit(struct file *, u64 buf, u64 n); int lisible(struct file *), ecrivable(struct file *); void file_ferme(struct file *); u32 nb_fichiers(void);
 
 /* sock.c */
 struct file *file_alloue(void); void file_lache(struct file *); int fd_libre(int min);

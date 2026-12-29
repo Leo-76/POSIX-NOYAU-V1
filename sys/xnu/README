@@ -12,6 +12,10 @@ ceux d'ici.
     osfmk/ipc/               ports, messages, inventaire      <mach/message.h>, <mach/port_info.h>
     bsd/kern/kern_mib.c      noms de sysctl ajoutes           <sys/sysctl.h>
 
+L'IPC System V, qui releve de la partie BSD de XNU (bsd/kern/sysv_*.c), est
+dans sys/bsd/kern avec les autres appels BSD ; osfmk/ipc ne garde que les ports
+et les messages de Mach.
+
 Sources consultees, non recopiees (depot GNU-XNU-src, dossier xnu) :
     pour osfmk/kern/host.c, osfmk/ipc/ipc_port.c et osfmk/ipc/mach_msg.c : les
     fichiers de meme nom, et osfmk/mach/message.h ;

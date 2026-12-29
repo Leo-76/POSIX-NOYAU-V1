@@ -1,5 +1,36 @@
 Code noyau a la maniere de BSD, sous la licence MIT du depot. L'organisation
-suit celle du sys/ de FreeBSD. Ce code n'est pas compatible binaire avec FreeBSD.
+suit celle du sys/ de FreeBSD et de bsd/ de XNU. Ce code n'est pas compatible
+binaire avec FreeBSD ni avec XNU.
+
+Appels systeme ranges par domaine (noms de fichiers du bsd/ de XNU ; seuls les
+noms ont ete repris, le code est celui d'ici, deplace et decoupe). L'aiguillage
+est sys/kern/syscall/appel.c.
+
+    kern/sysv_ipc.c      IPC System V : identifiants, droits, aiguillage (sysv.h)
+    kern/sysv_msg.c      files de messages
+    kern/sysv_sem.c      semaphores
+    kern/sysv_shm.c      memoire partagee
+    kern/sys_pipe.c      pipe, pipe2
+    kern/sys_generic.c   read, write, pread, pwrite, ioctl, select, poll, ppoll
+    kern/kern_descrip.c  close, dup, dup2, dup3, fcntl (et close_range)
+    kern/kern_sig.c      sigaction, masques, kill, sigqueue, sigaltstack
+    kern/kern_time.c     nanosleep, alarmes, horloges, minuteurs, times
+    kern/sys_sched.c     sched_*
+    kern/kern_exit.c     exit, wait4, waitid
+    kern/kern_fork.c     fork (et rfork)
+    kern/kern_exec.c     execve, fexecve
+    kern/kern_mman.c     brk, mmap, munmap, mprotect, msync, mlock
+    kern/kern_prot.c     identifiants, groupes, sessions, login (et issetugid)
+    kern/kern_resource.c priorites et limites
+    kern/kern_xxx.c      uname, reboot, arret
+    kern/proc_info.c     processus, fichiers ouverts, memoire
+    vfs/vfs_syscalls.c   appels sur les fichiers et les systemes de fichiers
+    vfs/vfs_lookup.c     chemins donnes aux appels
+    dev/random/randomdev.c   getrandom
+
+Restent ailleurs : les prises (sys/net), les fils d'execution et futex
+(sys/kern/fil), trace, ptrace, profil et comptabilite (sys/kern), les appels
+Mach (sys/xnu), GNU Mach et les noms de Linux (sys/gnu).
 
 Sources consultees, non recopiees (FreeBSD, __FreeBSD_version 1600033) :
     kern/subr_msgbuf.c      sys/kern/subr_msgbuf.c

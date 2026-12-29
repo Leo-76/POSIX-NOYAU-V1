@@ -1,6 +1,9 @@
 Code noyau a la maniere de GNU Mach, sous la licence MIT du depot, range comme
 GNU Mach. Ce code n'est pas compatible binaire avec GNU Mach ni le Hurd.
 
+Seuls les appels propres a GNU Mach et les noms de Linux sont ici ; les appels
+communs (POSIX, BSD) sont dans sys/bsd.
+
 Sources consultees, non recopiees (GNU Mach) :
     kern/mach_factor.c      kern/mach_factor.c
     kern/gsync.c            kern/gsync.c

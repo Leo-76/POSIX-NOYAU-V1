@@ -7,7 +7,6 @@
 #include "signal/signal_envoie.c"
 #include "signal/signal_groupe.c"
 #include "signal/signal_en_attente.c"
-#include "signal/sys_kill.c"
 #include "signal/signal_fils.c"
 #include "signal/signaux_livre.c"
 #include "signal/sys_sigreturn.c"

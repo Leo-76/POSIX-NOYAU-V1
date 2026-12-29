@@ -1,26 +1,24 @@
 struct ehdr { u8 ident[16]; u16 type, machine; u32 version; u64 entry, phoff, shoff; u32 flags; u16 ehsize, phentsize, phnum, shentsize, shnum, shstrndx; };
 struct phdr { u32 type, flags; u64 offset, vaddr, paddr, filesz, memsz, align; };
-/* les chaines des arguments sont d'abord rassemblees dans le noyau */
-struct args { char buf[ARG_MAX]; int n, argc, envc; };
-static struct args args;          /* noyau non preemptible et aucune attente pendant execve */
+struct exec_args exec_args;
 
 static int ajoute(const char *s)
 {
     u64 l = strlen(s) + 1;
-    if (args.n + l > ARG_MAX) return -E2BIG;
-    memcpy(args.buf + args.n, s, l); args.n += (int)l;
+    if (exec_args.n + l > ARG_MAX) return -E2BIG;
+    memcpy(exec_args.buf + exec_args.n, s, l); exec_args.n += (int)l;
     return 0;
 }
-static int ajoute_user(u64 uptr, int *nb)
+int exec_ajoute_user(u64 uptr, int *nb)
 {
     if (!uptr) return 0;
     for (;; uptr += 8, ++*nb) {
         u64 p;
         if (copyin(&p, uptr, 8)) return -EFAULT;
         if (!p) return 0;
-        int l = copyinstr(args.buf + args.n, p, ARG_MAX - args.n);
+        int l = copyinstr(exec_args.buf + exec_args.n, p, ARG_MAX - exec_args.n);
         if (l < 0) return l == -ENAMETOOLONG ? -E2BIG : l;
-        args.n += l + 1;
+        exec_args.n += l + 1;
         if (*nb > 500) return -E2BIG;
     }
 }
@@ -52,9 +50,9 @@ static void ecrit_va(u64 *pml4, u64 va, const void *s, u64 n)
     for (u64 i = 0; i < n; i++) *(u8 *)vm_phys(pml4, va + i, 0) = ((const u8 *)s)[i];
 }
 
-/* remplace l'image du processus courant par le contenu de args */
+/* remplace l'image du processus courant par le contenu de exec_args */
 /* donne : le fichier deja ouvert (fexecve) ; chemin ne sert alors que de nom */
-static long execute(const char *chemin, struct inode *donne)
+long exec_execute(const char *chemin, struct inode *donne)
 {
     struct inode *ip = donne; int r;
     char interp[PATH_MAX], opt[64] = "";
@@ -76,12 +74,12 @@ static long execute(const char *chemin, struct inode *donne)
         opt[k] = 0;
         /* argv devient : interpreteur [option] chemin argv[1..] */
         static char tmp[ARG_MAX];
-        int saut = args.argc ? (int)strlen(args.buf) + 1 : 0, reste = args.n - saut;
-        memcpy(tmp, args.buf + saut, reste);
-        args.n = 0;
-        if (ajoute(interp) || (opt[0] && ajoute(opt)) || ajoute(chemin) || args.n + reste > ARG_MAX) return -E2BIG;
-        memcpy(args.buf + args.n, tmp, reste); args.n += reste;
-        args.argc += (opt[0] ? 2 : 1) + (args.argc ? 0 : 1);
+        int saut = exec_args.argc ? (int)strlen(exec_args.buf) + 1 : 0, reste = exec_args.n - saut;
+        memcpy(tmp, exec_args.buf + saut, reste);
+        exec_args.n = 0;
+        if (ajoute(interp) || (opt[0] && ajoute(opt)) || ajoute(chemin) || exec_args.n + reste > ARG_MAX) return -E2BIG;
+        memcpy(exec_args.buf + exec_args.n, tmp, reste); exec_args.n += reste;
+        exec_args.argc += (opt[0] ? 2 : 1) + (exec_args.argc ? 0 : 1);
         chemin = interp;
     }
     char nom[32];                /* copie avant de quitter l'ancien espace */
@@ -92,18 +90,18 @@ static long execute(const char *chemin, struct inode *donne)
     if (!pml4) return -ENOMEM;
     if ((r = charge(ip, pml4, &entree, &fin))) goto echec;
     int pages = (int)((cur->lim[5].cur + PAGE - 1) / PAGE);           /* ulimit -s */
-    if (args.n + (args.argc + args.envc + 3) * 8UL + 64 > pages * PAGE) { r = -E2BIG; goto echec; }
+    if (exec_args.n + (exec_args.argc + exec_args.envc + 3) * 8UL + 64 > pages * PAGE) { r = -E2BIG; goto echec; }
     for (int i = 1; i <= pages; i++) if ((r = vm_map(pml4, USER_PILE_HAUT - i * PAGE, 1))) goto echec;
     /* pile : chaines, puis argc, argv[], NULL, envp[], NULL */
-    u64 chaines = USER_PILE_HAUT - args.n;
-    ecrit_va(pml4, chaines, args.buf, args.n);
-    int mots = 1 + args.argc + 1 + args.envc + 1;
-    u64 sp = (chaines - mots * 8UL) & ~15UL, a = sp, v = args.argc;
+    u64 chaines = USER_PILE_HAUT - exec_args.n;
+    ecrit_va(pml4, chaines, exec_args.buf, exec_args.n);
+    int mots = 1 + exec_args.argc + 1 + exec_args.envc + 1;
+    u64 sp = (chaines - mots * 8UL) & ~15UL, a = sp, v = exec_args.argc;
     ecrit_va(pml4, a, &v, 8); a += 8;
-    char *s = args.buf;
-    for (int i = 0; i < args.argc + args.envc; i++) {
-        v = chaines + (s - args.buf); ecrit_va(pml4, a, &v, 8); a += 8;
-        if (i == args.argc - 1) a += 8;
+    char *s = exec_args.buf;
+    for (int i = 0; i < exec_args.argc + exec_args.envc; i++) {
+        v = chaines + (s - exec_args.buf); ecrit_va(pml4, a, &v, 8); a += 8;
+        if (i == exec_args.argc - 1) a += 8;
         s += strlen(s) + 1;
     }
     /* les mots NULL sont deja nuls : pages neuves */
