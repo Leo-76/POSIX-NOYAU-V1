@@ -1,0 +1,19 @@
+fingerd - repondre aux demandes finger
+
+SYNOPSIS
+    /usr/libexec/fingerd [-p port [-a]]
+
+DESCRIPTION
+    Sans option, lit une demande sur l'entree standard et repond sur la
+    sortie : ligne vide pour les sessions ouvertes, un nom pour la fiche
+    du compte. Aucun programme de V1 ne le lance de lui-meme (pas d'inetd).
+
+OPTIONS
+    -p port  ecoute en TCP, sur 127.0.0.1 ; lance par root, prend ensuite
+             l'identite numerique 65534.
+    -a       avec -p, ecoute sur toutes les adresses. Les noms de comptes
+             sont alors visibles depuis le reseau.
+
+EXEMPLE
+    /usr/libexec/fingerd -p 7979 &
+    echo root | nc -w 2 127.0.0.1 7979

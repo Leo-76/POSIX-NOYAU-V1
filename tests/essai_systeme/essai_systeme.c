@@ -156,7 +156,7 @@ static void getty(void)
     V(m >= 0 && !grantpt(m) && !unlockpt(m));
     char *nom = ptsname(m);
     pid_t p = fork();
-    if (!p) { close(m); execl("/bin/getty", "getty", nom, (char *)0); _exit(127); }
+    if (!p) { close(m); execl("/usr/libexec/getty", "getty", nom, (char *)0); _exit(127); }
     V(attend(m, "login : "));
     V(write(m, "\n", 1) == 1 && attend(m, "login : "));          /* nom vide : redemande */
     V(write(m, "invite\n", 7) == 7 && attend(m, "Mot de passe : "));

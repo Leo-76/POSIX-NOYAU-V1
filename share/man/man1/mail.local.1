@@ -1,0 +1,13 @@
+mail.local - deposer un message dans une boite locale
+
+SYNOPSIS
+    /usr/libexec/mail.local [-f expediteur] nom...
+
+DESCRIPTION
+    Reserve a root. Ajoute a /var/mail/nom le message lu sur l'entree
+    standard, sous la forme que mailx relit. Les lignes commencant par
+    "De " sont precedees de ">". 256 Ko au plus. Rien n'est envoye hors de
+    la machine, et cron ne passe pas par ce programme.
+
+VOIR AUSSI
+    mailx, cron
