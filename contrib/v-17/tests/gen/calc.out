@@ -1,0 +1,20 @@
+= 7
+= 9
+= 3
+= 512
+= -4
+= -2
+= 5
+= 10
+= 20
+= 3
+item 1
+item 5
+item 10
+(3 items)
+syntax error
+recovered
+syntax error
+recovered
+= 16
+status 0 errors 2

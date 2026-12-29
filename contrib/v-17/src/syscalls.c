@@ -92,7 +92,28 @@ pid_t getsid(pid_t p) { return (pid_t)syscall(SYS_getsid, p); }
 int setpgid(pid_t p, pid_t g) { return (int)syscall(SYS_setpgid, p, g); }
 pid_t setpgrp(void) { return (pid_t)syscall(SYS_setpgid, 0, 0); }
 pid_t setsid(void) { return (pid_t)syscall(SYS_setsid); }
-pid_t fork(void) { return (pid_t)syscall(SYS_fork); }
+/* pthread_atfork handlers: prepare runs newest first, parent and child oldest first */
+static struct atfork { void (*prepare)(void), (*parent)(void), (*child)(void); } atforks[64];
+static int natforks, atfork_lock;
+int pthread_atfork(void (*prepare)(void), void (*parent)(void), void (*child)(void)) {
+    while (__atomic_exchange_n(&atfork_lock, 1, __ATOMIC_ACQUIRE)) {}
+    int full = natforks == 64;
+    if (!full) atforks[natforks++] = (struct atfork){prepare, parent, child};
+    __atomic_store_n(&atfork_lock, 0, __ATOMIC_RELEASE);
+    return full ? ENOMEM : 0;
+}
+pid_t fork(void) {
+    int n = __atomic_load_n(&natforks, __ATOMIC_ACQUIRE);
+    for (int i = n - 1; i >= 0; i--) if (atforks[i].prepare) atforks[i].prepare();
+    pid_t pid = (pid_t)syscall(SYS_fork);
+    int saved = errno;
+    for (int i = 0; i < n; i++) {
+        void (*fn)(void) = pid ? atforks[i].parent : atforks[i].child;
+        if (fn) fn();
+    }
+    errno = saved;
+    return pid;
+}
 int execve(const char *p, char *const a[], char *const e[]) { return (int)syscall(SYS_execve, p, a, e); }
 int fexecve(int fd, char *const a[], char *const e[]) { return (int)syscall(SYS_execveat, fd, "", a, e, 0x1000); }
 pid_t waitpid(pid_t p, int *s, int o) { return (pid_t)syscall(SYS_wait4, p, s, o, NULL); }

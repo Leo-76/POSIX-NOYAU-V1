@@ -1,0 +1,15 @@
+hello world_2 42 123456 3.14
+if (x) while iffy if
+/* a
+comment */ done
+"a \"quoted\" string"
+#define X 1
+ #not
+foo
+foo bar
+go stop
+pink
+mega-kludge
+abcdef
+@q
+a<=b == c >= !

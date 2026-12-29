@@ -9,11 +9,12 @@ objcopy --redefine-syms=build/test/syms build/libposix17.a build/test/libp17.a
 rc=0
 for t in tests/test_*.c; do
     n=$(basename "$t" .c)
-    ${CC:-gcc} -std=gnu11 -O0 -g -fno-builtin -frounding-math -w "$t" build/test/libp17.a -o "build/test/$n" -lm -lpthread
+    ${CC:-gcc} -std=gnu11 -O0 -g -fno-builtin -frounding-math -w "$t" build/test/libp17.a -o "build/test/$n" -lm -lpthread -lcrypt
     "build/test/$n" || rc=1
 done
 if [ -x tests/utils.sh ]; then tests/utils.sh || rc=1; fi
 if [ -x bin/sh ]; then tests/sh.sh || rc=1; fi
 if [ -x bin/awk ]; then tests/awk.sh || rc=1; fi
 if [ -x bin/make ]; then tests/tools.sh || rc=1; fi
+if [ -x bin/sccs ]; then tests/sccs.sh || rc=1; fi
 exit $rc

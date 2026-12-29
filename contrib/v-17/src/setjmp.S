@@ -1,5 +1,9 @@
 /* <setjmp.h> for x86-64 System V. jmp_buf: rbx rbp r12 r13 r14 r15 rsp rip, saved-mask flag at 64,
- * mask at 72 (the C library's jmp_buf is larger than this). */
+ * mask at 72 (the C library's jmp_buf is larger than this). rbp, rsp and rip are mangled with the
+ * thread's pointer guard exactly as the host C library does, because pthread_cleanup_push records its
+ * jump buffer with __sigsetjmp and the host's thread unwinder resumes from it. */
+#define MANGLE(reg) xor %fs:0x30, reg; rol $17, reg
+#define DEMANGLE(reg) ror $17, reg; xor %fs:0x30, reg
     .text
     .globl setjmp
 setjmp:
@@ -11,14 +15,18 @@ _setjmp:
     .globl __sigsetjmp
 __sigsetjmp:
     mov %rbx, 0(%rdi)
-    mov %rbp, 8(%rdi)
+    mov %rbp, %rdx
+    MANGLE(%rdx)
+    mov %rdx, 8(%rdi)
     mov %r12, 16(%rdi)
     mov %r13, 24(%rdi)
     mov %r14, 32(%rdi)
     mov %r15, 40(%rdi)
     lea 8(%rsp), %rdx
+    MANGLE(%rdx)
     mov %rdx, 48(%rdi)
     mov (%rsp), %rdx
+    MANGLE(%rdx)
     mov %rdx, 56(%rdi)
     movl %esi, 64(%rdi)
     test %esi, %esi
@@ -55,10 +63,15 @@ siglongjmp:
     inc %eax
 2:  mov 0(%r8), %rbx
     mov 8(%r8), %rbp
+    DEMANGLE(%rbp)
     mov 16(%r8), %r12
     mov 24(%r8), %r13
     mov 32(%r8), %r14
     mov 40(%r8), %r15
-    mov 48(%r8), %rsp
-    jmp *56(%r8)
+    mov 48(%r8), %rdx
+    DEMANGLE(%rdx)
+    mov %rdx, %rsp
+    mov 56(%r8), %rdx
+    DEMANGLE(%rdx)
+    jmp *%rdx
     .section .note.GNU-stack,"",@progbits

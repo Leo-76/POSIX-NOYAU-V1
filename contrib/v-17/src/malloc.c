@@ -1,5 +1,6 @@
 /* Allocator: power-of-two size classes with free lists for blocks up to 64 KiB, direct mmap above.
- * One global lock; not fork-safe while another thread is allocating. */
+ * One global lock, held across fork so that the child never inherits it locked. */
+#include <pthread.h>
 #include <errno.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -16,6 +17,7 @@ static char *arena, *arena_end;
 static int lock;
 static void acquire(void) { while (__atomic_exchange_n(&lock, 1, __ATOMIC_ACQUIRE)) __builtin_ia32_pause(); }
 static void release(void) { __atomic_store_n(&lock, 0, __ATOMIC_RELEASE); }
+__attribute__((constructor)) static void fork_safety(void) { pthread_atfork(acquire, release, release); }
 
 static void *pages(size_t n) {
     void *p = mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);

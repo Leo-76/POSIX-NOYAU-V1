@@ -1,0 +1,33 @@
+id hello 5
+id world_2 7
+short 42
+int 123456
+float 3.14
+if-call
+(id x 1
+)keyword while
+id iffy 4
+keyword if
+id done 4
+string(17)
+directive: #define X 1
+#id not 3
+foo-at-end
+id foo 3
+id bar 3
+special on
+special off
+saw pink
+id pink 4
+token mega-kludge
+less abc
+id def 3
+after-at q
+id z 1
+id a 1
+relop <=
+id b 1
+relop ==
+id c 1
+relop >=
+!14 words, 2 numbers, 14 lines

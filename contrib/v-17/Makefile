@@ -31,3 +31,6 @@ check: all
 clean:
 	rm -rf build bin
 .PHONY: all check clean
+
+# cancellation unwinds through pthread_cond_wait, which has to take the mutex back
+build/sync.c.o: CFLAGS += -fexceptions
