@@ -75,7 +75,7 @@ static void g_comptes(void)
     struct group *g = getgrnam("utilisateurs"); VRAI(g && g->gr_gid == 100 && !strcmp(g->gr_mem[0], "invite") && !g->gr_mem[1]);
     VRAI(!strcmp(getgrgid(1000)->gr_name, "invite"));
     char b[64]; VRAI(!strcmp(getlogin(), "root") && !strcmp(cuserid(b), "root") && !strcmp(ctermid(0), "/dev/tty"));
-    VRAI(!strcmp(ttyname(0), "/dev/tty") && !ttyname(100));
+    VRAI(!strcmp(ttyname(0), "/dev/console") && !ttyname(100));
 }
 static void g_groupes(void)
 {

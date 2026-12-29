@@ -20,4 +20,10 @@ contrôles de `tests/ajouts/lot_systeme.py` ; `essai_systeme` y fait 40 contrôl
 `tests/clavier.py`, `tests/sans_serie.py` et `tests/securite.py --max` n'ont pas été relancés le 28/12 : leurs chiffres
 sont ceux du 26/12.
 
+Après le retrait des bits set-uid par `mmap`, le nom de connexion tenu par le noyau, `init` (`/etc/rc`, `getty`,
+`BOOT_TIME`), les réglages de sortie des terminaux, le client DNS et la boucle locale IPv6 (29/12, `-kernel`) :
+`tests/shell.py` 698/698 et 12/12, `tests/essais.py` 98/98, `tests/ajouts.py` 241/241 (`essai_systeme` y fait
+85 contrôles, `essai_reseau` 101), `tests/securite.py` 28/28, `tests/systeme.py` 26/26. L'ISO n'a pas été
+reconstruite ni essayée.
+
 Testé sous QEMU en émulation seulement (macOS et Linux). **Ni matériel réel, ni Parallels, ni VirtualBox.**
