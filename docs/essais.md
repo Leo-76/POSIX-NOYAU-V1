@@ -51,3 +51,8 @@ Ajouts de `sys/bsd` (29/12, `-kernel`) : `essai_lib` 321/321, dont 76 contrôles
 
 Passe complète après ces ajouts (29/12, `-kernel`) : `tests/shell.py` 698/698 et 12/12, `tests/essais.py` 98/98,
 `tests/ajouts.py` 247/247, `tests/systeme.py` 26/26, `tests/securite.py` 28/28.
+
+Après `libexec/`, `rescue/`, `targets/` et `cddl/` (29/12) : avec `-kernel`, `make test` passe (`tests/essais.py`
+98/98, `tests/disque.py` 7/7, `tests/systeme.py` 26/26, `tests/ajouts.py` 276/276 dont les essais de
+`tests/ajouts/lot16.py`), `tests/shell.py` 724/724 et 12/12, `tests/securite.py` 28/28 ; `make iso` construit
+l'image, et avec elle `tests/essais.py` 98/98 et `tests/ajouts.py` 276/276. Toujours sous QEMU seulement.

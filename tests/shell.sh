@@ -441,7 +441,7 @@ v man-k "$(man -k repertoires | grep -c '^mkdir ')" 1
 man -k zzzz >/dev/null; v man-k-rien $? 1
 v man-deux "$(man pwd echo | grep -c SYNOPSIS)" 2
 n_pages=0; for p in /usr/share/man/man1/*.1; do c=${p##*/}; command -v ${c%.1} >/dev/null && n_pages=$((n_pages+1)); done
-n_cmd=0; for p in /usr/share/man/man1/*.1; do c=${p##*/}; command -v ${c%.1} >/dev/null || n_cmd=$((n_cmd+1)); done
+n_cmd=0; for p in /usr/share/man/man1/*.1; do c=${p##*/}; c=${c%.1}; command -v $c >/dev/null || [ -x /usr/libexec/$c ] || [ -x /rescue/$c ] || n_cmd=$((n_cmd+1)); done
 v man-commandes $n_cmd 0
 sans=; for p in /bin/*; do c=${p##*/}; case $c in essai*|'[') ;; *) [ -f /usr/share/man/man1/$c.1 ] || sans="$sans $c";; esac; done
 v man-toutes "$sans" ""
