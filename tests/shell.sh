@@ -893,6 +893,7 @@ v od-position "$(printf 'abcdefghij' | { cat >of; od -c of +10 | head -1 | tr -s
 v lp-destination "$(lp -d autre px 2>/dev/null; echo $?)" 1
 v stty-g-pas-terminal "$(stty -g </dev/null 2>/dev/null; echo $?)" 1
 printf 'un\ndeux\n' >vf; printf 'int x;\nint deux(void)\n{\n}\n' >vc; printf 'deux\tvc\t/^int deux(void)$/\n' >tags; v ex-tag "$(ex -s -t deux -c p </dev/null)" "int deux(void)"
+v fold-utf8 "$(printf '\303\251\303\251\303\251\n' | LC_ALL=./lv fold -w 2 | wc -l)" 2
 cd ..; rm -r o
 cd /
 echo "shell : $((n-e))/$n"

@@ -19,8 +19,9 @@ static int fait_fold(int ac, char **av)
             const char *p = l;
             for (;;) {
                 long col = 0; size_t n = 0, coupe = 0;
-                for (; p[n]; n++) {
-                    long c = col + 1;
+                for (size_t k; p[n]; n += k) {
+                    for (k = 1; MB_CUR_MAX > 1 && (p[n + k] & 0xC0) == 0x80; k++) { }   /* un caractere entier */
+                    long c = col + (octets ? (long)k : 1);
                     if (!octets && p[n] == '\t') c = col + 8 - col % 8;
                     else if (!octets && p[n] == '\b') c = col ? col - 1 : 0;
                     else if (!octets && p[n] == '\r') c = 0;
