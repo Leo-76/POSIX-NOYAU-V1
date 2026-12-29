@@ -49,3 +49,5 @@ Ce qui a change (decembre 2026)
 - init execute /etc/rc (cron), lance getty sur les terminaux marques dans /etc/ttys (aucun par defaut : la console garde le shell root ; SIGHUP relit) et note BOOT_TIME
 - DNS : jusqu'a trois serveurs, repli en TCP, domaines de recherche (search, domain, ndots), cache par processus borne par le TTL
 - IPv6, boucle locale seulement : prises AF_INET6 (flots et datagrammes) sur ::1, getaddrinfo et netstat ; pas d'IPv6 sur la carte reseau (ni ICMPv6, ni adresses, ni routes), pas de double pile ni AI_V4MAPPED, pas de requetes DNS AAAA ni PTR IPv6
+- sys/gnu/linux (appels nommes comme ceux de Linux, non compatibles binaires, numeros a partir de 560) : eventfd, timerfd, signalfd, inotify, epoll, memfd_create, mincore, mremap, madvise, flock, copy_file_range, close_range, prctl, sendmmsg, recvmmsg, sysinfo, attributs etendus « user. » ; dans la libc : sendfile, preadv, pwritev, semtimedop, sethostname, setdomainname, settimeofday
+- gnu/ : getfattr, setfattr, flock, inotifywait
