@@ -45,8 +45,9 @@ static void place_locale(Var *v)
     cadre = (cadre + v->type->taille + a - 1) / a * a;
     v->offset = -cadre;
 }
-static Noeud *instruction(void);
+static Noeud *instruction(void), *lit_assembleur(void);
 static int fonction_vla;
+static void emet_assembleur(Noeud *n);
 /* calcule une fois pour toutes les tailles variables contenues dans t */
 static Noeud *instancie(Type *t, Noeud *f)
 {
@@ -69,6 +70,7 @@ static Noeud *declaration_locale(void)
         premier = 0;
         char *nom = NULL;
         Type *t = declarateur(base, &nom);
+        if (est(mot, "asm")) ERR_MOT(mot, "les variables de registre ne sont pas compilees par c17");
         accepte_attributs(NULL);
         if (!nom) ERR_MOT(mot, "nom attendu");
         f = instancie(t, f);

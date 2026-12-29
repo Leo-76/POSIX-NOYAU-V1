@@ -101,7 +101,7 @@ enum { N_NUM, N_VAR, N_AFFECTE, N_COMPOSE, N_POSTINC, N_ADRESSE, N_DEREF, N_MEMB
        N_ADD, N_SUB, N_MUL, N_DIV, N_MOD, N_ET, N_OU, N_XOR, N_DECG, N_DECD, N_EQ, N_NE, N_LT, N_LE,
        N_ETLOG, N_OULOG, N_COND, N_VIRGULE, N_CONVERSION, N_CLASSE, N_APPEL, N_VA_DEBUT, N_VA_ARG, N_VA_COPIE, N_INIT, N_LITTERAL, N_TAILLE, N_ECHANGE, N_CAS_ATOMIQUE, N_BARRIERE,
        /* instructions */
-       I_RIEN, I_EXPR, I_SI, I_POUR, I_FAIRE, I_SELON, I_CAS, I_SORTIR, I_CONTINUER, I_ALLER, I_MARQUE, I_BLOC, I_RETOUR, I_TAILLE, I_VLA };
+       I_RIEN, I_EXPR, I_SI, I_POUR, I_FAIRE, I_SELON, I_CAS, I_SORTIR, I_CONTINUER, I_ALLER, I_MARQUE, I_BLOC, I_RETOUR, I_TAILLE, I_VLA, I_ASM };
 struct noeud {
     int genre, op;
     Type *type;
@@ -114,6 +114,7 @@ struct noeud {
     int lbl_fin, lbl_cont, lbl;
     Mot *mot;
     Type *vt;                       /* N_TAILLE, I_TAILLE */
+    struct assembleur *as;          /* I_ASM */
 };
 
 static Mot *mot;                    /* le mot courant */

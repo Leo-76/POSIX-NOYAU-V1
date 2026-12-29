@@ -10,8 +10,12 @@ DESCRIPTION
     variable, _Thread_local, _Atomic (entiers,
     nombres a virgule, pointeurs), <stdatomic.h> et <math.h>. Le code produit suit l'ABI System V x86_64.
 
-    Ne sont pas compiles : long double, _Complex, les structures _Atomic, l'assembleur en
-    ligne et les extensions GNU.
+    Ne sont pas compiles : long double, _Complex, les structures _Atomic et les extensions GNU, sauf
+    l'assembleur en ligne.
+
+    L'assembleur en ligne (asm, __asm__) a la forme etendue de GNU ; le texte est assemble comme par
+    as(1), dont il a les limites. Contraintes : r q g a b c d S D m i n, les prefixes = + &, et le numero
+    d'une sortie. asm goto, les variables de registre et les operandes xmm ne sont pas compiles.
 
     Un tableau de taille variable est pris sur la pile, limitee a 128 Kio par programme ; le
     debordement n'est pas detecte. Un goto vers l'interieur de sa portee n'est pas refuse.

@@ -49,6 +49,10 @@ int main(void)
     verifie("compile atomiques", lance("c17 -o /tmp/atomiques /usr/share/c17/atomiques.c -lpthread") == 0);
     verifie("lance atomiques", lance("/tmp/atomiques") == 0);
     refuse("struct s { int a; }; _Atomic struct s v; int main(void){return 0;}", "_Atomic que pour");
+    verifie("compile assembleur", lance("c17 -o /tmp/asm /usr/share/c17/assembleur.c") == 0);
+    verifie("lance assembleur", lance("/tmp/asm") == 0);
+    refuse("int main(void){__asm__(\"inconnue\"); return 0;}", "instruction inconnue");
+    refuse("int main(void){int x; __asm__(\"nop\" : \"=x\"(x)); return 0;}", "contrainte non compilee");
     verifie("-c", lance("cd /tmp && c17 -c /usr/share/c17/systeme.c /usr/share/c17/autre.c && c17 -o s2 systeme.o autre.o && ./s2 >/dev/null") == 0);
     verifie("-D -U -I -E", lance("cd /tmp && printf 'A B __LINE__\\n' > e.c && test \"$(c17 -E -DA=1 -D B=deux e.c)\" = '1 deux 1' && test \"$(c17 -E -DA -UA e.c)\" = 'A B 1'") == 0);
     verifie("a.out et entree standard", lance("cd /tmp && echo 'int main(void){return 7;}' | c17 - && ./a.out; test $? = 7") == 0);

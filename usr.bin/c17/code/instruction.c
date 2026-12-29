@@ -123,7 +123,7 @@ static Noeud *instruction(void)
         n->g = est(mot, "}") ? noeud(I_RIEN) : instruction();
         return n;
     }
-    if (est(mot, "__asm__") || est(mot, "asm")) ERR_MOT(mot, "l'assembleur en ligne n'est pas compile par c17");
+    if ((est(mot, "__asm__") || est(mot, "asm")) && (est(mot->s, "(") || est(mot->s, "volatile") || est(mot->s, "__volatile__") || est(mot->s, "inline") || est(mot->s, "goto"))) return lit_assembleur();
     n = noeud(I_EXPR);
     n->g = expression();
     exige(";");

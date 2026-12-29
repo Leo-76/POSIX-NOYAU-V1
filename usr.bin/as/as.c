@@ -312,6 +312,7 @@ static void assemble_ligne(char *l)
     mot[n] = 0;
     s = blancs(s);
     if (mot[0] == '.') { directive(mot, s); return; }
+    if (!strcmp(mot, "lock")) { octet(0xF0); assemble_ligne((char *)s); return; }
     /* prefixe rep */
     if (!strcmp(mot, "rep") || !strcmp(mot, "repe") || !strcmp(mot, "repz") || !strcmp(mot, "repne") || !strcmp(mot, "repnz")) {
         octet(mot[3] == 'n' ? 0xF2 : 0xF3);

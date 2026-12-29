@@ -4,6 +4,7 @@
 #include <fcntl.h>
 #include "../elf64.h"
 #include "c17_pp.h"
+#include "assemble.h"
 #include "c17_cc.h"
 #include "c17_gen.h"
 #include "c17_ld.h"

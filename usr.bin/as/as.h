@@ -1,3 +1,5 @@
+#ifndef AS_H
+#define AS_H
 /* as : assembleur x86_64, syntaxe AT&T (sous-ensemble) */
 #include <libc.h>
 #include "../elf64.h"
@@ -24,3 +26,4 @@ void valeur_n(long v, int n);
 void relocation(int type, int sym, long ajout);
 int expression(const char **s, Expr *e);
 int instruction(const char *mnemonique, Operande *op, int n);
+#endif

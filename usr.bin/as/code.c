@@ -94,9 +94,9 @@ static int rang(const char *s, const char *const *liste)
     return -1;
 }
 static const char *const simples[] = { "ret", "leave", "syscall", "nop", "hlt", "cld", "std", "int3", "ud2", "cqo", "cqto", "cdq", "cltd",
-    "cwtd", "cdqe", "cltq", "movsb", "movsw", "movsl", "movsq", "stosb", "stosw", "stosl", "stosq", "cli", "sti", "pause", "cpuid", "rdtsc", NULL };
+    "cwtd", "cdqe", "cltq", "mfence", "lfence", "sfence", "movsb", "movsw", "movsl", "movsq", "stosb", "stosw", "stosl", "stosq", "cli", "sti", "pause", "cpuid", "rdtsc", NULL };
 static const char *const codes_simples[] = { "\xC3", "\xC9", "\x0F\x05", "\x90", "\xF4", "\xFC", "\xFD", "\xCC", "\x0F\x0B", "\x48\x99", "\x48\x99",
-    "\x99", "\x99", "\x66\x99", "\x48\x98", "\x48\x98", "\xA4", "\x66\xA5", "\xA5", "\x48\xA5", "\xAA", "\x66\xAB", "\xAB", "\x48\xAB",
+    "\x99", "\x99", "\x66\x99", "\x48\x98", "\x48\x98", "\x0F\xAE\xF0", "\x0F\xAE\xE8", "\x0F\xAE\xF8", "\xA4", "\x66\xA5", "\xA5", "\x48\xA5", "\xAA", "\x66\xAB", "\xAB", "\x48\xAB",
     "\xFA", "\xFB", "\xF3\x90", "\x0F\xA2", "\x0F\x31" };
 static const char *const alu[] = { "add", "or", "adc", "sbb", "and", "sub", "xor", "cmp", NULL };
 static const char *const unaires[] = { "inc", "dec", "not", "neg", "mul", "imul", "div", "idiv", NULL };
@@ -338,6 +338,12 @@ int instruction(const char *m, Operande *op, int n)
         int rex = (op[0].taille == 8 ? 8 : 0) | (op[0].reg >= 8);
         if (rex) octet(0x40 | rex);
         octet(0x0F); octet(0xC8 + (op[0].reg & 7));
+        return 1;
+    }
+    /* xadd et cmpxchg : registre, puis registre ou memoire */
+    int xadd = !strncmp(m, "xadd", 4) && l <= 5, cmpx = !strncmp(m, "cmpxchg", 7) && l <= 8;
+    if ((xadd || cmpx) && n == 2 && op[0].genre == O_REG && op[1].genre != O_IMM) {
+        deux(0, op[0].taille, (xadd ? 0xC0 : 0xB0) + (op[0].taille != 1), op[0].reg, op[0].taille == 1, &op[1]);
         return 1;
     }
     for (i = 0; i < n; i++) if (op[i].genre == O_XMM) return flottants(m, op, n);

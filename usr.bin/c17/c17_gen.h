@@ -4,6 +4,7 @@
 #include "code/lit_init.c"
 #include "code/emet_objet.c"
 #include "code/declaration_locale.c"
+#include "code/assembleur.c"
 #include "code/instruction.c"
 #include "code/execute.c"
 #include "code/fonction.c"

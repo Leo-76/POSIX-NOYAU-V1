@@ -13,6 +13,7 @@ static void execute(Noeud *n)
     long garde = sp_courant;
     switch (n->genre) {
     case I_RIEN: return;
+    case I_ASM: emet_assembleur(n); return;
     case I_EXPR: genere(n->g); return;
     case I_BLOC: for (Noeud *i = n->init; i; i = i->suite) execute(i); if (!n->val) quitte(garde); return;
     case I_TAILLE: genere(n->g); o3(0x48, 0x89, 0x85); d32(n->vt->cache); return;
