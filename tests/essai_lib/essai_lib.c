@@ -1,5 +1,5 @@
 /* essais des bibliotheques libcodec, libjson, libini, libv7, libutil, libsbuf,
-   libmd et libexecinfo, de <sys/tree.h>, et des ajouts de la libc venus de l'usage BSD, dans le noyau */
+   libmd et libexecinfo, de <sys/tree.h>, de sys/gnu/linux, et des ajouts de la libc venus de l'usage BSD, dans le noyau */
 #include <libc.h>
 #include <sys/mman.h>
 #include <codec.h>
@@ -33,6 +33,23 @@
 #include <execinfo.h>
 #include <sys/tree.h>
 #include <sys/reboot.h>
+#include <poll.h>
+#include <unistd.h>
+#include <sys/epoll.h>
+#include <sys/eventfd.h>
+#include <sys/file.h>
+#include <sys/inotify.h>
+#include <sys/mman.h>
+#include <sys/prctl.h>
+#include <sys/sem.h>
+#include <sys/sendfile.h>
+#include <sys/signalfd.h>
+#include <sys/socket.h>
+#include <sys/sysinfo.h>
+#include <sys/time.h>
+#include <sys/timerfd.h>
+#include <sys/uio.h>
+#include <sys/xattr.h>
 
 static int total, bons;
 static void v(const char *nom, int ok)
@@ -1166,6 +1183,228 @@ static void essais_sysctl(void)
       && !sysctl(mib, 2, &page, &n, 0, 0) && page == 4096);
 }
 
+/* ---------- sys/gnu/linux ---------- */
+static int fini(pid_t p) { int e = 0; return waitpid(p, &e, 0) == p && WIFEXITED(e) && !WEXITSTATUS(e); }
+
+static void essais_evenements(void)
+{
+    eventfd_t c = 0;
+    int e = eventfd(3, EFD_NONBLOCK);
+    v("eventfd : creation", e >= 0);
+    v("eventfd : lecture du depart", eventfd_read(e, &c) == 0 && c == 3);
+    v("eventfd : vide", eventfd_read(e, &c) == -1 && errno == EAGAIN);
+    v("eventfd : somme", !eventfd_write(e, 2) && !eventfd_write(e, 5) && !eventfd_read(e, &c) && c == 7);
+    close(e);
+    e = eventfd(2, EFD_SEMAPHORE | EFD_NONBLOCK);
+    v("eventfd : semaphore", !eventfd_read(e, &c) && c == 1 && !eventfd_read(e, &c) && c == 1 && eventfd_read(e, &c) == -1);
+    close(e);
+    e = eventfd(0, 0);
+    fflush(stdout);
+    pid_t p = fork();
+    if (!p) { usleep(50000); _exit(eventfd_write(e, 9) != 0); }
+    v("eventfd : attente entre processus", !eventfd_read(e, &c) && c == 9 && fini(p));
+    close(e);
+
+    int t = timerfd_create(1, TFD_NONBLOCK);
+    struct itimerspec d = { { 0, 0 }, { 0, 50000000 } }, r;
+    unsigned long n = 0;
+    v("timerfd : creation", t >= 0 && read(t, &n, 8) == -1 && errno == EAGAIN);
+    v("timerfd : armement", !timerfd_settime(t, 0, &d, NULL) && !timerfd_gettime(t, &r) && r.it_value.tv_nsec > 0);
+    struct pollfd pf = { t, POLLIN, 0 };
+    v("timerfd : poll", poll(&pf, 1, 1000) == 1 && read(t, &n, 8) == 8 && n == 1);
+    d.it_interval.tv_nsec = 20000000; d.it_value.tv_nsec = 20000000;
+    timerfd_settime(t, 0, &d, NULL);
+    usleep(110000);
+    v("timerfd : echeances comptees", read(t, &n, 8) == 8 && n >= 4);
+    v("timerfd : ancienne valeur", !timerfd_settime(t, 0, &(struct itimerspec){ { 0, 0 }, { 0, 0 } }, &r) && r.it_interval.tv_nsec == 20000000);
+    close(t);
+
+    sigset_t m, avant;
+    sigemptyset(&m); sigaddset(&m, SIGUSR1);
+    sigprocmask(SIG_BLOCK, &m, &avant);
+    int sf = signalfd(-1, &m, SFD_NONBLOCK);
+    struct signalfd_siginfo si;
+    v("signalfd : rien", sf >= 0 && read(sf, &si, sizeof si) == -1 && errno == EAGAIN);
+    kill(getpid(), SIGUSR1);
+    v("signalfd : le signal est lu", read(sf, &si, sizeof si) == sizeof si && si.ssi_signo == SIGUSR1 && si.ssi_pid == (unsigned)getpid());
+    v("signalfd : consomme", read(sf, &si, sizeof si) == -1);
+    close(sf);
+    sigprocmask(SIG_SETMASK, &avant, NULL);
+
+    mkdir("/tmp/in", 0755);
+    int in = inotify_init1(IN_NONBLOCK), w = inotify_add_watch(in, "/tmp/in", IN_ALL_EVENTS);
+    static unsigned long tampon[64];
+    struct inotify_event *ev = (struct inotify_event *)tampon;
+    v("inotify : surveillance", in >= 0 && w == 1);
+    int fd = open("/tmp/in/a", O_CREAT | O_WRONLY, 0644);
+    v("inotify : creation vue", read(in, tampon, sizeof tampon) > 0 && ev->wd == w && ev->mask == IN_CREATE && !strcmp(ev->name, "a"));
+    write(fd, "x", 1); close(fd);
+    v("inotify : ecriture vue", read(in, tampon, sizeof tampon) > 0 && ev->mask == IN_MODIFY && !strcmp(ev->name, "a"));
+    unlink("/tmp/in/a");
+    v("inotify : suppression vue", read(in, tampon, sizeof tampon) > 0 && ev->mask == IN_DELETE);
+    rmdir("/tmp/in");
+    int vus = 0;
+    ssize_t l = read(in, tampon, sizeof tampon);
+    for (char *q = (char *)tampon; q < (char *)tampon + l; q += sizeof *ev + ((struct inotify_event *)q)->len) vus |= ((struct inotify_event *)q)->mask;
+    v("inotify : dossier supprime", (vus & IN_DELETE_SELF) && (vus & IN_IGNORED) && inotify_rm_watch(in, w) == -1);
+    close(in);
+}
+
+static void essais_epoll(void)
+{
+    int tube[2], ep = epoll_create1(0);
+    struct epoll_event e = { EPOLLIN, { .u32 = 42 } }, r[4];
+    pipe(tube);
+    v("epoll : creation", ep >= 0);
+    v("epoll : ajout", !epoll_ctl(ep, EPOLL_CTL_ADD, tube[0], &e) && epoll_ctl(ep, EPOLL_CTL_ADD, tube[0], &e) == -1 && errno == EEXIST);
+    v("epoll : rien de pret", epoll_wait(ep, r, 4, 20) == 0);
+    write(tube[1], "a", 1);
+    v("epoll : pret", epoll_wait(ep, r, 4, -1) == 1 && r[0].events == EPOLLIN && r[0].data.u32 == 42);
+    v("epoll : reste pret", epoll_wait(ep, r, 4, 0) == 1);
+    e.events = EPOLLIN | EPOLLONESHOT;
+    v("epoll : une seule fois", !epoll_ctl(ep, EPOLL_CTL_MOD, tube[0], &e) && epoll_wait(ep, r, 4, 0) == 1 && epoll_wait(ep, r, 4, 0) == 0);
+    v("epoll : retrait", !epoll_ctl(ep, EPOLL_CTL_DEL, tube[0], NULL) && epoll_ctl(ep, EPOLL_CTL_DEL, tube[0], NULL) == -1 && errno == ENOENT);
+    int f = open("/etc/motd", O_RDONLY);
+    v("epoll : fichier ordinaire refuse", epoll_ctl(ep, EPOLL_CTL_ADD, f, &e) == -1 && errno == EPERM);
+    close(f);
+    e.events = EPOLLIN;
+    epoll_ctl(ep, EPOLL_CTL_ADD, tube[0], &e);
+    close(tube[0]);
+    v("epoll : fermeture retire", epoll_wait(ep, r, 4, 0) == 0);
+    close(tube[1]); close(ep);
+}
+
+static void essais_memoire_linux(void)
+{
+    int fd = memfd_create("essai", MFD_CLOEXEC);
+    char t[8] = "";
+    struct stat s;
+    v("memfd : ecriture et relecture", fd >= 0 && write(fd, "abc", 3) == 3 && pread(fd, t, 3, 0) == 3 && !memcmp(t, "abc", 3));
+    v("memfd : sans nom", !fstat(fd, &s) && s.st_nlink == 0 && s.st_size == 3 && (fcntl(fd, F_GETFD) & FD_CLOEXEC));
+    close(fd);
+    char *m = mmap(NULL, 8192, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    unsigned char la[4] = { 0 };
+    m[0] = 'z'; m[4096] = 'y';
+    v("mincore", !mincore(m, 8192, la) && la[0] == 1 && la[1] == 1);
+    char *g = mremap(m, 8192, 16384, MREMAP_MAYMOVE);
+    v("mremap : agrandit", g != MAP_FAILED && g[0] == 'z' && g[4096] == 'y' && g[16383] == 0);
+    /* une projection juste apres oblige a deplacer */
+    void *gene = mmap(g + 16384, 4096, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    v("mremap : sur place refuse", gene == g + 16384 && mremap(g, 16384, 32768, 0) == MAP_FAILED && errno == ENOMEM);
+    char *h2 = mremap(g, 16384, 32768, MREMAP_MAYMOVE);
+    v("mremap : deplace", h2 != MAP_FAILED && h2 != g && h2[0] == 'z' && h2[4096] == 'y');
+    v("mremap : retrecit", mremap(h2, 32768, 4096, 0) == h2 && h2[0] == 'z' && mincore(h2 + 4096, 4096, la) == -1);
+    v("madvise : remet a zero", !madvise(h2, 4096, MADV_DONTNEED) && h2[0] == 0);
+    munmap(h2, 4096); munmap(gene, 4096);
+}
+
+static void essais_fichiers_linux(void)
+{
+    int a = open("/tmp/lx", O_CREAT | O_TRUNC | O_RDWR, 0644), b = open("/tmp/lx", O_RDWR);
+    v("flock : exclusif", !flock(a, LOCK_EX) && flock(b, LOCK_EX | LOCK_NB) == -1 && errno == EWOULDBLOCK);
+    v("flock : partage", !flock(a, LOCK_SH) && !flock(b, LOCK_SH | LOCK_NB));
+    v("flock : rendu", !flock(a, LOCK_UN) && !flock(b, LOCK_EX | LOCK_NB));
+    fflush(stdout);
+    pid_t p = fork();
+    if (!p) { close(b); _exit(flock(a, LOCK_EX) != 0); }
+    usleep(50000);
+    close(b);
+    v("flock : rendu a la fermeture", fini(p));
+    write(a, "0123456789", 10);
+    int c = open("/tmp/lx2", O_CREAT | O_TRUNC | O_RDWR, 0644);
+    off_t de = 2, vers = 0;
+    char t[16] = "";
+    v("copy_file_range", copy_file_range(a, &de, c, &vers, 5, 0) == 5 && de == 7 && vers == 5 && pread(c, t, 5, 0) == 5 && !memcmp(t, "23456", 5));
+    int tube[2];
+    pipe(tube);
+    de = 6;
+    v("sendfile", sendfile(tube[1], a, &de, 100) == 4 && de == 10 && read(tube[0], t, 16) == 4 && !memcmp(t, "6789", 4));
+    char x[3] = "", y[3] = "";
+    struct iovec io[2] = { { x, 3 }, { y, 3 } };
+    v("preadv", preadv(a, io, 2, 1) == 6 && !memcmp(x, "123", 3) && !memcmp(y, "456", 3));
+    v("pwritev", pwritev(c, io, 2, 0) == 6 && pread(c, t, 6, 0) == 6 && !memcmp(t, "123456", 6));
+    v("close_range", !close_range(tube[0], tube[1], 0) && fcntl(tube[0], F_GETFD) == -1 && fcntl(tube[1], F_GETFD) == -1);
+    close(c);
+
+    char val[32] = "", noms[64];
+    v("xattr : pose", !setxattr("/tmp/lx", "user.un", "bleu", 4, XATTR_CREATE));
+    v("xattr : deja la", setxattr("/tmp/lx", "user.un", "x", 1, XATTR_CREATE) == -1 && errno == EEXIST);
+    v("xattr : absent", getxattr("/tmp/lx", "user.deux", val, sizeof val) == -1 && errno == ENODATA);
+    v("xattr : lecture", getxattr("/tmp/lx", "user.un", NULL, 0) == 4 && fgetxattr(a, "user.un", val, sizeof val) == 4 && !memcmp(val, "bleu", 4));
+    v("xattr : tampon trop petit", getxattr("/tmp/lx", "user.un", val, 2) == -1 && errno == ERANGE);
+    v("xattr : liste", !fsetxattr(a, "user.deux", "", 0, 0) && listxattr("/tmp/lx", noms, sizeof noms) == 18);
+    v("xattr : autre espace", setxattr("/tmp/lx", "trusted.x", "1", 1, 0) == -1 && errno == ENOTSUP);
+    v("xattr : retrait", !removexattr("/tmp/lx", "user.un") && removexattr("/tmp/lx", "user.un") == -1 && errno == ENODATA);
+    close(a); unlink("/tmp/lx"); unlink("/tmp/lx2");
+    a = open("/tmp/lx", O_CREAT | O_RDWR, 0644);
+    v("xattr : parti avec le fichier", listxattr("/tmp/lx", noms, sizeof noms) == 0);
+    close(a); unlink("/tmp/lx");
+}
+
+static void essais_divers_linux(void)
+{
+    char nom[16] = "";
+    int s = 0;
+    v("prctl : nom", !prctl(PR_SET_NAME, "essai-linux-trop-long") && !prctl(PR_GET_NAME, nom) && !strcmp(nom, "essai-linux-tro"));
+    v("prctl : signal du pere", !prctl(PR_SET_PDEATHSIG, SIGTERM) && !prctl(PR_GET_PDEATHSIG, &s) && s == SIGTERM && !prctl(PR_SET_PDEATHSIG, 0));
+    int tube[2];
+    pipe(tube);
+    fflush(stdout);
+    pid_t p = fork();
+    if (!p) {
+        if (!fork()) {                      /* le petit-fils attend la mort de son pere */
+            sigset_t m;
+            int recu = 0;
+            char o = 'n';
+            sigemptyset(&m); sigaddset(&m, SIGUSR2);
+            sigprocmask(SIG_BLOCK, &m, NULL);
+            prctl(PR_SET_PDEATHSIG, SIGUSR2);
+            write(tube[1], "p", 1);
+            if (!sigwait(&m, &recu) && recu == SIGUSR2) o = 'o';
+            write(tube[1], &o, 1);
+            _exit(0);
+        }
+        usleep(100000);
+        _exit(0);
+    }
+    char o[2] = "";
+    v("prctl : le fils est prevenu", read(tube[0], o, 1) == 1 && fini(p) && read(tube[0], o + 1, 1) == 1 && o[1] == 'o');
+    close(tube[0]); close(tube[1]);
+
+    struct sysinfo si;
+    v("sysinfo", !sysinfo(&si) && si.totalram > si.freeram && si.freeram > 0 && si.procs > 0 && si.mem_unit == 1);
+    char ancien[32], dom[32];
+    gethostname(ancien, sizeof ancien);
+    v("sethostname", !sethostname("lx", 2) && !gethostname(dom, sizeof dom) && !strcmp(dom, "lx"));
+    sethostname(ancien, strlen(ancien));
+    v("setdomainname", !setdomainname("essai", 5) && !getdomainname(dom, sizeof dom) && !strcmp(dom, "essai"));
+    setdomainname("", 0);
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    v("settimeofday", !settimeofday(&tv, NULL));
+
+    int paire[2];
+    socketpair(AF_UNIX, SOCK_DGRAM, 0, paire);
+    char r1[8], r2[8];
+    struct iovec es[2] = { { "un", 2 }, { "deux", 4 } }, lu[2] = { { r1, 8 }, { r2, 8 } };
+    struct mmsghdr env[2], rec[2];
+    memset(env, 0, sizeof env); memset(rec, 0, sizeof rec);
+    for (int i = 0; i < 2; i++) {
+        env[i].msg_hdr.msg_iov = &es[i]; env[i].msg_hdr.msg_iovlen = 1;
+        rec[i].msg_hdr.msg_iov = &lu[i]; rec[i].msg_hdr.msg_iovlen = 1;
+    }
+    v("sendmmsg", sendmmsg(paire[0], env, 2, 0) == 2 && env[0].msg_len == 2 && env[1].msg_len == 4);
+    v("recvmmsg", recvmmsg(paire[1], rec, 2, MSG_WAITFORONE, NULL) == 2 && rec[0].msg_len == 2 && rec[1].msg_len == 4 && !memcmp(r2, "deux", 4));
+    close(paire[0]); close(paire[1]);
+
+    int sem = semget(IPC_PRIVATE, 1, 0600);
+    struct sembuf prend = { 0, -1, 0 }, rend = { 0, 1, 0 };
+    struct timespec bref = { 0, 30000000 };
+    v("semtimedop : delai", semtimedop(sem, &prend, 1, &bref) == -1 && errno == EAGAIN);
+    v("semtimedop : pris", !semop(sem, &rend, 1) && !semtimedop(sem, &prend, 1, &bref));
+    semctl(sem, 0, IPC_RMID);
+}
+
 static volatile unsigned long puits;
 static void essais_pc_sample(void)
 {
@@ -1229,6 +1468,11 @@ int main(int ac, char **av)
     essais_semaphores();
     essais_taches();
     essais_sysctl_bsd();
+    essais_evenements();
+    essais_epoll();
+    essais_memoire_linux();
+    essais_fichiers_linux();
+    essais_divers_linux();
     essais_tailles();
     essais_fparseln();
     essais_pidfile();

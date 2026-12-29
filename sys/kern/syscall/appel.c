@@ -80,6 +80,7 @@ static long appel(struct cadre *c)
 {
     u64 a = c->rdi, b = c->rsi, d = c->rdx;
     struct inode *ip; struct file *f; long r;
+    if (c->rax >= SYS_eventfd) return linux_appel(c);
     switch (c->rax) {
     case SYS_openat: case SYS_mkdirat: case SYS_mknodat: case SYS_fchownat: case SYS_fstatat: case SYS_unlinkat: case SYS_renameat:
     case SYS_linkat: case SYS_symlinkat: case SYS_readlinkat: case SYS_fchmodat: case SYS_faccessat: case SYS_utimensat:

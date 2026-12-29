@@ -4,4 +4,5 @@
 int semctl(int, int, int, ...);
 int semget(key_t, int, int);
 int semop(int, struct sembuf *, size_t);
+int semtimedop(int, struct sembuf *, size_t, const struct timespec *);
 #endif

@@ -76,6 +76,7 @@ static int vraie(struct note *n, i64 *donnee, u16 *fin)
     struct file *f = fd_get((int)n->ident);
     if (!f || f->kq) return 0;
     int ecriture = n->filtre == EVFILT_WRITE;
+    if (f->gl) return (gl_etat(f) & (ecriture ? POLLOUT : POLLIN)) != 0;
     struct pipe *p = f->pipe;
     if (p) {
         u32 dedans = p->ecrit - p->lu;

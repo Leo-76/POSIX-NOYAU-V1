@@ -26,6 +26,12 @@ Après le retrait des bits set-uid par `mmap`, le nom de connexion tenu par le n
 85 contrôles, `essai_reseau` 101), `tests/securite.py` 28/28, `tests/systeme.py` 26/26. L'ISO n'a pas été
 reconstruite ni essayée.
 
+Après `sys/gnu/linux` (29/12, `-kernel`) : `essai_lib` 310/310, `tests/ajouts.py` 247/247 (essai UEFI sauté sans ISO),
+`tests/shell.py` 698/698 et 12/12, `tests/securite.py` 28/28, `tests/systeme.py` 26/26. L'ISO n'a pas été
+reconstruite ni essayée. `sendmmsg`, `recvmmsg`, `epoll` et les attentes ne sont essayés que sur la prise locale et les
+tubes ; `timerfd` avec `TFD_TIMER_ABSTIME`, `epoll_pwait`, `signalfd` avec `poll` et les erreurs de mémoire saturée ne
+le sont pas.
+
 Testé sous QEMU en émulation seulement (macOS et Linux). **Ni matériel réel, ni Parallels, ni VirtualBox.**
 
 Compléments de `c17` (29/12, `-kernel`) : `essai_c17` 52/52. Un programme de `tests/c17/` par point, compilé et

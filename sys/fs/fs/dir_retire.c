@@ -15,5 +15,9 @@ int dir_retire(struct inode *d, const char *nom)
     inode_ecrit(d, &e, o, sizeof e);
     ip->nlink--; ip->ctime = maintenant();
     disque_inode(ip);
+    if (strcmp(nom, ".") && strcmp(nom, "..")) {
+        inotify_note(d, IN_DELETE | (S_ISDIR(ip->mode) ? IN_ISDIR : 0), nom);
+        if (ip->nlink <= (S_ISDIR(ip->mode) ? 1u : 0u)) inotify_note(ip, IN_DELETE_SELF, "");
+    }
     return 0;
 }

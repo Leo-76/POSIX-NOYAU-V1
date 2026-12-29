@@ -64,3 +64,5 @@ Ce qui a change (decembre 2026)
 - sys/bsd/kern : ktrace et utrace, commandes ktrace et kdump (<sys/ktrace.h>)
 - sys/bsd/kern : _umtx_op (attente sur un mot, mutex et semaphore, <sys/umtx.h>)
 - sys/bsd/kern : valeurs sysctl ajoutees et sysctlbyname (<sys/sysctl.h>) ; appel kinfo (<sys/user.h>) et commande procstat
+- sys/gnu/linux (appels nommes comme ceux de Linux, non compatibles binaires, numeros a partir de 560) : eventfd, timerfd, signalfd, inotify, epoll, memfd_create, mincore, mremap, madvise, flock, copy_file_range, close_range, prctl, sendmmsg, recvmmsg, sysinfo, attributs etendus « user. » ; dans la libc : sendfile, preadv, pwritev, semtimedop, sethostname, setdomainname, settimeofday
+- gnu/ : getfattr, setfattr, flock, inotifywait

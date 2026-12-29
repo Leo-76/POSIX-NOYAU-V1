@@ -1,6 +1,6 @@
 # lot 3 : bibliotheques de lib/ et leurs commandes
 
-essai("essai_lib : codec, json, ini, v7, util, sbuf, md, execinfo, tree, ajouts POSIX, BSD et Mach", "essai_lib", "bibliotheques : 369/369")
+essai("essai_lib : codec, json, ini, v7, util, sbuf, md, execinfo, tree, sys/gnu/linux, ajouts POSIX, BSD et Mach", "essai_lib", "bibliotheques : 434/434")
 essai("base64 : code", "echo -n bonjour | base64", "Ym9uam91cg==")
 essai("base64 : aller et retour d'un programme", "base64 /bin/man | base64 -d | cmp - /bin/man && echo pareil", "pareil")
 essai("base64 -d refuse", "echo 'a*b=' | base64 -d", "texte incorrect", code=1)
@@ -25,3 +25,10 @@ essai("proccontrol : trace interdite", "proccontrol -m trace -s disable sh -c 'p
 essai("proccontrol : faucheur", "proccontrol -m reaper -s enable -k sh -c 'sleep 30 & echo lance'", "lance", "1 orphelin recueilli")
 essai("procstat", "procstat -v $$; procstat -f $$", "programme", "pile", "term")
 essai("sysctl : valeurs de sys/bsd", "sysctl -n kern.hz kern.maxfilesperproc", "100\n32")
+# sys/gnu/linux : les commandes de gnu/ qui s'en servent
+essai("setfattr et getfattr", "cd /tmp; echo a >xf; setfattr -n user.c -v rouge xf && getfattr -d xf; cd /", 'user.c="rouge"')
+essai("setfattr -x", "cd /tmp; setfattr -x user.c xf; getfattr xf; echo reste; rm xf; cd /", "reste")
+essai("getfattr : attribut absent", "getfattr -n user.rien /etc/motd", "attribut absent", code=1)
+essai("flock lance la commande", "flock /tmp/verrou echo sous verrou", "sous verrou")
+essai("flock -n refuse", "flock /tmp/verrou flock -n /tmp/verrou echo non; echo code=$?; rm /tmp/verrou", "code=1")
+essai("inotifywait", "cd /tmp; mkdir surveille; inotifywait surveille & sleep 1; touch surveille/n; wait $!; rm -r surveille; cd /", "surveille CREATE n")

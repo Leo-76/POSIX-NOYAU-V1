@@ -2,6 +2,7 @@
 void file_lache(struct file *f)
 {
     if (--f->refs) return;
+    gl_fichier_fin(f);
     if (f->sock) sock_ferme(f->sock);
     if (f->kq) kqueue_ferme(f->kq);
     tty_ferme(f);

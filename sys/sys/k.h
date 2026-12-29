@@ -1,6 +1,7 @@
 #ifndef K_H
 #define K_H
 #include "abi.h"
+#include "gnu_linux.h"
 
 #define NULL ((void *)0)
 #define PAGE 4096UL
@@ -40,7 +41,7 @@ struct inode {
 };
 struct pipe { char *buf; u32 lu, ecrit, lecteurs, ecrivains, ouv_l, ouv_e; u8 utilise; };
 /* description de fichier ouvert : partagee par dup et fork (position commune) */
-struct file { int refs, flags; struct inode *ip; struct pipe *pipe; struct sock *sock; struct kqueue *kq; u64 off; int tty;               /* esclave de pseudo-terminal ouvert : place + 1 */ };
+struct file { int refs, flags; struct gnufd *gl;   /* sys/gnu/linux */ struct inode *ip; struct pipe *pipe; struct sock *sock; struct kqueue *kq; u64 off; int tty;               /* esclave de pseudo-terminal ouvert : place + 1 */ };
 
 /* un processus : ce que ses fils d'execution partagent */
 enum etat { LIBRE, VIVANT, ARRETE, ZOMBIE };
@@ -72,6 +73,7 @@ struct proc {
     u64 debut;                  /* tic de sa creation, pour la comptabilite */
     u8 suivi; int suivi_sig;    /* ptrace : suivi par le pere ; signal a livrer a la reprise */
     struct inode *prof; u32 *prof_pages[16];    /* releve de profil */
+    int pdeathsig;              /* prctl : signal a la mort du pere */
     u64 lim_fichier, lim_fichier_max;   /* RLIMIT_FSIZE, en octets */
     struct noyau_limite lim[7];  /* les autres limites, indices RLIMIT_* (la case 3 reste libre) */
     struct inode *trace;        /* fichier qui recoit la trace des appels, ou NULL */
@@ -238,6 +240,15 @@ void semaphore_fin(int pid); int semaphore_objet(int, struct mach_objet *);
 int vm_region_suivante(struct proc *, struct region_appel *); void vm_tailles(struct proc *, unsigned long *, unsigned long *);
 /* gnu/kern/gsync.c, pc_sample.c */
 long sys_gsync(u64), sys_pc_sample(u64); void pc_releve(u64 rip), pc_releve_fin(int pid);
+/* gnu/linux */
+struct gnufd;
+long linux_appel(struct cadre *);
+long gl_lit(struct file *, u64 buf, u64 n), gl_ecrit(struct file *, u64 buf, u64 n);
+int gl_etat(struct file *);                     /* POLLIN, POLLOUT */
+void gl_fichier_fin(struct file *);             /* derniere fermeture */
+void inotify_note(struct inode *, u32 masque, const char *nom);
+void xattr_oublie(u32 ino);
+int poll_etat(struct file *, int voulu);
 /* gnu/kern/mach_factor.c */
 struct host_load_info;
 void compute_mach_factor(void), charge_lit(struct host_load_info *);

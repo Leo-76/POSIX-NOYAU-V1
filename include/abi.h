@@ -28,6 +28,11 @@ enum {
     SYS_mach_clock=580, SYS_semaphore=581, SYS_mach_task=582, SYS_mib=583, SYS_mach_objet=584,
     /* sys/bsd : ktrace, procctl, rfork, _umtx_op, close_range, issetugid, kinfo */
     SYS_ktrace=600, SYS_utrace=601, SYS_procctl=602, SYS_rfork=603, SYS_umtx_op=604, SYS_close_range=605, SYS_issetugid=606, SYS_kinfo=607,
+    /* sys/gnu/linux : a partir de 630 */
+    SYS_eventfd=630, SYS_timerfd_create, SYS_timerfd_settime, SYS_timerfd_gettime, SYS_signalfd,
+    SYS_inotify_init, SYS_inotify_add_watch, SYS_inotify_rm_watch, SYS_epoll_create, SYS_epoll_ctl, SYS_epoll_wait,
+    SYS_memfd_create, SYS_mincore, SYS_mremap, SYS_madvise, SYS_flock, SYS_copy_file_range,
+    SYS_prctl, SYS_sendmmsg, SYS_recvmmsg, SYS_sysinfo, SYS_setxattr, SYS_getxattr, SYS_listxattr, SYS_removexattr,
     SYS_fichiers=509, SYS_getrlimit=97, SYS_statvfs=137, SYS_getpriority=140, SYS_setpriority=141, SYS_setrlimit=160,
     SYS_lstat=6, SYS_symlink=88, SYS_readlink=89, SYS_lchown=94,
     SYS_fchdir=81, SYS_openat=257, SYS_mkdirat=258, SYS_mknodat=259, SYS_fchownat=260, SYS_fstatat=262, SYS_unlinkat=263,
@@ -43,7 +48,7 @@ enum {
     EPERM=1, ENOENT, ESRCH, EINTR, EIO, ENXIO, E2BIG, ENOEXEC, EBADF, ECHILD, EAGAIN, ENOMEM, EACCES, EFAULT,
     EBUSY=16, EEXIST, EXDEV, ENODEV, ENOTDIR, EISDIR, EINVAL, ENFILE, EMFILE, ENOTTY, EFBIG=27, ENOSPC, ESPIPE,
     EROFS, EMLINK, EPIPE, EDOM, ERANGE, EDEADLK=35, ENAMETOOLONG=36, ENOLCK=37, ENOSYS=38, ENOTEMPTY=39, ELOOP=40,
-    ENOMSG=42, EIDRM=43, EBADMSG=74, EOVERFLOW=75, EILSEQ=84, EMSGSIZE=90, ENOTSUP=95, ETIMEDOUT=110, EPROTO=71, ENOTSOCK=88, EDESTADDRREQ=89, EPROTOTYPE=91, ENOPROTOOPT=92, EPROTONOSUPPORT=93,
+    ENOMSG=42, EIDRM=43, EBADMSG=74, EOVERFLOW=75, EILSEQ=84, EMSGSIZE=90, ENODATA=61, ENOTSUP=95, ETIMEDOUT=110, EPROTO=71, ENOTSOCK=88, EDESTADDRREQ=89, EPROTOTYPE=91, ENOPROTOOPT=92, EPROTONOSUPPORT=93,
     EAFNOSUPPORT=97, EADDRINUSE=98, EADDRNOTAVAIL=99, ENETDOWN=100, ENETUNREACH=101, ENETRESET=102, ECONNABORTED=103, ECONNRESET=104,
     ENOBUFS=105, EISCONN=106, ENOTCONN=107, ECONNREFUSED=111, EHOSTUNREACH=113, EALREADY=114, EOWNERDEAD=130, ENOTRECOVERABLE=131, EINPROGRESS=115, ECANCELED=125
 };

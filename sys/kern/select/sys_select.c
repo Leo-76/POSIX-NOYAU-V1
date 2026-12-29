@@ -1,5 +1,6 @@
 static int pret(struct file *f, int ecriture)
 {
+    if (f->gl) return (gl_etat(f) & (ecriture ? POLLOUT : POLLIN)) != 0;
     if (f->sock) return sock_poll(f->sock) >> (ecriture ? 1 : 0) & 1;
     struct pipe *p = f->pipe;
     if (f->kq) return 0;

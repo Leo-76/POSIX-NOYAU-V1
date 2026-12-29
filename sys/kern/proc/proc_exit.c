@@ -34,6 +34,7 @@ void proc_exit(int statut)
     int oubli = adopte->pid != 1 && (adopte->act[SIGCHLD].sa_handler == SIG_IGN || (adopte->act[SIGCHLD].sa_flags & SA_NOCLDWAIT));
     for (int i = 0; i < NPROC; i++) if (procs[i].etat != LIBRE && procs[i].ppid == cur->pid) {
         procs[i].ppid = adopte->pid;
+        if (procs[i].pdeathsig && procs[i].etat != ZOMBIE) signal_envoie(&procs[i], procs[i].pdeathsig);
         if (procs[i].suivi) procs[i].suivi = 0, signal_envoie(&procs[i], SIGKILL);
         if (procs[i].etat == ZOMBIE) {
             signal_envoie(adopte, SIGCHLD); reveiller(adopte);
