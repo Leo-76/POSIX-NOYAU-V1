@@ -77,3 +77,4 @@ Ce qui a change (decembre 2026)
 - contrib/bsd-kernel : modeles en espace utilisateur de mecanismes d'un noyau BSD, avec leurs essais
 - contrib/pile-tcpip : pile TCP/IP en espace utilisateur, avec ses essais
 - contrib/bsd43 et contrib/v-bsd : ajoutes, avec leurs essais
+- hybride/ : NOYAU-BSD, un second noyau experimental, separe de celui de V1
