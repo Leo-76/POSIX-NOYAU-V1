@@ -51,3 +51,7 @@ Ajouts de `sys/bsd` (29/12, `-kernel`) : `essai_lib` 321/321, dont 76 contrôles
 
 Passe complète après ces ajouts (29/12, `-kernel`) : `tests/shell.py` 698/698 et 12/12, `tests/essais.py` 98/98,
 `tests/ajouts.py` 247/247, `tests/systeme.py` 26/26, `tests/securite.py` 28/28.
+
+Après les ajouts rangés comme chez BSD (29/12, `-kernel`) : `tests/shell.py` 724/724 et 12/12, `tests/essais.py`
+98/98, `tests/ajouts.py` 293/293 (dont 40 de `tests/ajouts/lot16.py` à `lot18.py` ; UEFI sauté sans ISO),
+`tests/securite.py` 28/28, `tests/systeme.py` 26/26. ISO non reconstruite.

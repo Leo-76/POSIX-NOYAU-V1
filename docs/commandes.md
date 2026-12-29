@@ -28,6 +28,7 @@
 - système et administration : `w`, `vmstat`, `lastcomm`, `limits`, `locate`, `leave`, `ministat`, `pciconf`,
   `mtree`, `sysrc`, `periodic`, `newsyslog`, `rcorder` ; réglages dans `/etc/rc.conf`
 - calendrier et réseau : `ncal` (libcalendar), `fetch` (libfetch, HTTP sans TLS), `whois`
+- tables de reference : `/usr/share/misc/ascii` et `/usr/share/misc/operator`
 
 ## Tâches différées
 
