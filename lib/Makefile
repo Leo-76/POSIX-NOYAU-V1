@@ -1,6 +1,6 @@
 TOP = ..
 include $(TOP)/share/mk/bsd.own.mk
-SUBDIR = libc libm libl liby libauth libcodec libjson libini libreseau libson libv7 libf77
+SUBDIR = libc libm libl liby libauth libcodec libjson libini libreseau libson libv7 libf77 libutil libsbuf libmd libexecinfo
 BIBLIO = $(B)/u/crt0.o $(LIBOBJS)
 
 .DEFAULT_GOAL := all

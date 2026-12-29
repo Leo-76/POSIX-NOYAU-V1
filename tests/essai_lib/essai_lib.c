@@ -1,5 +1,5 @@
-/* essais des bibliotheques libcodec, libjson, libini et libv7, et des ajouts
-   de la libc venus de l'usage BSD, dans le noyau */
+/* essais des bibliotheques libcodec, libjson, libini, libv7, libutil, libsbuf,
+   libmd et libexecinfo, de <sys/tree.h>, et des ajouts de la libc venus de l'usage BSD, dans le noyau */
 #include <libc.h>
 #include <codec.h>
 #include <ini.h>
@@ -15,6 +15,14 @@
 #include <sys/event.h>
 #include <mach/mach_host.h>
 #include <mach/message.h>
+#include <libutil.h>
+#include <sbuf.h>
+#include <md5.h>
+#include <sha.h>
+#include <sha256.h>
+#include <sha512.h>
+#include <execinfo.h>
+#include <sys/tree.h>
 
 static int total, bons;
 static void v(const char *nom, int ok)
@@ -560,6 +568,354 @@ static void essais_mach(void)
     v("mach : errno intact", errno == 0);
 }
 
+static int humain(long nombre, size_t place, const char *suffixe, int echelle, int drapeaux, const char *attendu)
+{
+    char t[32] = "";
+    int r = humanize_number(t, place, nombre, suffixe, echelle, drapeaux);
+    return r == (int)strlen(attendu) && !strcmp(t, attendu);
+}
+static int etend(const char *texte, uint64_t attendu)
+{
+    uint64_t n = 0;
+    return !expand_number(texte, &n) && n == attendu;
+}
+static int refuse(const char *texte, int code)
+{
+    uint64_t n;
+    errno = 0;
+    return expand_number(texte, &n) == -1 && errno == code;
+}
+static void essais_tailles(void)
+{
+    v("humanize : unites", humain(0, 5, "", HN_AUTOSCALE, 0, "0") && humain(1023, 5, "", HN_AUTOSCALE, 0, "1023")
+      && humain(1024, 5, "", HN_AUTOSCALE, 0, "1 K") && humain(10, 8, "", HN_AUTOSCALE, HN_B, "10 B"));
+    v("humanize : decimale", humain(1536, 6, "", HN_AUTOSCALE, HN_DECIMAL, "1.5 K")
+      && humain(-1536, 8, "", HN_AUTOSCALE, HN_DECIMAL, "-1.5 K"));
+    v("humanize : passage a l'echelle suivante", humain(1048575, 6, "", HN_AUTOSCALE, HN_DECIMAL, "1.0 M"));
+    v("humanize : milliers et CEI", humain(1500000, 8, "", HN_AUTOSCALE, HN_DECIMAL | HN_DIVISOR_1000, "1.5 M")
+      && humain(2048, 8, "B", HN_AUTOSCALE, HN_IEC_PREFIXES, "2 KiB") && humain(2048, 8, "B", HN_AUTOSCALE, HN_NOSPACE, "2KB"));
+    v("humanize : echelle imposee", humain(3 << 20, 8, "", 2, 0, "3 M"));
+    v("humanize : plus grand entier", humain(INT64_MAX, 8, "", HN_AUTOSCALE, HN_DECIMAL, "8.0 E"));
+    char t[8];
+    v("humanize : echelle demandee", humanize_number(t, 5, 5000000, "", HN_GETSCALE, 0) == 2);
+    v("humanize : refus", humanize_number(t, 2, 12345, "", HN_AUTOSCALE, 0) == -1
+      && humanize_number(t, 8, 1, "", 7, 0) == -1
+      && humanize_number(t, 8, 1, "", HN_AUTOSCALE, HN_DIVISOR_1000 | HN_IEC_PREFIXES) == -1);
+    v("expand_number : unites", etend("5b", 5) && etend("4k", 4096) && etend("2MB", 2 << 20) && etend("1e", 1UL << 60));
+    v("expand_number : bases", etend("0x10", 16) && etend("010", 8) && etend("18446744073709551615", UINT64_MAX));
+    v("expand_number : refus", refuse("", EINVAL) && refuse("-1", EINVAL) && refuse("12x", EINVAL) && refuse("1kk", EINVAL)
+      && refuse("09", EINVAL));
+    v("expand_number : debordement", refuse("16e", ERANGE) && refuse("18446744073709551616", ERANGE));
+}
+
+static void essais_fparseln(void)
+{
+    const char *chemin = "/tmp/essai.fp";
+    FILE *f = fopen(chemin, "w");
+    fputs("a=1 # commentaire\\\ndeux \\\nlignes\n\\# garde\nfin\\\\\n# seul\ndernier \\", f);
+    fclose(f);
+    static const char *const bruts[] = { "a=1 ", "deux lignes", "\\# garde", "fin\\\\", "", "dernier " };
+    static const char *const nets[] = { "a=1 ", "deux lignes", "# garde", "fin\\", "", "dernier " };
+    for (int passe = 0; passe < 2; passe++) {
+        size_t n = 0, numero = 0;
+        int ok = 1;
+        f = fopen(chemin, "r");
+        for (int i = 0; i < 6; i++) {
+            char *l = fparseln(f, &n, &numero, NULL, passe ? FPARSELN_UNESCALL : 0);
+            const char *voulu = passe ? nets[i] : bruts[i];
+            ok = ok && l && !strcmp(l, voulu) && n == strlen(voulu);
+            free(l);
+        }
+        v(passe ? "fparseln : sans les echappements" : "fparseln : lignes logiques",
+          ok && numero == 7 && !fparseln(f, NULL, NULL, NULL, 0));
+        fclose(f);
+    }
+    unlink(chemin);
+}
+
+static void essais_pidfile(void)
+{
+    const char *chemin = "/tmp/essai.pid";
+    char t[24] = "";
+    int etat, tube[2];
+    unlink(chemin);
+    struct pidfh *p = pidfile_open(chemin, 0600, NULL);
+    v("pidfile : ouverture", p && pidfile_fileno(p) >= 0);
+    if (!p) return;
+    v("pidfile : ecriture", !pidfile_write(p));
+    int fd = open(chemin, O_RDONLY);
+    ssize_t n = read(fd, t, sizeof t - 1);
+    close(fd);                    /* rend aussi le verrou : fcntl est lie au processus */
+    v("pidfile : contenu", n > 0 && atoi(t) == getpid() && !pidfile_write(p));
+    fflush(stdout);
+    pid_t fils = fork();
+    if (!fils) {
+        pid_t autre = 0;
+        struct pidfh *q = pidfile_open(chemin, 0600, &autre);
+        _exit(!(!q && errno == EEXIST && autre == getppid()));
+    }
+    waitpid(fils, &etat, 0);
+    v("pidfile : deja pris", WIFEXITED(etat) && !WEXITSTATUS(etat));
+    v("pidfile : retrait", !pidfile_remove(p) && access(chemin, F_OK));
+
+    /* comme apres daemon() : le pere ouvre et s'arrete, le petit-fils ecrit */
+    if (pipe(tube)) return;
+    fflush(stdout);
+    fils = fork();
+    if (!fils) {
+        struct pidfh *q = pidfile_open(chemin, 0600, NULL);
+        if (!q) _exit(1);
+        pid_t pere = getpid();
+        if (!fork()) {
+            close(tube[0]);
+            while (getppid() == pere) usleep(10000);
+            char r = !pidfile_write(q) && !pidfile_remove(q) ? 'o' : 'n';
+            write(tube[1], &r, 1);
+        }
+        _exit(0);
+    }
+    close(tube[1]);
+    waitpid(fils, &etat, 0);
+    char r = 0;
+    v("pidfile : ecrit par le descendant", read(tube[0], &r, 1) == 1 && r == 'o');
+    close(tube[0]);
+}
+
+static void essais_pty(void)
+{
+    struct winsize taille = { .ws_row = 7, .ws_col = 33 }, lue;
+    int maitre, etat;
+    char nom[32], t[256];
+    fflush(stdout);
+    pid_t fils = forkpty(&maitre, nom, NULL, &taille);
+    if (!fils) {
+        int bon = isatty(0) && isatty(1) && isatty(2) && getsid(0) == getpid() && tcgetpgrp(0) == getpid()
+            && !tcgetwinsize(0, &lue) && lue.ws_row == 7 && lue.ws_col == 33;
+        int tty = open("/dev/tty", O_RDWR);
+        char ligne[32] = "";
+        ssize_t n = read(0, ligne, sizeof ligne - 1);
+        dprintf(tty, "%s:%d:%s", bon ? "bon" : "faux", (int)n, ligne);
+        _exit(0);
+    }
+    v("forkpty : creation", fils > 0 && !strncmp(nom, "/dev/pts/", 9));
+    if (fils < 0) return;
+    write(maitre, "salut\n", 6);
+    size_t n = 0;
+    ssize_t r;
+    while (n < sizeof t - 1 && (r = read(maitre, t + n, sizeof t - 1 - n)) > 0) {
+        n += r;
+        t[n] = 0;
+        if (strstr(t, "bon:6:salut") || strstr(t, "faux:")) break;
+    }
+    t[n] = 0;
+    waitpid(fils, &etat, 0);
+    v("forkpty : terminal de controle du fils", strstr(t, "bon:6:salut") != NULL);
+    close(maitre);
+    int m, e;
+    char recu[8] = "";
+    int ok = !openpty(&m, &e, NULL, NULL, NULL);
+    v("openpty : passage de donnees", ok && write(e, "ok", 2) == 2 && read(m, recu, sizeof recu) == 2 && !strcmp(recu, "ok"));
+    if (ok) close(e), close(m);
+}
+
+static void essais_sbuf(void)
+{
+    char fixe[8];
+    struct sbuf s, *a = sbuf_new_auto();
+    v("sbuf : automatique", a && !sbuf_len(a) && !*sbuf_data(a));
+    for (int i = 0; i < 100; i++) sbuf_printf(a, "%d,", i);
+    v("sbuf : croissance", !sbuf_error(a) && sbuf_len(a) == 290 && !strncmp(sbuf_data(a), "0,1,2,", 6)
+      && !strcmp(sbuf_data(a) + 284, "98,99,"));
+    sbuf_cpy(a, "ab");
+    sbuf_cat(a, "cd");
+    sbuf_putc(a, 'e');
+    sbuf_bcat(a, "fgh", 2);
+    sbuf_cat(a, " \n\t ");
+    sbuf_trim(a);
+    v("sbuf : ajouts et trim", !strcmp(sbuf_data(a), "abcdefg") && sbuf_len(a) == 7);
+    v("sbuf : setpos", !sbuf_setpos(a, 3) && !strcmp(sbuf_data(a), "abc") && sbuf_setpos(a, 4) == -1);
+    v("sbuf : fin", !sbuf_done(a) && !sbuf_finish(a) && sbuf_done(a) && sbuf_cat(a, "x") == -1 && sbuf_len(a) == 3);
+    sbuf_clear(a);
+    v("sbuf : reprise", !sbuf_done(a) && !sbuf_cat(a, "x") && !strcmp(sbuf_data(a), "x"));
+    sbuf_delete(a);
+    v("sbuf : tampon fixe", sbuf_new(&s, fixe, sizeof fixe, SBUF_FIXEDLEN) == &s && !sbuf_cat(&s, "1234567")
+      && sbuf_putc(&s, '8') == -1 && sbuf_error(&s) == ENOMEM && sbuf_len(&s) == -1
+      && sbuf_finish(&s) == -1 && !strcmp(fixe, "1234567"));
+    sbuf_clear(&s);
+    v("sbuf : printf tronque", sbuf_printf(&s, "%s", "abcdefghij") == -1 && !strcmp(fixe, "abcdefg"));
+    sbuf_delete(&s);
+    sbuf_new(&s, fixe, sizeof fixe, SBUF_AUTOEXTEND);
+    v("sbuf : depasse le tampon de l'appelant", !sbuf_cat(&s, "abc") && !sbuf_printf(&s, "%s", "defghijklmnop")
+      && !sbuf_finish(&s) && sbuf_data(&s) != fixe && !strcmp(sbuf_data(&s), "abcdefghijklmnop"));
+    sbuf_delete(&s);
+    errno = 0;
+    v("sbuf : refus", !sbuf_new(NULL, fixe, 0, 0) && errno == EINVAL);
+}
+
+/* empreintes calculees sur la machine qui construit (md5, shasum) */
+static void essais_md(void)
+{
+    static unsigned char d[5000];
+    for (int i = 0; i < 5000; i++) d[i] = (unsigned char)(i * 7 + 3);
+    const char *chemin = "/tmp/essai.md";
+    int fd = open(chemin, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    write(fd, d, sizeof d);
+    close(fd);
+#define EMPREINTE(NOM, CTX, DEBUT, AJOUTE, END, DONNEES, FICHIER, VIDE, ABC, LONG)          \
+    do {                                                                                   \
+        CTX c;                                                                             \
+        char h[129], *alloue;                                                              \
+        v(NOM " : vide", !strcmp(DONNEES("", 0, h), VIDE));                                 \
+        v(NOM " : abc", (alloue = DONNEES("abc", 3, NULL)) && !strcmp(alloue, ABC));        \
+        free(alloue);                                                                      \
+        DEBUT(&c);                                                                         \
+        for (size_t i = 0, pas = 1; i < sizeof d; i += pas, pas += 13)                     \
+            AJOUTE(&c, d + i, pas < sizeof d - i ? pas : sizeof d - i);                    \
+        v(NOM " : par morceaux", !strcmp(END(&c, h), LONG));                               \
+        v(NOM " : fichier", FICHIER(chemin, h) && !strcmp(h, LONG) && !FICHIER("/tmp/absent", h)); \
+    } while (0)
+    EMPREINTE("MD5", MD5_CTX, MD5Init, MD5Update, MD5End, MD5Data, MD5File,
+        "d41d8cd98f00b204e9800998ecf8427e", "900150983cd24fb0d6963f7d28e17f72",
+        "33d9712cc5eb0bf18a41ed54a908e412");
+    EMPREINTE("SHA1", SHA_CTX, SHA1_Init, SHA1_Update, SHA1_End, SHA1_Data, SHA1_File,
+        "da39a3ee5e6b4b0d3255bfef95601890afd80709", "a9993e364706816aba3e25717850c26c9cd0d89d",
+        "6c0a586b2761ee383bb0e7639c4ed091538442ea");
+    EMPREINTE("SHA256", SHA256_CTX, SHA256_Init, SHA256_Update, SHA256_End, SHA256_Data, SHA256_File,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        "34398b85297bf7d9dfb59b8d511d8bbb44ab23e891570e4395e7871475fc8afb");
+    EMPREINTE("SHA512", SHA512_CTX, SHA512_Init, SHA512_Update, SHA512_End, SHA512_Data, SHA512_File,
+        "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e",
+        "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f",
+        "a7875d841eb26ba90ecce80cc9b5add3a7c3ea2574fb6a948eec3983862c0b653682fa1cd70220a4cee488f40e8d9ee124715075eae3426c7638efe40bed45a4");
+    unlink(chemin);
+}
+
+/* les trois fonctions ne doivent etre ni incorporees ni appelees en queue */
+static void *pile[8];
+static size_t profondeur;
+static volatile int retenue;
+static void __attribute__((noinline)) fond(void) { profondeur = backtrace(pile, 8); retenue++; }
+static void __attribute__((noinline)) milieu(void) { fond(); retenue++; }
+static void __attribute__((noinline)) dessus(void) { milieu(); retenue++; }
+static int dans(void *adresse, void (*f)(void))
+{
+    uintptr_t a = (uintptr_t)adresse, b = (uintptr_t)f;
+    return a > b && a - b < 128;
+}
+static void essais_execinfo(void)
+{
+    errno = 0;
+    dessus();
+    v("backtrace : les appelants dans l'ordre", profondeur >= 4 && dans(pile[0], fond) && dans(pile[1], milieu)
+      && dans(pile[2], dessus) && !errno);
+    void *deux[2];
+    v("backtrace : limite", backtrace(deux, 2) == 2 && !backtrace(deux, 0));
+    char **s = backtrace_symbols(pile, 2), t[32];
+    snprintf(t, sizeof t, "0x%016lx", (unsigned long)pile[1]);
+    v("backtrace_symbols", s && strlen(s[0]) == 18 && !strcmp(s[1], t));
+    free(s);
+    int p[2];
+    if (pipe(p)) return;
+    char lu[64] = "";
+    v("backtrace_symbols_fd", !backtrace_symbols_fd(pile, 2, p[1]) && read(p[0], lu, sizeof lu - 1) == 38
+      && !strncmp(lu + 19, t, 18) && lu[37] == '\n');
+    close(p[0]);
+    close(p[1]);
+}
+
+struct element {
+    int cle;
+    RB_ENTRY(element) rb;
+    SPLAY_ENTRY(element) sp;
+};
+static int compare(struct element *a, struct element *b) { return (a->cle > b->cle) - (a->cle < b->cle); }
+RB_HEAD(rouges, element);
+RB_GENERATE_STATIC(rouges, element, rb, compare)
+SPLAY_HEAD(evase, element);
+SPLAY_PROTOTYPE(evase, element, sp, compare);
+SPLAY_GENERATE(evase, element, sp, compare);
+
+/* hauteur noire du sous-arbre, ou -1 si une regle est violee */
+static int noirs(struct element *e, struct element *pere)
+{
+    if (!e) return 0;
+    struct element *g = RB_LEFT(e, rb), *d = RB_RIGHT(e, rb);
+    int rouge = RB_COLOR(e, rb) == RB_RED;
+    if (RB_PARENT(e, rb) != pere || (rouge && (!pere || RB_COLOR(pere, rb) == RB_RED))) return -1;
+    if ((g && compare(g, e) >= 0) || (d && compare(d, e) <= 0)) return -1;
+    int a = noirs(g, e), b = noirs(d, e);
+    return a < 0 || a != b ? -1 : a + !rouge;
+}
+
+#define NB 257
+static void essais_arbres(void)
+{
+    static struct element e[NB];
+    static char present[NB];
+    struct rouges r = RB_INITIALIZER(r);
+    struct evase s = SPLAY_INITIALIZER(s);
+    struct element *x, *apres, cle;
+    v("arbres : vides", RB_EMPTY(&r) && SPLAY_EMPTY(&s) && !RB_MIN(rouges, &r) && !SPLAY_MIN(evase, &s)
+      && !SPLAY_FIND(evase, &s, &e[0]));
+    for (int i = 0; i < NB; i++) e[i].cle = 2 * i;
+    int ok_rb = 1, ok_sp = 1, nombre = 0;
+    unsigned h = 1;
+    /* insertions et retraits au hasard, les regles verifiees a chaque pas */
+    for (int pas = 0; pas < 4000; pas++) {
+        h = h * 1103515245 + 12345;
+        int i = (h >> 16) % NB;
+        if (!present[i]) {
+            ok_rb = ok_rb && !RB_INSERT(rouges, &r, &e[i]);
+            ok_sp = ok_sp && !SPLAY_INSERT(evase, &s, &e[i]);
+            nombre++;
+        } else {
+            ok_rb = ok_rb && RB_REMOVE(rouges, &r, &e[i]) == &e[i];
+            ok_sp = ok_sp && SPLAY_REMOVE(evase, &s, &e[i]) == &e[i];
+            nombre--;
+        }
+        present[i] ^= 1;
+        ok_rb = ok_rb && noirs(RB_ROOT(&r), NULL) >= 0;
+    }
+    v("RB : regles apres 4000 operations", ok_rb);
+    v("SPLAY : insertions et retraits", ok_sp);
+    int i = 0, n = 0;
+    ok_rb = 1;
+    RB_FOREACH(x, rouges, &r) { while (i < NB && !present[i]) i++; ok_rb = ok_rb && x == &e[i++]; n++; }
+    v("RB : parcours", ok_rb && n == nombre);
+    i = 0, n = 0, ok_sp = 1;
+    SPLAY_FOREACH(x, evase, &s) { while (i < NB && !present[i]) i++; ok_sp = ok_sp && x == &e[i++]; n++; }
+    v("SPLAY : parcours", ok_sp && n == nombre);
+    n = 0, ok_rb = 1;
+    int avant = 2 * NB;
+    RB_FOREACH_REVERSE(x, rouges, &r) { ok_rb = ok_rb && x->cle < avant; avant = x->cle; n++; }
+    v("RB : a rebours", ok_rb && n == nombre);
+    ok_rb = ok_sp = 1;
+    for (i = 0; i < NB; i++) {
+        cle.cle = 2 * i;
+        ok_rb = ok_rb && RB_FIND(rouges, &r, &cle) == (present[i] ? &e[i] : NULL);
+        ok_sp = ok_sp && SPLAY_FIND(evase, &s, &cle) == (present[i] ? &e[i] : NULL);
+        int j = i + 1;
+        while (j < NB && !present[j]) j++;
+        cle.cle = 2 * i + 1;
+        ok_rb = ok_rb && RB_NFIND(rouges, &r, &cle) == (j < NB ? &e[j] : NULL) && !RB_FIND(rouges, &r, &cle);
+    }
+    v("RB : FIND et NFIND", ok_rb);
+    v("SPLAY : FIND", ok_sp);
+    x = RB_MIN(rouges, &r);
+    struct element double_ = { .cle = x->cle };
+    v("arbres : cle deja presente", RB_INSERT(rouges, &r, &double_) == x
+      && SPLAY_INSERT(evase, &s, &double_) == x && SPLAY_MIN(evase, &s) == x);
+    v("arbres : extremes", RB_MAX(rouges, &r) == SPLAY_MAX(evase, &s) && !RB_PREV(rouges, &r, x));
+    ok_rb = 1;
+    RB_FOREACH_SAFE(x, rouges, &r, apres) {
+        RB_REMOVE(rouges, &r, x);
+        SPLAY_REMOVE(evase, &s, x);
+        ok_rb = ok_rb && noirs(RB_ROOT(&r), NULL) >= 0;
+    }
+    v("arbres : vides par le parcours", ok_rb && RB_EMPTY(&r) && SPLAY_EMPTY(&s));
+}
+
 int main(void)
 {
     essais_posix();
@@ -575,6 +931,14 @@ int main(void)
     essais_kqueue();
     essai_charge();
     essais_mach();
+    essais_tailles();
+    essais_fparseln();
+    essais_pidfile();
+    essais_pty();
+    essais_sbuf();
+    essais_md();
+    essais_execinfo();
+    essais_arbres();
     printf("bibliotheques : %d/%d\n", bons, total);
     return bons != total;
 }

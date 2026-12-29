@@ -11,7 +11,7 @@ SOURCES_C17 = $(wildcard $(TOP)/tests/c17/*)
 SOURCES_DEVT = $(wildcard $(TOP)/tests/devt/*)
 SOURCES_SHARE = $(B)/share/zoneinfo/zones.tab \
         $(patsubst $(TOP)/share/%,$(B)/share/%,$(wildcard $(TOP)/share/locale/*.loc $(TOP)/share/claviers/*.kbd $(TOP)/share/dict/* $(TOP)/share/learn/*/*))
-ARCHIVES = $(addprefix $(B)/,libl.a liby.a libcodec.a libjson.a libini.a libreseau.a libson.a libv7.a)
+ARCHIVES = $(addprefix $(B)/,libl.a liby.a libcodec.a libjson.a libini.a libreseau.a libson.a libv7.a libutil.a libsbuf.a libmd.a libexecinfo.a)
 PAGES = $(wildcard $(TOP)/share/man/man1/*.1 $(TOP)/gnu/share/man/man1/*.1 $(TOP)/xnu/share/man/man1/*.1 $(TOP)/bsd/share/man/man1/*.1)
 ETC = $(addprefix $(TOP)/etc/,passwd group hosts networks protocols services motd aide shadow)
 # l'ordre des objets est celui de l'edition des liens

@@ -103,6 +103,7 @@ Essayé aussi dans Parallels (Intel, BIOS, sans port série) : démarrage et 59/
 ## Bibliothèques
 
 - `libcodec`, `libjson`, `libini`, `libreseau`, `libson` ; commandes `base64`, `json`, `ping`, `bip`.
+- `libutil`, `libsbuf`, `libmd`, `libexecinfo` (adresses sans noms de fonctions) et `<sys/tree.h>`.
 - `libv7` : `crypt` (DES, faible, gardé pour l'histoire), entiers de taille quelconque, `dbm`, traces
   et quelques fonctions de l'époque d'UNIX V7.
 

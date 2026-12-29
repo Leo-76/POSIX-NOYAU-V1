@@ -42,7 +42,7 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
     share/          pages de manuel, fuseaux horaires, locales, claviers
     usr.sbin/       planif (at, batch, crontab, cron)
     lib/            libc (avec crt0 et le script d'édition des liens), libm, libl, liby, libauth, libcodec, libjson,
-                    libini, libreseau, libson, libv7
+                    libini, libreseau, libson, libv7, libutil, libsbuf, libmd, libexecinfo
     include/        en-têtes ; abi.h est partagé avec le noyau (numéros d'appels et de signaux, structures)
     etc/            fichiers installés dans /etc au démarrage
     stand/          configuration du chargeur de démarrage
