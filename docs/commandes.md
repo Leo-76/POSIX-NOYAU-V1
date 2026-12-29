@@ -23,6 +23,8 @@
   `script`, `reboot`, `shutdown`, `chroot`, `fsck`
 - à la manière de BSD, textes et fichiers : `less`, `cpio`, `gzip` (et `gunzip`), `number`, `caesar`, `pom`
 - à la manière de BSD, administration : `adduser`, `vipw`, `nologin`, `syslogd`, `zdump` (sans heure d'été)
+- textes et outils : `test` et `[` externes, `fmt`, `install`, `sdiff`, `unifdef`, `vis`, `unvis`, `soelim`,
+  `ident`, `shar`, `getent`, `apply`
 
 ## Tâches différées
 

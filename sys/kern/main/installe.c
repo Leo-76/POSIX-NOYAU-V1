@@ -1,6 +1,6 @@
 /* les fichiers de etc/, incorpores au noyau (tools/incorpore_etc.sh) */
 #define ETC(n) extern const char etc_##n[], etc_##n##_fin[];
-ETC(passwd) ETC(group) ETC(hosts) ETC(networks) ETC(protocols) ETC(services) ETC(motd) ETC(aide) ETC(shadow) ETC(syslog_conf) ETC(syslogd) ETC(cron) ETC(at_deny) ETC(cron_deny) ETC(resolv_conf) ETC(rc) ETC(ttys)
+ETC(passwd) ETC(group) ETC(hosts) ETC(networks) ETC(protocols) ETC(services) ETC(motd) ETC(aide) ETC(shadow) ETC(syslog_conf) ETC(syslogd) ETC(cron) ETC(at_deny) ETC(cron_deny) ETC(resolv_conf) ETC(rc) ETC(ttys) ETC(shells)
 
 static void installe(void)
 {
@@ -64,6 +64,7 @@ static void installe(void)
             chemin[n] = 0;
             if (fs_link(v7[i].prog, chemin)) panique("liens des commandes a plusieurs noms");
         }
+    if (!namei("/bin/test", &ip) && fs_link("/bin/test", "/bin/[")) panique("lien de [");
     if (!namei("/bin/vi", &ip) && (fs_link("/bin/vi", "/bin/ex") || fs_link("/bin/vi", "/bin/view"))) panique("liens de vi");
     /* newgrp, at, batch et crontab changent d'identite : programmes a part, set-uid root */
     if (!namei("/bin/newgrp", &ip)) ip->mode |= S_ISUID;
@@ -89,6 +90,7 @@ static void installe(void)
     fs_cree("/etc/resolv.conf", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_resolv_conf, 0, etc_resolv_conf_fin - etc_resolv_conf);
     fs_cree("/etc/rc", S_IFREG | 0755, 0, &ip); inode_ecrit(ip, etc_rc, 0, etc_rc_fin - etc_rc);
     fs_cree("/etc/ttys", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_ttys, 0, etc_ttys_fin - etc_ttys);
+    fs_cree("/etc/shells", S_IFREG | 0644, 0, &ip); inode_ecrit(ip, etc_shells, 0, etc_shells_fin - etc_shells);
     fs_cree("/etc/rc.d/syslogd", S_IFREG | 0755, 0, &ip); inode_ecrit(ip, etc_syslogd, 0, etc_syslogd_fin - etc_syslogd);
     fs_cree("/etc/rc.d/cron", S_IFREG | 0755, 0, &ip); inode_ecrit(ip, etc_cron, 0, etc_cron_fin - etc_cron);
 }

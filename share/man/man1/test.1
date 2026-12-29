@@ -1,13 +1,13 @@
-test - evalue une condition
+test - evaluer une expression
 
 SYNOPSIS
     test expression
     [ expression ]
 
 DESCRIPTION
-    Fichiers : -e -f -d -s -r -w -x -h -L -p -c -t. Chaines : -n -z = !=.
-    Entiers : -eq -ne -lt -le -gt -ge. Combinaisons : ! -a -o et
-    parentheses. Interne au shell.
-
-VOIR AUSSI
-    expr
+    Code 0 si l'expression est vraie, 1 si elle est fausse, 2 si elle est mal
+    formee. Fichiers : -e -f -d -c -b -p -S -h -L -s -r -w -x -u -g -k -O -G,
+    et a -nt b, a -ot b, a -ef b. Textes : -n -z = != < >. Nombres : -eq -ne
+    -lt -le -gt -ge. Terminal : -t n. Liaisons : ! -a -o ( ).
+    Dans le shell, test et [ sont des commandes internes ; /bin/test sert a env,
+    find et xargs.
