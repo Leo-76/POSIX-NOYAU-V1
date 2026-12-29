@@ -1,4 +1,4 @@
-# FUNCTION-POSIX-24
+# V-24
 
 Implémentations en C des fonctions de POSIX.1-2024 (Issue 8), pour Linux x86-64.
 Chaque fonction est préfixée par `px_`, ce qui permet de la comparer à celle de la libc du système.

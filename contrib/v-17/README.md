@@ -1,4 +1,4 @@
-# FUNCTION-POSIX-17
+# V-17
 
 Copie de la source du même auteur, placée ici sous la licence MIT de V1. Elle ne fait pas partie de la
 construction de V1 : elle vise Linux x86-64 et la glibc. V1 n'en utilise pas le code. Les pages de référence
