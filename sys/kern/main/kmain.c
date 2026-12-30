@@ -45,16 +45,30 @@ void kmain(u32 magie, const u32 *mbi)
     ecran_init(magie, mbi);
     tty_init();
     fpu_init();
+    int detail = 0;
     if (menu_demande(magie, mbi))
         switch (menu_demarrage()) {
-        case 1: clavier_qwerty(); break;
-        case 2: outb(0x64, 0xFE); for (;;) __asm__ volatile("hlt");
-        case 3: outw(0x604, 0x2000); kprintf("Vous pouvez eteindre la machine.\n"); for (;;) __asm__ volatile("hlt");
+        case 1: detail = 1; break;
+        case 2: clavier_qwerty(); break;
+        case 3: outb(0x64, 0xFE); for (;;) __asm__ volatile("hlt");
+        case 4: outw(0x604, 0x2000); kprintf("Vous pouvez eteindre la machine.\n"); for (;;) __asm__ volatile("hlt");
         }
+#define ETAPE(t) do { if (detail) kprintf("[noyau] %s\n", t); } while (0)
+    ETAPE("memoire");
     memoire_init(magie, mbi);
     tables_init(); proc_init();
     heure_boot = horloge_rtc();
-    fs_init(); installe(); pilotes_init(); fs_monte_disque(); pic_pit_init();
+    ETAPE("fichiers en memoire");
+    fs_init();
+    ETAPE("installation de /bin");
+    installe();
+    ETAPE("pilotes");
+    pilotes_init();
+    ETAPE("disque");
+    fs_monte_disque();
+    ETAPE("horloge et interruptions");
+    pic_pit_init();
+#undef ETAPE
     kprintf("[noyau] POSIX-NOYAU x86_64 : %u Mo libres, %u processus max\n", pages_libres() / 256, (u64)NPROC);
 
     struct proc *p = proc_alloue();

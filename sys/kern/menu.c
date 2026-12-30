@@ -2,42 +2,44 @@
    Multiboot). Les interruptions sont encore coupees : clavier et port serie sont lus par scrutation. */
 #include "k.h"
 #define COM 0x3F8
-#define CHOIX 4
+#define CHOIX 5
 #define vga ecran_texte
 
 static void texte(int x, int y, const char *s, u8 a) { while (*s) vga[y * 80 + x++] = (u16)(a << 8) | (u8)*s++; }
 static void efface(void) { for (int i = 0; i < 80 * 25; i++) vga[i] = 0x0720; }
 static void curseur(u16 p) { ecran_curseur(p); }
 
-/* codes CP437 : \x82 e aigu, \x8a e grave */
+/* codes CP437 : \x82 e aigu, \x8a e grave, \x85 a grave */
 static const char *const noms[CHOIX] = {
-    "1. D\x82marrer le shell POSIX", "2. D\x82marrer en clavier QWERTY", "3. Red\x82marrer", "4. \x90teindre"
+    "1. D\x82marrer normalement", "2. D\x82marrage d\x82taill\x82 (messages du noyau)", "3. D\x82marrer en clavier QWERTY",
+    "4. Red\x82marrer l'ordinateur", "5. \x90teindre l'ordinateur"
 };
 static void cadre_(void)
 {
-    for (int x = 13; x < 66; x++) vga[3 * 80 + x] = vga[20 * 80 + x] = 0x07C4, vga[5 * 80 + x] = 0x07C4;
-    for (int y = 4; y < 20; y++) vga[y * 80 + 13] = vga[y * 80 + 66] = 0x07B3;
-    vga[3 * 80 + 13] = 0x07DA; vga[3 * 80 + 66] = 0x07BF; vga[20 * 80 + 13] = 0x07C0; vga[20 * 80 + 66] = 0x07D9;
+    for (int x = 13; x < 67; x++) vga[2 * 80 + x] = vga[4 * 80 + x] = vga[17 * 80 + x] = 0x07C4;
+    for (int y = 3; y < 17; y++) vga[y * 80 + 13] = vga[y * 80 + 66] = 0x07B3;
+    vga[2 * 80 + 13] = 0x07DA; vga[2 * 80 + 66] = 0x07BF; vga[17 * 80 + 13] = 0x07C0; vga[17 * 80 + 66] = 0x07D9;
+    vga[4 * 80 + 13] = 0x07C3; vga[4 * 80 + 66] = 0x07B4;
 }
 static void dessine(int sel, int reste, int pause)
 {
     efface(); cadre_();
-    texte(16, 4, "Chargeur de d\x82marrage POSIX-NOYAU : shell", 0x07);
+    texte(15, 3, "Menu de d\x82marrage : shell POSIX sur POSIX-NOYAU", 0x0F);
     for (int i = 0; i < CHOIX; i++) {
         u8 a = i == sel ? 0x70 : 0x07;
-        if (i == sel) for (int x = 16; x < 58; x++) vga[(7 + i) * 80 + x] = 0x7020;
-        texte(16, 7 + i, noms[i], a);
-        if (i == sel) texte(50, 7 + i, "[Entr\x82" "e]", a);
+        if (i == sel) for (int x = 14; x < 66; x++) vga[(6 + i) * 80 + x] = 0x7020;
+        texte(15, 6 + i, noms[i], a);
     }
-    texte(16, 12, "Noyau : POSIX-NOYAU x86_64", 0x07);
-    texte(16, 14, "Fl\x8a" "ches ou chiffre pour choisir,", 0x07);
-    texte(16, 15, "[Entr\x82" "e] pour d\x82marrer.", 0x07);
-    if (pause) texte(8, 22, "En pause. [Espace] pour continuer, [Entr\x82" "e] pour d\x82marrer.", 0x07);
+    if (!sel) texte(41, 6, "[Entr\x82" "e]", 0x70);
+    texte(15, 12, "Noyau : POSIX-NOYAU x86_64 (1 sur 1)", 0x07);
+    texte(15, 13, "Options : 1 processeur, syst\x8ame en m\x82moire", 0x07);
+    if (pause) texte(13, 20, "En pause. [Espace] pour continuer.", 0x0B);
     else {
-        char n[] = "D\x82marrage dans 00 s. [Espace] pour mettre en pause.";
-        n[15] = reste >= 10 ? '0' + reste / 10 : ' '; n[16] = '0' + reste % 10;
-        texte(14, 22, n, 0x07);
+        char n[] = "D\x82marrage automatique dans 00 s. [Espace] pour mettre en pause";
+        n[27] = reste >= 10 ? '0' + reste / 10 : ' '; n[28] = '0' + reste % 10;
+        texte(13, 20, n, 0x0B);
     }
+    texte(13, 21, "Touches : 1 \x85 5, fl\x8a" "ches haut/bas, [Entr\x82" "e]", 0x07);
 }
 enum { RIEN, HAUT = 256, BAS, ENTREE, ESPACE };
 static int touche(int serie)
@@ -63,7 +65,7 @@ static int touche(int serie)
     }
     return RIEN;
 }
-/* rend le rang choisi : 0 AZERTY, 1 QWERTY, 2 redemarrer, 3 eteindre */
+/* rend le rang choisi : 0 normal, 1 detaille, 2 QWERTY, 3 redemarrer, 4 eteindre */
 int menu_demarrage(void)
 {
     int serie = inb(COM + 5) != 0xFF, sel = 0, reste = 10, pause = 0;
