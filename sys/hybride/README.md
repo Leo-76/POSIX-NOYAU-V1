@@ -1,5 +1,7 @@
 # sys/hybride/ : NOYAU-BSD
 
+Les programmes (shell, commandes, bibliothèque) sont dans `hybride/`, à la racine du dépôt ; le noyau est ici.
+
 Noyau x86_64 pour QEMU, bâti sur les mécanismes de nos dépôts « à la BSD », avec ce qu'il fallait écrire
 pour qu'ils tournent sur la machine. C'est un noyau expérimental, à un seul processeur, sans prétention de
 compatibilité avec BSD, POSIX ou Linux.

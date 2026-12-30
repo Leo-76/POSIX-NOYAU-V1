@@ -4,6 +4,7 @@ LD = x86_64-elf-ld
 OBJCOPY = x86_64-elf-objcopy
 QEMU = qemu-system-x86_64
 B = build
+U = ../../hybride
 
 COMMUN = -std=gnu11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie -fno-stack-protector -fno-builtin \
          -fno-tree-loop-distribute-patterns -mno-red-zone -mgeneral-regs-only -nostdinc -Iinclude \
@@ -18,7 +19,7 @@ PXOBJ = $(patsubst import/px/%.c,$(B)/px/%.o,$(wildcard import/px/*.c))
 PROGS = init essais sh boite
 # noms sous lesquels "boite" est installee dans /bin
 BOITE = cat ls echo mkdir rm mv wc ps kill sleep sync arret etat ping http
-UFLAGS = $(COMMUN) -Iuser -Wno-unused-value
+UFLAGS = $(COMMUN) -I$(U) -Wno-unused-value
 UCOMMUN = $(B)/u/user/crt.o $(B)/u/user/libu.o $(B)/u/commun/format.o $(PXOBJ)
 BINS = $(PROGS:%=$(B)/bin/%)
 
@@ -40,15 +41,18 @@ $(B)/k/%.o: %.c
 	@mkdir -p $(@D)
 	$(CC) $(KFLAGS) -MMD -c -o $@ $<
 
-$(B)/u/user/crt.o: user/crt.S
+$(B)/u/user/crt.o: $(U)/crt.S
 	@mkdir -p $(@D)
 	$(CC) $(UFLAGS) -c -o $@ $<
-$(B)/u/%.o: %.c
+$(B)/u/user/%.o: $(U)/%.c
 	@mkdir -p $(@D)
 	$(CC) $(UFLAGS) -MMD -c -o $@ $<
-$(B)/bin/%: $(B)/u/user/%.o $(UCOMMUN) user/user.ld
+$(B)/u/commun/%.o: commun/%.c
 	@mkdir -p $(@D)
-	$(LD) -z noexecstack -z max-page-size=4096 --gc-sections -s -T user/user.ld -o $@ $< $(UCOMMUN)
+	$(CC) $(UFLAGS) -MMD -c -o $@ $<
+$(B)/bin/%: $(B)/u/user/%.o $(UCOMMUN) $(U)/user.ld
+	@mkdir -p $(@D)
+	$(LD) -z noexecstack -z max-page-size=4096 --gc-sections -s -T $(U)/user.ld -o $@ $< $(UCOMMUN)
 
 # les programmes sont incorpores au noyau
 $(B)/programmes.S: Makefile
