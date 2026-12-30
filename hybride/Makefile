@@ -1,2 +1,3 @@
-SUBDIR = lib bin sbin usr.bin tests
-include subdir.mk
+TOP = ..
+SUBDIR = usr.sbin
+include $(TOP)/share/mk/bsd.subdir.mk

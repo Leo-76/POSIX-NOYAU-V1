@@ -1,7 +1,7 @@
 /* ce que tout programme peut lire sur une prise : la configuration IP et la table des prises */
 long sock_ioctl(int req, u64 arg)
 {
-    if (req == RESEAU_LIT_IP) return net_ioctl(req, arg);
+    if (req == RESEAU_LIT_IP || req == RESEAU_LIT_ROUTE) return net_ioctl(req, arg);
     if (req != RESEAU_PRISE) return -ENOTTY;
     struct reseau_prise p;
     if (copyin(&p, arg, sizeof p)) return -EFAULT;

@@ -8,6 +8,12 @@
 
 struct reseau_ip { unsigned int adresse, masque, passerelle; };   /* en ordre reseau */
 
+/* routes ajoutees, en plus du reseau de la carte et de la passerelle */
+#define RESEAU_AJOUTE_ROUTE 0x5205      /* ioctl (root) */
+#define RESEAU_RETIRE_ROUTE 0x5206      /* ioctl (root) */
+#define RESEAU_LIT_ROUTE 0x5207         /* ioctl : la route de rang donne (netstat -r) */
+struct reseau_route { unsigned int dest, masque, via; int rang; };   /* adresses en ordre reseau */
+
 /* ioctl sur une prise, ouverts a tous : RESEAU_LIT_IP, et la prise de rang i (netstat) */
 #define RESEAU_PRISE 0x5204
 enum { PRISE_LIBRE, PRISE_ECOUTE, PRISE_CONNECTEE, PRISE_LIEE, PRISE_OUVERTE };

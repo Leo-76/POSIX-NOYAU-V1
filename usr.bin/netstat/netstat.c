@@ -45,6 +45,8 @@ int main(int ac, char **av)
         if (c.adresse) {
             route(c.adresse & c.masque, c.masque, 0, "eth0");
             if (c.passerelle) route(0, 0, c.passerelle, "eth0");
+            struct reseau_route r = { 0 };
+            for (r.rang = 0; !syscall(SYS_ioctl, s, RESEAU_LIT_ROUTE, (long)&r); r.rang++) route(r.dest, r.masque, r.via, "eth0");
         }
         return 0;
     }

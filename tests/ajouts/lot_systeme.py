@@ -15,3 +15,20 @@ essai("netstat -r : routes apres ifconfig up", "ifconfig up; netstat -r; netstat
 essai("host : /etc/hosts", "host localhost", "localhost a l'adresse 127.0.0.1")
 essai("host : adresse", "host 127.0.0.1", "127.0.0.1 se nomme localhost")
 essai("host : inconnu sans serveur de noms", "host machine.invalid", "nom ou service inconnu", code=1)
+# table de routage (sys/hybride/route.c), commande route (hybride/usr.sbin/route)
+essai("route add, puis route et netstat -r", "ifconfig up; route add 192.168.5.0/24 10.0.2.2; route; netstat -r", "192.168.5.0", "255.255.255.0")
+essai("route deja presente refusee", "route add 192.168.5.0/24 10.0.2.2 2>/dev/null || echo refuse", "refuse")
+essai("passerelle hors du reseau refusee", "route add 192.168.6.0/24 172.16.0.1 2>/dev/null || echo refuse", "refuse")
+essai("route del", "route del 192.168.5.0/24; route | grep -c 192.168.5", "0", code=1)
+essai("route absente", "route del 192.168.5.0/24 2>/dev/null || echo absente", "absente")
+essai("ifconfig down oublie les routes", "route add 192.168.5.0/24 10.0.2.2; ifconfig down; ifconfig up; route | grep -c 192.168.5", "0", code=1)
+# le prefixe le plus long l'emporte : une route /32 vers une passerelle absente coupe l'hote
+import socket as _socket, threading as _threading
+_hote = _socket.socket(); _hote.bind(("127.0.0.1", 0)); _hote.listen()
+def _salue():
+    while True:
+        c, _ = _hote.accept(); c.sendall(b"bonjour-hote\n"); c.close()
+_threading.Thread(target=_salue, daemon=True).start()
+_nc = "nc -w 3 10.0.2.2 %d </dev/null" % _hote.getsockname()[1]
+essai("route /32 vers une passerelle absente : l'hote n'est plus joint", "ifconfig up; route add 10.0.2.2/32 10.0.2.77 && " + _nc, "erreur", code=1, delai=150)
+essai("route /32 retiree : l'hote repond", "route del 10.0.2.2/32 && " + _nc + " && ifconfig down", "bonjour-hote")

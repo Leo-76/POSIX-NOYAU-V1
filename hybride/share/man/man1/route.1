@@ -1,0 +1,13 @@
+.TH ROUTE 1
+.SH NOM
+route \- affiche, ajoute et retire des routes
+.SH SYNOPSIS
+route [show]
+.br
+route add dest/bits passerelle
+.br
+route del dest/bits
+.SH DESCRIPTION
+La passerelle doit etre sur le reseau de la carte. Le prefixe le plus long l'emporte.
+16 routes au plus ; elles sont oubliees quand l'interface est eteinte. Ajouter et retirer
+est reserve a root.

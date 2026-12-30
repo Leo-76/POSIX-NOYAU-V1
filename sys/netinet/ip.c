@@ -61,7 +61,7 @@ static int ip_envoie(u32 dest, int proto, u32 n)
     memcpy(ip + 12, &conf.adresse, 4);
     memcpy(ip + 16, &dest, 4);
     pose16(ip + 10, somme_fin(somme_ajoute(0, ip, 20)));
-    u32 voisin = (dest ^ conf.adresse) & conf.masque ? conf.passerelle : dest;
+    u32 voisin = route_voisin(dest);
     int tous = dest == 0xffffffffu || dest == (conf.adresse | ~conf.masque);
     if (!tous && !voisin) return -ENETUNREACH;
     const u8 *mac = tous ? diffusion : arp_cherche(voisin);
@@ -113,10 +113,19 @@ void net_minuteur(void)
 long net_ioctl(int req, u64 arg)
 {
     if (req == RESEAU_LIT_IP) return copyout(arg, &conf, sizeof conf) ? -EFAULT : 0;
+    if (req == RESEAU_LIT_ROUTE || req == RESEAU_AJOUTE_ROUTE || req == RESEAU_RETIRE_ROUTE) {
+        struct reseau_route r;
+        if (req != RESEAU_LIT_ROUTE && cur->euid) return -EPERM;
+        if (copyin(&r, arg, sizeof r)) return -EFAULT;
+        if (req != RESEAU_LIT_ROUTE) return route_change(req == RESEAU_AJOUTE_ROUTE, &r, &conf);
+        if (route_lit(r.rang, &r)) return -ESRCH;
+        return copyout(arg, &r, sizeof r) ? -EFAULT : 0;
+    }
     if (cur->euid) return -EPERM;
     struct reseau_ip c;
     if (copyin(&c, arg, sizeof c)) return -EFAULT;
     conf = c;
+    route_refait(&conf);
     memset(arp, 0, sizeof arp);
     attente_n = 0;
     reseau_mac(mac_carte);

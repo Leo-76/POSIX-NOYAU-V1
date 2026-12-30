@@ -96,7 +96,7 @@ void reseau_mac(u8 *m) { memcpy(m, mac, sizeof mac); }
 static long ecrit(struct file *f, const u8 *u, u64 n) { return reseau_envoie(u, n > TRAME_MAX ? TRAME_MAX + 1 : n); }
 static long ioctl(int req, u64 arg)
 {
-    if (req == RESEAU_LIT_IP || req == RESEAU_POSE_IP) return reg ? net_ioctl(req, arg) : -ENODEV;
+    if (req == RESEAU_LIT_IP || req == RESEAU_POSE_IP || (req >= RESEAU_AJOUTE_ROUTE && req <= RESEAU_LIT_ROUTE)) return reg ? net_ioctl(req, arg) : -ENODEV;
     return req == RESEAU_MAC ? copyout(arg, mac, sizeof mac) : -EINVAL;
 }
 const struct pilote pilote_reseau = { "/dev/reseau", 0600, sonde, lit, ecrit, ioctl, 0 };
