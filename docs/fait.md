@@ -211,3 +211,11 @@ python3 tests/shell.py
 - `/rescue` : `sh`, les utilitaires de `boite` et les commandes de disques en un seul programme.
 - `dtrace` : appels système par programme et par appel, à partir de `ktrace` ; ni langage D ni sondes du noyau.
   Pas de ZFS.
+
+## Pilotes de sys/dev ajoutés
+
+- concentrateurs USB : essayé sous QEMU ;
+- NVMe, en lecture seule : essayé sous QEMU ;
+- carte réseau RTL8111/8168 : **non essayé** (QEMU ne l'émule pas), à ne pas tenir pour fonctionnel.
+
+Aucun n'a été essayé sur une machine réelle.

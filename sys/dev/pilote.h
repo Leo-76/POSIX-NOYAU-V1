@@ -29,6 +29,11 @@ void net_recoit(const u8 *, u32);
 long net_ioctl(int, u64);
 void net_minuteur(void);                    /* a chaque tic d'horloge */
 
+/* dev/rtl8168.c : l'autre carte possible (non essayee) */
+int rtl8168_sonde(u8 *mac);
+u32 rtl8168_recoit(u8 *trame);
+int rtl8168_envoie(const u8 *, u32);
+
 /* appels du reste du noyau */
 void pilotes_init(void);
 long pilote_lit(struct file *, u64, u64);
