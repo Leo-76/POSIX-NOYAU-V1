@@ -14,7 +14,7 @@ HORS_BIN = $(foreach p,$(LIBEXEC),/usr/$(p)=$(B)/$(p)) /$(RESCUE)=$(B)/$(RESCUE)
 SOURCES_C17 = $(wildcard $(TOP)/tests/c17/*)
 SOURCES_DEVT = $(wildcard $(TOP)/tests/devt/*)
 SOURCES_SHARE = $(B)/share/zoneinfo/zones.tab \
-        $(patsubst $(TOP)/share/%,$(B)/share/%,$(wildcard $(TOP)/share/locale/*.loc $(TOP)/share/claviers/*.kbd $(TOP)/share/dict/* $(TOP)/share/misc/* $(TOP)/share/learn/*/*))
+        $(patsubst $(TOP)/share/%,$(B)/share/%,$(wildcard $(TOP)/share/locale/*.loc $(TOP)/share/claviers/*.kbd $(TOP)/share/dict/* $(TOP)/share/misc/* $(TOP)/share/learn/*/* $(TOP)/share/examples/*))
 ARCHIVES = $(addprefix $(B)/,libl.a liby.a libcodec.a libjson.a libini.a libreseau.a libson.a libv7.a libutil.a libsbuf.a libmd.a libexecinfo.a libcalendar.a libfetch.a)
 SOURCES_ETC = $(wildcard $(TOP)/etc/rc.conf $(TOP)/etc/newsyslog.conf $(TOP)/etc/defaults/* $(TOP)/etc/periodic/*/*)
 PAGES = $(wildcard $(TOP)/share/man/man1/*.1 $(TOP)/gnu/share/man/man1/*.1 $(TOP)/xnu/share/man/man1/*.1 $(TOP)/bsd/share/man/man1/*.1 $(TOP)/hybride/share/man/man1/*.1)

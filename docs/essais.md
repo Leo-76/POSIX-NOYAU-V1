@@ -59,3 +59,8 @@ Après `libexec/`, `rescue/`, `targets/` et `cddl/` (29/12) : avec `-kernel`, `m
 98/98, `tests/disque.py` 7/7, `tests/systeme.py` 26/26, `tests/ajouts.py` 276/276 dont les essais de
 `tests/ajouts/lot16.py`), `tests/shell.py` 724/724 et 12/12, `tests/securite.py` 28/28 ; `make iso` construit
 l'image, et avec elle `tests/essais.py` 98/98 et `tests/ajouts.py` 276/276. Toujours sous QEMU seulement.
+
+Programmes d'exemple (30/12, `share/examples`) : `tests/ajouts/lot_exemples.py` les compile avec `c17` et `make` dans le
+système et les lance. `tests/ajouts.py` 352/352, `tests/shell.py` 724/724 et 12/12, `tests/essais.py` 98/98, `tests/disque.py`
+7/7, `tests/systeme.py` 26/26, `tests/securite.py` 28/28, `tests/sans_serie.py`, `tests/clavier.py`,
+`tests/clavier_menu.py` et `tests/uefi.py` 3/3 passent, sous QEMU seulement.

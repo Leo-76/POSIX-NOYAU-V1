@@ -19,6 +19,9 @@ python3 tests/clavier.py    # ISO + clavier PS/2 + captures d'écran
 make run-disque             # comme make run, avec un disque persistant (build/disque.img)
 ```
 
+Des programmes C d'exemple sont installés dans `/usr/share/examples` (sources dans `share/examples/`) et se
+compilent dans le système avec `c17` et `make` ; son `README` dit comment.
+
 Les autres commandes et les tâches différées sont dans [docs/commandes.md](docs/commandes.md).
 
 La liste détaillée est dans [docs/fait.md](docs/fait.md), le shell dans [docs/shell.md](docs/shell.md) et les
@@ -40,7 +43,7 @@ noms de 59 caractères, 16 Ko d'arguments, pile utilisateur de 128 Ko.
                     fmt, install, getent et les autres outils listés dans docs/commandes.md
     gnu/ xnu/ bsd/  commandes à la manière de GNU, de Darwin et de BSD (code à nous)
     games/          jeux sur terminal
-    share/          pages de manuel, fuseaux horaires, locales, claviers
+    share/          pages de manuel, fuseaux horaires, locales, claviers, programmes d'exemple
     usr.sbin/       planif (at, batch, crontab, cron), compta, pciconf, mtree, sysrc, periodic, newsyslog
     lib/            libc (avec crt0 et le script d'édition des liens), libm, libl, liby, libauth, libcodec, libjson,
                     libini, libreseau, libson, libv7, libutil, libsbuf, libmd, libexecinfo,

@@ -1,0 +1,28 @@
+Exemples de programmes C
+
+Les sources se compilent dans le systeme, avec c17 et make. Le dossier /usr/share/examples
+appartient a root : on travaille sur une copie.
+
+    mkdir /tmp/ex
+    cp /usr/share/examples/* /tmp/ex
+    cd /tmp/ex
+    make
+    ./lance uname
+
+    copie source but    fichiers : open, read, write, fstat
+    parcours [dossier]  repertoires : opendir, readdir, lstat
+    lance commande      processus : fork, execvp, waitpid
+    tube                tube vers sort : pipe, dup2
+    signaux             sigaction, sigprocmask, sigsuspend
+    fils                pthread : verrou et conditions
+    memoire             memoire partagee et semaphores
+    projection fichier  mmap d'un fichier
+    temps               horloge, nanosleep, minuterie POSIX
+    attente             poll et select
+    messages            file de messages POSIX avec priorites
+    reseau              client et serveur TCP sur la boucle locale
+    evenements          epoll (vient de Linux, absent de POSIX)
+    port                port de messages a la maniere de Mach (propre a ce systeme)
+
+Ce sont des programmes sources pour ce systeme : les binaires d'un autre systeme, Linux compris,
+n'y tournent pas.
