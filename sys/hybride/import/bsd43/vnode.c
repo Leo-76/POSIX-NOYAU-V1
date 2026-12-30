@@ -34,7 +34,8 @@ static int mem_entree(struct vnode *r, int rang, char *nom, int *est_rep, long *
         if (!rang--) { strcpy(nom, v->nom); *est_rep = v->rep; *taille = v->taille; return 0; }
     return -1;
 }
-static const struct vops mem_ops = { mem_lit, mem_ecrit, mem_cherche, mem_cree, mem_supprime, mem_entree, 0, 0 },
+static int mem_renomme(struct vnode *r, const char *nom, struct vnode *r2, const char *nom2);
+static const struct vops mem_ops = { mem_lit, mem_ecrit, mem_cherche, mem_cree, mem_supprime, mem_entree, 0, 0, mem_renomme },
                          nul_ops = { nul_lit, nul_ecrit, 0, 0, 0, 0, 0, 0 };
 struct vnode *v_racine(void)
 {
@@ -69,6 +70,21 @@ static int mem_supprime(struct vnode *r, const char *nom)
         return 0;
     }
     return -1;
+}
+/* NOYAU-BSD : ajout, meme regle que ffs_renomme */
+static int mem_renomme(struct vnode *r, const char *nom, struct vnode *r2, const char *nom2)
+{
+    struct vnode *v = enfant(r, nom, strlen(nom)), *w = enfant(r2, nom2, strlen(nom2));
+    size_t l = strlen(nom2);
+    if (!v || v->monte || !l || l >= sizeof v->nom) return -1;
+    if (v == w) return 0;
+    if (w && (v->rep || w->rep || v->ops != &mem_ops || mem_supprime(r2, nom2))) return -1;
+    struct vnode **p = &r->fils;
+    while (*p != v) p = &(*p)->frere;
+    *p = v->frere;
+    memset(v->nom, 0, sizeof v->nom); memcpy(v->nom, nom2, l);
+    v->frere = r2->fils; r2->fils = v;
+    return 0;
 }
 /* chaque composant est demande au systeme de fichiers du repertoire (vops->cherche) */
 struct vnode *v_resout(struct vnode *v, const char *c)

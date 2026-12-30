@@ -39,6 +39,23 @@ static int c_echo(int ac, char **av)
 }
 static int c_mkdir(int ac, char **av) { return ac < 2 || mkdir(av[1]) ? (fdprintf(2, "mkdir: echec\n"), 1) : 0; }
 static int c_rm(int ac, char **av) { return ac < 2 || unlink(av[1]) ? (fdprintf(2, "rm: echec\n"), 1) : 0; }
+static int c_mv(int ac, char **av)
+{
+    if (ac != 3) { fdprintf(2, "usage: mv source destination\n"); return 2; }
+    char t[96];
+    const char *vers = av[2], *s = strrchr(av[1], '/');
+    struct entree_sys e[1];
+    int d = ouvre(vers, O_LECT);
+    if (d >= 0) {                                   /* vers un repertoire : le nom est garde */
+        ferme(d);
+        if (!stat_(vers, e) && e->rep) {
+            size_t l = strlcpy(t, vers, sizeof t);
+            if (l + 1 < sizeof t) { t[l] = '/'; strlcpy(t + l + 1, s ? s + 1 : av[1], sizeof t - l - 1); vers = t; }
+        }
+    }
+    if (renomme(av[1], vers)) { fdprintf(2, "mv: echec\n"); return 1; }
+    return 0;
+}
 static int c_wc(int ac, char **av)
 {
     (void)ac; (void)av;
@@ -120,7 +137,7 @@ static int c_http(int ac, char **av)
     return 0;
 }
 static const struct { const char *nom; int (*f)(int, char **); } commandes[] = {
-    { "cat", c_cat }, { "ls", c_ls }, { "echo", c_echo }, { "mkdir", c_mkdir }, { "rm", c_rm }, { "wc", c_wc },
+    { "cat", c_cat }, { "ls", c_ls }, { "echo", c_echo }, { "mkdir", c_mkdir }, { "rm", c_rm }, { "mv", c_mv }, { "wc", c_wc },
     { "ps", c_ps }, { "kill", c_kill }, { "sleep", c_sleep }, { "sync", c_sync }, { "arret", c_arret }, { "etat", c_etat },
     { "ping", c_ping }, { "http", c_http },
 };

@@ -88,7 +88,13 @@ static int f_entree(struct vnode *r, int rang, char *nom, int *est_rep, long *ta
     *est_rep = i.type == F_REPERTOIRE; *taille = i.taille;
     return 0;
 }
-static const struct vops ffs_ops = { f_lit, f_ecrit, f_cherche, f_cree, f_supprime, f_entree, 0, 0 };
+static int f_renomme(struct vnode *r, const char *nom, struct vnode *r2, const char *nom2)
+{
+    int ino = ffs_cherche(&ffs, r->ino, nom), vieux = ffs_cherche(&ffs, r2->ino, nom2);
+    if (ino < 0 || vn[ino].monte || (vieux >= 0 && vieux != ino && (vn[vieux].ouvert || vn[vieux].monte))) return -1;
+    return ffs_renomme(&ffs, r->ino, nom, r2->ino, nom2);
+}
+static const struct vops ffs_ops = { f_lit, f_ecrit, f_cherche, f_cree, f_supprime, f_entree, 0, 0, f_renomme };
 
 int fs_chemin(const char *cwd, const char *chemin, char *d, size_t max)
 {
@@ -135,7 +141,7 @@ int fs_ouvre(struct fdt *f, const char *chemin, int o)
     if (d < 0) return -1;
     if (o & O_VIDE && o & O_ECR && !v->rep) {
         if (v->ops == &ffs_ops) { ffs_ecrit(&ffs, v->ino, "", 0); v->taille = 0; }
-        else if (v->ops->cree == 0 && v->prive) v->taille = 0;   /* fichier en memoire */
+        else v->taille = 0;                                  /* fichier en memoire ou peripherique */
     }
     if (o & O_AJOUT) fd_de(f, d)->pos = v->taille;
     return d;
@@ -151,6 +157,16 @@ int fs_supprime(const char *chemin)
     const char *nom;
     struct vnode *r = parent(chemin, &nom);
     return r && r->ops->supprime ? r->ops->supprime(r, nom) : -1;
+}
+/* chemins normalises ; dans un seul systeme de fichiers, et jamais un repertoire sous lui-meme */
+int fs_renomme(const char *de, const char *vers)
+{
+    const char *nom, *nom2;
+    size_t l = strlen(de);
+    if (!strncmp(vers, de, l) && vers[l] == '/') return -1;
+    struct vnode *r = parent(de, &nom), *r2 = parent(vers, &nom2);
+    if (!r || !r2 || r->ops != r2->ops || !r->ops->renomme) return -1;
+    return r->ops->renomme(r, nom, r2, nom2);
 }
 int fs_stat(const char *chemin, struct entree_sys *e)
 {

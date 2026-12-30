@@ -17,7 +17,7 @@ PXOBJ = $(patsubst import/px/%.c,$(B)/px/%.o,$(wildcard import/px/*.c))
 
 PROGS = init essais sh boite
 # noms sous lesquels "boite" est installee dans /bin
-BOITE = cat ls echo mkdir rm wc ps kill sleep sync arret etat ping http
+BOITE = cat ls echo mkdir rm mv wc ps kill sleep sync arret etat ping http
 UFLAGS = $(COMMUN) -Iuser -Wno-unused-value
 UCOMMUN = $(B)/u/user/crt.o $(B)/u/user/libu.o $(B)/u/commun/format.o $(PXOBJ)
 BINS = $(PROGS:%=$(B)/bin/%)

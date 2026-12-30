@@ -85,6 +85,7 @@ static long appel(struct cadre_trap *c)
     }
     case SYS_mkdir: { char t[96]; return u_path(a, t) ? -1 : fs_mkdir(t); }
     case SYS_unlink: { char t[96]; return u_path(a, t) ? -1 : fs_supprime(t); }
+    case SYS_renomme: { char t[96], v[96]; return u_path(a, t) || u_path(b, v) ? -1 : fs_renomme(t, v); }
     case SYS_chdir: {
         char t[96]; struct entree_sys e;
         if (u_path(a, t) || fs_stat(t, &e) || !e.rep) return -1;

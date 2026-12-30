@@ -25,7 +25,7 @@ et 8080 (HTTP).
 - Fichiers ffs sur disque IDE (conservés d'un démarrage à l'autre), `/tmp` et `/dev` en mémoire, tubes,
   sockets locales.
 - Terminal (édition de ligne, ^C, ^D) et shell (`|`, `<`, `>`, `>>`, `;`, `&`, `cd`, `exit`).
-- Commandes : cat ls echo mkdir rm wc ps kill sleep sync arret etat ping http.
+- Commandes : cat ls echo mkdir rm mv wc ps kill sleep sync arret etat ping http.
 - Réseau : carte e1000, ARP, IPv4, ICMP, UDP, TCP ; écho (port 7), HTTP (port 80, `/www/index.html`),
   client TCP, ping. Adresse fixe 10.0.2.15 (réseau « user » de QEMU).
 
@@ -75,7 +75,7 @@ les essais. Aucun code tiers.
 
 - Un processeur ; le noyau n'est pas préemptible ; disque en attente active.
 - Pas de gestionnaires de signaux, pas de reprise des tâches (`fg`, `bg`), pas de droits ni d'utilisateurs.
-- ffs : écrire réécrit le fichier entier, 256 Kio au plus ; pas de liens ni de renommage ; un disque plein
+- ffs : écrire réécrit le fichier entier, 256 Kio au plus ; pas de liens ; un disque plein
   garde l'ancien contenu (mais un ajout est alors refusé même si l'ancien et le nouveau tiendraient
   l'un après l'autre) ; rien n'est écrit sur disque avant `sync`,
   `arret` ou l'éviction d'un tampon ; pas de réparation après un arrêt brutal.
@@ -87,7 +87,7 @@ les essais. Aucun code tiers.
 
 `make test` : essais internes (mémoire, horloge), essais depuis le mode utilisateur, shell par la console,
 relecture du disque après redémarrage, réseau face à l'hôte, puis les essais utilisateur avec 40 pages en
-mémoire. Le 29 décembre 2026 : 53/53.
+mémoire. Le 29 décembre 2026 : 60/60.
 
 Puis `tests/limites.py` : disque plein, table des processus pleine, lignes et tubes démesurés, coupure
-brutale après `sync`, connexions en nombre. 21/21.
+brutale après `sync`, connexions en nombre, `/tmp` plein. 27/27.

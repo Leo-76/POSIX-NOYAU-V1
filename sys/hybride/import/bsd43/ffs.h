@@ -22,6 +22,7 @@ int ffs_entree(struct ffs *f, int rep, int rang, char *nom);
 int ffs_lit_a(struct ffs *f, int ino, int dec, void *dst, int n);   /* NOYAU-BSD : lecture a une position */
 int ffs_monte(struct ffs *f, struct cache *c);        /* NOYAU-BSD : 0 si le disque porte deja ce format */
 int ffs_supprime(struct ffs *f, int rep, const char *nom);
+int ffs_renomme(struct ffs *f, int rep, const char *nom, int rep2, const char *nom2);  /* NOYAU-BSD */
 int ffs_inode(struct ffs *f, int ino, struct inode *i);
 int ffs_frags_libres(struct ffs *f, int groupe);
 #define RACINE 0

@@ -11,6 +11,7 @@ int fs_chemin(const char *cwd, const char *chemin, char *d, size_t max);
 int fs_ouvre(struct fdt *f, const char *chemin, int options);
 int fs_mkdir(const char *chemin);
 int fs_supprime(const char *chemin);
+int fs_renomme(const char *de, const char *vers);
 int fs_stat(const char *chemin, struct entree_sys *e);
 struct vnode *fs_vnode(const char *chemin);
 /* lit un fichier entier dans un tampon du tas (a liberer) */

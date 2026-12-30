@@ -251,6 +251,36 @@ int ffs_supprime(struct ffs *f, int rep, const char *nom)
     struct carte c; lit_carte(f, GROUPE_DE(ino), &c); c.ino[ino % NINODES] = 0; met_carte(f, GROUPE_DE(ino), &c);
     return 0;
 }
+/* NOYAU-BSD : ajout, renommage. La nouvelle entree est ecrite avant que l'ancienne soit retiree : un echec
+   ne perd rien. Une destination existante n'est remplacee que si la source et elle sont deux fichiers. */
+int ffs_renomme(struct ffs *f, int rep, const char *nom, int rep2, const char *nom2)
+{
+    struct entree e[MAXENT], d[MAXENT]; int n = lit_rep(f, rep, e), k = n < 0 ? -1 : trouve(e, n, nom);
+    int m = lit_rep(f, rep2, d);
+    if (k < 0 || m < 0 || !*nom2 || strlen(nom2) >= NOM || strchr(nom2, '/')) return -1;
+    int ino = e[k].ino, j = trouve(d, m, nom2);
+    struct inode i; ffs_inode(f, ino, &i);
+    if (j >= 0) {
+        int vieux = d[j].ino; struct inode v; ffs_inode(f, vieux, &v);
+        if (vieux == ino) return 0;
+        if (i.type != F_FICHIER || v.type != F_FICHIER) return -1;
+        d[j].ino = ino;
+        if (ffs_ecrit(f, rep2, d, m * sizeof *d) < 0) return -1;
+        vide(f, &v); v.type = F_LIBRE; met_inode(f, vieux, &v);
+        struct carte c; lit_carte(f, GROUPE_DE(vieux), &c); c.ino[vieux % NINODES] = 0; met_carte(f, GROUPE_DE(vieux), &c);
+    } else if (rep == rep2) {
+        memset(e[k].nom, 0, NOM); strcpy(e[k].nom, nom2);
+        return ffs_ecrit(f, rep, e, n * sizeof *e) < 0 ? -1 : 0;
+    } else {
+        for (j = 0; j < m && d[j].ino >= 0; j++) ;
+        if (j == MAXENT) return -1;
+        memset(&d[j], 0, sizeof d[j]); d[j].ino = ino; strcpy(d[j].nom, nom2);
+        if (ffs_ecrit(f, rep2, d, (j < m ? m : m + 1) * sizeof *d) < 0) return -1;
+    }
+    n = lit_rep(f, rep, e); k = trouve(e, n, nom);
+    e[k].ino = -1;
+    return ffs_ecrit(f, rep, e, n * sizeof *e) < 0 ? -1 : 0;
+}
 /* NOYAU-BSD : ajout, i-eme entree occupee d'un repertoire ; rend l'inode, ou -1 */
 int ffs_entree(struct ffs *f, int rep, int rang, char *nom)
 {

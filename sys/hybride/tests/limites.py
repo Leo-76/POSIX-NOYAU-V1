@@ -42,11 +42,38 @@ def disque_plein():
         verifie("le repertoire garde son contenu", " temoin\n" in r and " motd\n" in r)
         r = cmd(m, "ls /")
         verifie("la racine garde son contenu", " s6\n" in r and " etc/\n" in r)
+        cmd(m, "mv /etc/temoin /etc/temoin2")
+        verifie("renommage possible disque plein", "temoin-intact" in cmd(m, "cat /etc/temoin2"))
         r = cmd(m, "rm /r0")
         verifie("suppression possible disque plein", "echec" not in r and " r0\n" not in cmd(m, "ls /"))
         cmd(m, "echo apres-menage > /tmp/x ; cat /s3 > /neuf", delai=60)
         verifie("la place rendue resert", re.search(r"4096\s+neuf\n", cmd(m, "ls /")) is not None)
         verifie("noyau vivant apres disque plein", vivant(m))
+    finally:
+        m.arrete()
+
+def memoire_tmp():
+    print("/tmp plein (fichiers en memoire du noyau)")
+    m = Machine(disque())
+    try:
+        m.attend("essai$ ")
+        cmd(m, "echo premier-contenu-long > /tmp/r ; echo court > /tmp/r")
+        verifie("> vide un fichier existant de /tmp", "long" not in cmd(m, "cat /tmp/r | cat"))
+        cmd(m, "echo " + "a" * 63 + " > /tmp/s0")
+        for i in range(6):
+            cmd(m, "cat /tmp/s%d /tmp/s%d /tmp/s%d /tmp/s%d > /tmp/s%d" % (i, i, i, i, i + 1), delai=60)
+        plein = False
+        for i in range(30):
+            if "illisible" in cmd(m, "cat /tmp/s6 > /tmp/g%d" % i, delai=60):
+                plein = True
+                break
+        verifie("/tmp finit par etre plein, sans panique", plein and vivant(m))
+        verifie("les programmes se lancent encore", "\n1 1 2\n" in cmd(m, "echo a | cat | wc"))
+        verifie("un fichier deja la est intact", "court" in cmd(m, "cat /tmp/r"))
+        for i in range(30):
+            cmd(m, "rm /tmp/g%d" % i)
+        cmd(m, "cat /tmp/s6 > /tmp/encore", delai=60)
+        verifie("la memoire rendue resert", re.search(r"262144\s+encore\n", cmd(m, "ls /tmp")) is not None)
     finally:
         m.arrete()
 
@@ -124,7 +151,7 @@ def connexions():
         m.arrete()
 
 if __name__ == "__main__":
-    for f in (disque_plein, processus, coupure, connexions):
+    for f in (disque_plein, memoire_tmp, processus, coupure, connexions):
         try:
             f()
         except Exception as x:

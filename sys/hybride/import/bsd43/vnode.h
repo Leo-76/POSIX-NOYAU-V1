@@ -16,6 +16,7 @@ struct vops {
     int (*entree)(struct vnode *rep, int rang, char *nom, int *est_rep, long *taille);
     void (*ferme)(struct fichier *);                              /* derniere reference */
     const void *attente;                        /* canal de sommeil commun, si le vnode n'a pas de prive */
+    int (*renomme)(struct vnode *rep, const char *nom, struct vnode *rep2, const char *nom2);   /* NOYAU-BSD */
 };
 struct vnode { const struct vops *ops; void *prive; long taille; char nom[VNOM]; struct vnode *fils, *frere, *monte; int rep, ino, ouvert; };
 enum { F_LECTURE = 1, F_ECRITURE = 2 };
