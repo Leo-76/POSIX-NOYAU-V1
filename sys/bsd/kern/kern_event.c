@@ -73,6 +73,12 @@ static int vraie(struct note *n, i64 *donnee, u16 *fin)
         return 1;
     }
     if (n->filtre == EVFILT_USER) return n->active;
+    if (n->filtre == EVFILT_MACHPORT) {
+        int k = port_attente((u32)n->ident);
+        if (k < 0) { *fin = EV_EOF; return 1; }
+        *donnee = k;
+        return k > 0;
+    }
     struct file *f = fd_get((int)n->ident);
     if (!f || f->kq) return 0;
     int ecriture = n->filtre == EVFILT_WRITE;
@@ -104,8 +110,10 @@ static int vraie(struct note *n, i64 *donnee, u16 *fin)
 /* applique un changement ; rend 0 ou une erreur */
 static long applique(struct kqueue *q, const struct kevent *c)
 {
-    if (c->filter != EVFILT_READ && c->filter != EVFILT_WRITE && c->filter != EVFILT_TIMER && c->filter != EVFILT_USER)
+    if (c->filter != EVFILT_READ && c->filter != EVFILT_WRITE && c->filter != EVFILT_TIMER && c->filter != EVFILT_USER
+        && c->filter != EVFILT_MACHPORT)
         return -EINVAL;
+    if (c->filter == EVFILT_MACHPORT && (c->flags & EV_ADD) && port_attente((u32)c->ident) < 0) return -EINVAL;
     if (c->filter == EVFILT_READ || c->filter == EVFILT_WRITE) {
         struct file *f = c->ident < OPEN_MAX ? fd_get((int)c->ident) : NULL;
         if (!f || f->kq) return -EBADF;

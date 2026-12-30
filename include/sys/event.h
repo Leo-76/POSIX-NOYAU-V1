@@ -5,6 +5,7 @@
 #define EVFILT_READ     (-1)
 #define EVFILT_WRITE    (-2)
 #define EVFILT_TIMER    (-7)
+#define EVFILT_MACHPORT (-8)    /* ident : nom du port */
 #define EVFILT_USER     (-11)
 
 #define EV_ADD          0x0001

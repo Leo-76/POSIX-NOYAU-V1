@@ -45,15 +45,14 @@ void kmain(u32 magie, const u32 *mbi)
     ecran_init(magie, mbi);
     tty_init();
     fpu_init();
-    int detail = 0;
+    int detail = 0, serie = 0;
     if (menu_demande(magie, mbi))
         switch (menu_demarrage()) {
         case 1: detail = 1; break;
-        case 2: clavier_qwerty(); break;
+        case 2: detail = serie = 1; break;
         case 3: outb(0x64, 0xFE); for (;;) __asm__ volatile("hlt");
-        case 4: outw(0x604, 0x2000); kprintf("Vous pouvez eteindre la machine.\n"); for (;;) __asm__ volatile("hlt");
         }
-#define ETAPE(t) do { if (detail) kprintf("[noyau] %s\n", t); } while (0)
+#define ETAPE(t) do { if (detail) { console_serie_seule = serie; kprintf("[noyau] %s\n", t); console_serie_seule = 0; } } while (0)
     ETAPE("memoire");
     memoire_init(magie, mbi);
     tables_init(); proc_init();

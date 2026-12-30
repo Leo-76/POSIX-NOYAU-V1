@@ -95,6 +95,7 @@ long appel(struct cadre *c)
     case SYS_pc_sample: return sys_pc_sample(a);
     case SYS_mach_port: return sys_mach_port((int)a, (u32)b, d);
     case SYS_mach_msg: return sys_mach_msg(a);
+    case SYS_port_fd: return sys_port_fd((u32)a, (int)b);
     case SYS_host_info: return sys_host_info(a, b, d);
     case SYS_sysctl: return sys_sysctl(a, (long)b, d);
     }

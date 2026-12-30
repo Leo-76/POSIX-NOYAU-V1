@@ -1,3 +1,6 @@
 Commandes qui vont avec sys/hybride/, construites avec V1 comme bsd/, gnu/ et xnu/.
 
 usr.sbin/route   affiche, ajoute et retire des routes.
+usr.bin/portwait attend une ligne ou un message Mach.
+usr.bin/portsend envoie un message a portwait.
+usr.bin/tache    un processus vu par Mach et par BSD.

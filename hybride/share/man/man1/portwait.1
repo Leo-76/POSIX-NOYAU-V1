@@ -1,0 +1,8 @@
+.TH PORTWAIT 1
+.SH NOM
+portwait \- attend une ligne ou un message Mach
+.SH SYNOPSIS
+portwait [-e] [-t secondes] nom
+.SH DESCRIPTION
+Inscrit un port Mach sous nom, puis attend a la fois l'entree standard et le port, par kqueue
+(filtre EVFILT_MACHPORT) ou, avec -e, par epoll. Ecrit ce qui est arrive, puis s'arrete.

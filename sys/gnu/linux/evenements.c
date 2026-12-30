@@ -235,6 +235,7 @@ int gl_etat(struct file *f)
     case GL_TIMERFD: return echeances(g) ? POLLIN : 0;
     case GL_SIGNALFD: return signal_pret(g) ? POLLIN : 0;
     case GL_INOTIFY: return g->u.in.nombre ? POLLIN : 0;
+    case GL_MACHPORT: return port_pret(g->u.port) ? POLLIN : 0;
     }
     return 0;       /* un epoll ne s'attend pas lui-meme */
 }

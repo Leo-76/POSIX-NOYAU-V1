@@ -70,6 +70,9 @@ kern_return_t mach_port_deallocate(mach_port_t task, mach_port_name_t name);
 mach_msg_return_t mach_msg(mach_msg_header_t *msg, mach_msg_option_t option, unsigned int send_size,
                            unsigned int rcv_size, mach_port_name_t rcv_name, mach_msg_timeout_t timeout,
                            mach_port_name_t notify);
+/* propre a ce systeme : un descripteur lisible quand un message attend sur le port (poll, select, kevent,
+   epoll) ; -1 et errno si le port n'est pas a ce processus */
+int mach_port_fd(mach_port_t port);
 /* annuaire des ports par nom */
 kern_return_t bootstrap_register(mach_port_t task, const char *name, mach_port_t port);
 kern_return_t bootstrap_look_up(mach_port_t task, const char *name, mach_port_t *port);

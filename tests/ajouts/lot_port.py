@@ -1,0 +1,10 @@
+# un port Mach attendu comme un fichier (sys/hybride/port_evenement.c) ; portwait, portsend, tache
+essai("portwait : un message arrive par kqueue", "sleep 4 | portwait -t 10 essai1 >/tmp/p1 & sleep 1; portsend essai1 bonjour; wait $!; cat /tmp/p1", "message : bonjour")
+essai("portwait -e : un message arrive par epoll", "sleep 4 | portwait -e -t 10 essai2 >/tmp/p2 & sleep 1; portsend essai2 salut; wait $!; cat /tmp/p2", "message : salut")
+essai("portwait : une ligne arrive d'abord", "echo tape | portwait -t 10 essai3", "entree : tape")
+essai("portwait -e : une ligne arrive d'abord", "echo tape | portwait -e -t 10 essai4", "entree : tape")
+essai("portwait : rien avant le delai", "sleep 4 | portwait -t 1 essai5", "rien", code=1)
+essai("portsend : nom inconnu", "portsend personne x", "aucun port de ce nom", code=1)
+essai("tache : les deux vues", "tache $$", "BSD  :", "Mach :")
+essai("tache : processus absent", "tache 9999", "processus absent", code=1)
+essai("man portwait", "man portwait", "EVFILT_MACHPORT")

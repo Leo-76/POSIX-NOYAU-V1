@@ -10,6 +10,7 @@ static long demande_port(int op, mach_port_t nom, const char *texte, kern_return
     return r < 0 ? 0 : r;
 }
 mach_port_t mach_task_self(void) { return 1; }
+int mach_port_fd(mach_port_t port) { return (int)S3(port_fd, port, 0, 0); }
 kern_return_t mach_port_allocate(mach_port_t task, int right, mach_port_name_t *name)
 {
     kern_return_t kr;

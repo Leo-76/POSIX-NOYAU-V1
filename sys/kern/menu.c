@@ -2,7 +2,7 @@
    Multiboot). Les interruptions sont encore coupees : clavier et port serie sont lus par scrutation. */
 #include "k.h"
 #define COM 0x3F8
-#define CHOIX 5
+#define CHOIX 4
 #define vga ecran_texte
 
 static void texte(int x, int y, const char *s, u8 a) { while (*s) vga[y * 80 + x++] = (u16)(a << 8) | (u8)*s++; }
@@ -11,8 +11,8 @@ static void curseur(u16 p) { ecran_curseur(p); }
 
 /* codes CP437 : \x82 e aigu, \x8a e grave, \x85 a grave */
 static const char *const noms[CHOIX] = {
-    "1. D\x82marrer normalement", "2. D\x82marrage d\x82taill\x82 (messages du noyau)", "3. D\x82marrer en clavier QWERTY",
-    "4. Red\x82marrer l'ordinateur", "5. \x90teindre l'ordinateur"
+    "1. D\x82marrer normalement", "2. D\x82marrage d\x82taill\x82 (messages du noyau)", "3. Journal du noyau sur le port s\x82rie",
+    "4. Red\x82marrer l'ordinateur"
 };
 static void cadre_(void)
 {
@@ -39,7 +39,7 @@ static void dessine(int sel, int reste, int pause)
         n[27] = reste >= 10 ? '0' + reste / 10 : ' '; n[28] = '0' + reste % 10;
         texte(13, 20, n, 0x0B);
     }
-    texte(13, 21, "Touches : 1 \x85 5, fl\x8a" "ches haut/bas, [Entr\x82" "e]", 0x07);
+    texte(13, 21, "Touches : 1 \x85 4, fl\x8a" "ches haut/bas, [Entr\x82" "e]", 0x07);
 }
 enum { RIEN, HAUT = 256, BAS, ENTREE, ESPACE };
 static int touche(int serie)
@@ -65,7 +65,7 @@ static int touche(int serie)
     }
     return RIEN;
 }
-/* rend le rang choisi : 0 normal, 1 detaille, 2 QWERTY, 3 redemarrer, 4 eteindre */
+/* rend le rang choisi : 0 normal, 1 detaille, 2 journal sur le port serie, 3 redemarrer */
 int menu_demarrage(void)
 {
     int serie = inb(COM + 5) != 0xFF, sel = 0, reste = 10, pause = 0;

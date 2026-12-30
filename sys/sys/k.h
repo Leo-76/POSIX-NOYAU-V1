@@ -228,12 +228,14 @@ void verrous_libere(struct inode *, int pid);
 struct tty; struct file;
 void tty_init(void); void tty_recoit(u8); struct tty *tty_de(u32 rdev, int *maitre);
 long tty_lit(u32 rdev, u64, u64, int nonblock); long tty_ecrit(u32 rdev, u64, u64, int nonblock);
-long tty_ioctl(u32 rdev, int, u64); void console_putc(char);
+long tty_ioctl(u32 rdev, int, u64); void console_putc(char); extern int console_serie_seule;
 /* xnu/osfmk/kern/host.c */
 extern struct vm_compteurs { u64 defauts, lues, donnees, rendues, copies; } vm_compteurs;
 long sys_host_info(u64, u64, u64);
 /* xnu/osfmk/ipc */
 long sys_mach_port(int, u32, u64), sys_mach_msg(u64); void ipc_port_fin(int pid);
+/* hybride/port_evenement.c */
+int port_attente(u32), port_pret(u32); long sys_port_fd(u32, int);
 /* xnu/osfmk : horloges, semaphores, taches, regions ; xnu/bsd : noms de sysctl */
 struct mach_objet; struct region_appel;
 long sys_mach_clock(int, int, u64), sys_semaphore(u64), sys_mach_task(int, u32, u64), sys_mach_objet(u64, u64), sys_mib(u64, long);

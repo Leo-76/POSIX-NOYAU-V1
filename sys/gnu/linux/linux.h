@@ -9,13 +9,14 @@
 #define NEVT 32         /* evenements inotify en attente */
 #define NSUIVI 32       /* descripteurs suivis par un epoll */
 
-enum { GL_LIBRE, GL_EVENTFD, GL_TIMERFD, GL_SIGNALFD, GL_INOTIFY, GL_EPOLL };
+enum { GL_LIBRE, GL_EVENTFD, GL_TIMERFD, GL_SIGNALFD, GL_INOTIFY, GL_EPOLL, GL_MACHPORT };
 struct gnufd {
     int genre;
     union {
         struct { u64 compte; int semaphore; } ev;
         struct { int horloge; u64 fin, periode; } tm;      /* en tics ; fin nulle : desarme */
         u64 masque;                                         /* signalfd */
+        u32 port;                                           /* port Mach (sys/hybride) */
         struct {
             struct { struct inode *ip; u32 ino, masque; } surv[NSURV];     /* wd = place + 1 */
             struct { int wd; u32 masque; char nom[NAME_MAX + 1]; } evt[NEVT];

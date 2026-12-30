@@ -1,6 +1,7 @@
 sys/hybride/ : le morceau de l'ancien noyau hybride repris dans le noyau de V1.
 
+port_evenement.c  un port Mach attendu comme un fichier (kqueue, poll, epoll).
 route.c   table de routage (prefixe le plus long), inclus dans sys/net/sock.c.
 
 Ce n'est plus un noyau a part : il se construit et demarre avec le reste.
-Commande : hybride/usr.sbin/route.
+Commandes : hybride/usr.sbin/route ; hybride/usr.bin/portwait, portsend, tache.
