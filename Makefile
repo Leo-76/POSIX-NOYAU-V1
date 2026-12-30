@@ -19,6 +19,7 @@ $(COMMANDES):
 include $(TOP)/targets/amd64/qemu.mk
 include $(TOP)/targets/pseudo/test.mk
 include $(TOP)/targets/pseudo/iso.mk
+include $(TOP)/targets/pseudo/contrib.mk
 clean:
 	rm -rf $(B)
 .PHONY: all commandes $(COMMANDES) clean

@@ -17,6 +17,7 @@ make iso        # build/posix-noyau.iso (grub-mkrescue, ou Docker s'il manque)
 python3 tests/essais.py --iso build/posix-noyau.iso
 python3 tests/clavier.py    # ISO + clavier PS/2 + captures d'écran
 make run-disque             # comme make run, avec un disque persistant (build/disque.img)
+make contrib                # contrib/ lié à la libc de V1 (voir docs/contrib.md)
 ```
 
 Des programmes C d'exemple sont installés dans `/usr/share/examples` (sources dans `share/examples/`) et se
