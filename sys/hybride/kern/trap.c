@@ -51,5 +51,6 @@ void trap_init(void)
     unsigned div = 1193182 / HZ;
     outb(0x43, 0x36); outb(0x40, (uint8_t)div); outb(0x40, (uint8_t)(div >> 8));
     trap_irq_active(0);
+    trap_irq_active(1);
     trap_irq_active(4);
 }

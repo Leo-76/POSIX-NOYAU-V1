@@ -33,6 +33,7 @@ void trap(struct cadre_trap *c)
         if (c->num >= 40) outb(0xA0, 0x20);
         outb(0x20, 0x20);
         if (c->num == 36) tty_interruption();
+        if (c->num == 33) clavier_interruption();
     } else if (c->num == 3 && !utilisateur) {
         kprintf("point d'arret a %p\n", (void *)c->rip);
     } else {

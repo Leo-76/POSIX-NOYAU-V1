@@ -6,16 +6,22 @@
 static struct terminal term;
 static void vide_sortie(void) { serie_ecrit(term.sortie, (size_t)term.ns); term.ns = 0; }
 
-void tty_interruption(void)              /* appelee apres l'acquittement de l'IRQ 4 */
+void tty_frappe(int c)                   /* un caractere du port serie ou du clavier */
 {
-    for (int c; (c = serie_lit()) >= 0;) {
-        term_frappe(&term, (unsigned char)c);
-        vide_sortie();
-    }
+    term_frappe(&term, (unsigned char)c);
+    vide_sortie();
+}
+void tty_reveille(void)
+{
     int s = term.signal;
     term.signal = S_AUCUN;
     reveiller(&term);
     if (s == S_INT || s == S_QUIT) proc_tue(-table.avant_plan, s == S_INT ? SINT : STERM);
+}
+void tty_interruption(void)              /* appelee apres l'acquittement de l'IRQ 4 */
+{
+    for (int c; (c = serie_lit()) >= 0;) tty_frappe(c);
+    tty_reveille();
 }
 static long c_lit(struct vnode *v, long pos, void *p, size_t n)
 {

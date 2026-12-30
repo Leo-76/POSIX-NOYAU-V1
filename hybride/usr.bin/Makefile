@@ -1,2 +1,2 @@
-SUBDIR = etat http wc
+SUBDIR = clear etat http wc
 include ../subdir.mk

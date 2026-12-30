@@ -81,6 +81,7 @@ $(B)/noyau.elf: $(B)/noyau64.elf
 test: all
 	python3 -I tests/verifie.py $(B)
 	python3 -I tests/limites.py $(B)
+	python3 -I tests/ecran.py $(B)
 # console dans le terminal ; quitter : commande "arret", ou Ctrl-A puis X
 lancer: all
 	@test -f $(B)/disque.img || dd if=/dev/zero of=$(B)/disque.img bs=1048576 count=8 2>/dev/null

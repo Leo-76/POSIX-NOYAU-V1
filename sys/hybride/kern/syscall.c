@@ -182,6 +182,9 @@ static long appel(struct cadre_trap *c)
         if ((int)a < -20 || (int)a > 20) return -1;
         ordo.p[courant->ordo].nice = (int)a;
         return 0;
+    case SYS_journal:
+        if ((long)b <= 0 || !u_ok(a, (size_t)b, 1)) return -1;
+        return (long)journal_copie((char *)a, (size_t)b);
     case SYS_stats: {
         if (!u_ok(a, sizeof(struct stats_sys), 1)) return -1;
         *(struct stats_sys *)a = (struct stats_sys){ vm_fautes, vm_copies, vm_evictions, vm_retours,

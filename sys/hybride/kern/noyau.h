@@ -29,6 +29,15 @@ int  ksnprintf(char *d, size_t max, const char *f, ...) __attribute__((format(pr
 _Noreturn void panique(const char *f, ...);
 _Noreturn void eteindre(int code);
 
+size_t journal_copie(char *d, size_t max);
+
+/* ecran.c, clavier.c, tty.c */
+void ecran_efface(void);
+void ecran_car(char c);
+void clavier_interruption(void);
+void tty_frappe(int c);
+void tty_reveille(void);
+
 /* trap.c */
 void trap_init(void);
 void trap_pile_noyau(uint64_t sommet);

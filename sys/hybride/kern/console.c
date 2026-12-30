@@ -4,13 +4,25 @@
 #define COM 0x3F8
 int errno;                                   /* demande par les fonctions px_ */
 
+/* les derniers messages du noyau, pour dmesg */
+static char journal[4096];
+static size_t ecrits;
+size_t journal_copie(char *d, size_t max)
+{
+    size_t n = ecrits < sizeof journal ? ecrits : sizeof journal;
+    if (n > max) n = max;
+    for (size_t i = 0; i < n; i++) d[i] = journal[(ecrits - n + i) % sizeof journal];
+    return n;
+}
+
 void console_init(void)
 {
     outb(COM + 1, 0); outb(COM + 3, 0x80); outb(COM, 1); outb(COM + 1, 0);
     outb(COM + 3, 3); outb(COM + 2, 0xC7); outb(COM + 4, 0x0B);
     outb(COM + 1, 1);                        /* interruption a la reception */
+    ecran_efface();
 }
-void serie_car(char c) { while (!(inb(COM + 5) & 0x20)) ; outb(COM, (uint8_t)c); }
+void serie_car(char c) { while (!(inb(COM + 5) & 0x20)) ; outb(COM, (uint8_t)c); ecran_car(c); }
 void serie_ecrit(const char *s, size_t n) { while (n--) serie_car(*s++); }
 int serie_lit(void) { return inb(COM + 5) & 1 ? inb(COM) : -1; }
 
@@ -18,7 +30,7 @@ struct tampon_sortie { char *d; size_t max, n; };
 static void met(void *ctx, char c)
 {
     struct tampon_sortie *t = ctx;
-    if (!t->d) { if (c == '\n') serie_car('\r'); serie_car(c); }
+    if (!t->d) { journal[ecrits++ % sizeof journal] = c; if (c == '\n') serie_car('\r'); serie_car(c); }
     else if (t->n + 1 < t->max) t->d[t->n] = c;
     t->n++;
 }

@@ -1,2 +1,2 @@
-SUBDIR = arret init ping
+SUBDIR = arret dmesg init ping
 include ../subdir.mk

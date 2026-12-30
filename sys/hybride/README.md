@@ -93,3 +93,8 @@ mémoire. Le 29 décembre 2026 : 60/60.
 
 Puis `tests/limites.py` : disque plein, table des processus pleine, lignes et tubes démesurés, coupure
 brutale après `sync`, connexions en nombre, `/tmp` plein. 27/27.
+
+## Écran et clavier
+
+La console sort aussi sur l'écran texte VGA et accepte le clavier PS/2 (AZERTY), pour un démarrage BIOS
+seulement : ni UEFI, ni clavier USB, et pas encore d'image ISO pour ce noyau. `tests/ecran.py` les essaie.
