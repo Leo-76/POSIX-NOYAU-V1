@@ -24,3 +24,26 @@ static void vers(int fd, const char *f, va_list ap)
 }
 void printf(const char *f, ...) { va_list ap; va_start(ap, f); vers(1, f, ap); va_end(ap); }
 void fdprintf(int fd, const char *f, ...) { va_list ap; va_start(ap, f); vers(fd, f, ap); va_end(ap); }
+
+/* descripteur vers la sortie standard, jusqu'a la fin */
+int copie(int d)
+{
+    char t[1024];
+    long n;
+    while ((n = lit(d, t, sizeof t)) > 0) if (ecrit(1, t, n) != n) return 1;
+    return n < 0;
+}
+
+/* "A.B.C.D" en nombre ; 0 si mal forme */
+uint32_t adresse(const char *s)
+{
+    uint32_t a = 0;
+    for (int i = 0; i < 4; i++) {
+        char *fin;
+        long x = strtol(s, &fin, 10);
+        if (fin == s || x < 0 || x > 255 || (i < 3 && *fin != '.')) return 0;
+        a = a << 8 | (uint32_t)x;
+        s = fin + 1;
+    }
+    return a;
+}

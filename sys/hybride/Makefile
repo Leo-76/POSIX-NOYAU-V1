@@ -16,10 +16,11 @@ PXNOMS = memcpy memmove memset memcmp memmem strlen strcmp strncmp strcpy strncp
 PXFLAGS = $(foreach n,$(PXNOMS),-Dpx_$(n)=$(n)) -Iimport/px -w
 PXOBJ = $(patsubst import/px/%.c,$(B)/px/%.o,$(wildcard import/px/*.c))
 
-PROGS = init essais sh boite
-# noms sous lesquels "boite" est installee dans /bin
-BOITE = cat ls echo mkdir rm mv wc ps kill sleep sync arret etat ping http
-UFLAGS = $(COMMUN) -I$(U) -Wno-unused-value
+# un programme par dossier de hybride/ ; tous sont installes dans /bin
+PROGDIRS = $(patsubst %/,%,$(dir $(wildcard $(U)/bin/*/*.c $(U)/sbin/*/*.c $(U)/usr.bin/*/*.c $(U)/tests/*/*.c)))
+PROGS = $(notdir $(PROGDIRS))
+L = $(U)/lib/libu
+UFLAGS = $(COMMUN) -I$(L) -Wno-unused-value
 UCOMMUN = $(B)/u/user/crt.o $(B)/u/user/libu.o $(B)/u/commun/format.o $(PXOBJ)
 BINS = $(PROGS:%=$(B)/bin/%)
 
@@ -41,18 +42,25 @@ $(B)/k/%.o: %.c
 	@mkdir -p $(@D)
 	$(CC) $(KFLAGS) -MMD -c -o $@ $<
 
-$(B)/u/user/crt.o: $(U)/crt.S
+$(B)/u/user/crt.o: $(L)/crt.S
 	@mkdir -p $(@D)
 	$(CC) $(UFLAGS) -c -o $@ $<
-$(B)/u/user/%.o: $(U)/%.c
+$(B)/u/user/libu.o: $(L)/libu.c
 	@mkdir -p $(@D)
 	$(CC) $(UFLAGS) -MMD -c -o $@ $<
+.DEFAULT_GOAL := all
+define un_programme
+$(B)/u/user/$(notdir $(1)).o: $(1)/$(notdir $(1)).c
+	@mkdir -p $$(@D)
+	$$(CC) $$(UFLAGS) -MMD -c -o $$@ $$<
+endef
+$(foreach d,$(PROGDIRS),$(eval $(call un_programme,$(d))))
 $(B)/u/commun/%.o: commun/%.c
 	@mkdir -p $(@D)
 	$(CC) $(UFLAGS) -MMD -c -o $@ $<
-$(B)/bin/%: $(B)/u/user/%.o $(UCOMMUN) $(U)/user.ld
+$(B)/bin/%: $(B)/u/user/%.o $(UCOMMUN) $(L)/user.ld
 	@mkdir -p $(@D)
-	$(LD) -z noexecstack -z max-page-size=4096 --gc-sections -s -T $(U)/user.ld -o $@ $< $(UCOMMUN)
+	$(LD) -z noexecstack -z max-page-size=4096 --gc-sections -s -T $(L)/user.ld -o $@ $< $(UCOMMUN)
 
 # les programmes sont incorpores au noyau
 $(B)/programmes.S: Makefile
@@ -60,9 +68,7 @@ $(B)/programmes.S: Makefile
 	@( echo '.section .rodata'; i=0; for p in $(PROGS); do i=$$((i+1)); \
 	   printf 'n%d: .asciz "%s"\n.balign 16\nd%d: .incbin "%s"\nf%d:\n' $$i $$p $$i $(B)/bin/$$p $$i; done; \
 	   echo '.balign 8'; echo '.global programmes'; echo 'programmes:'; i=0; for p in $(PROGS); do i=$$((i+1)); \
-	   echo ".quad n$$i, d$$i, f$$i"; [ $$p = boite ] && b=$$i; done; \
-	   j=0; for c in $(BOITE); do j=$$((j+1)); echo ".quad c$$j, d$$b, f$$b"; done; echo '.quad 0, 0, 0'; \
-	   j=0; for c in $(BOITE); do j=$$((j+1)); echo "c$$j: .asciz \"$$c\""; done ) > $@
+	   echo ".quad n$$i, d$$i, f$$i"; done; echo '.quad 0, 0, 0' ) > $@
 $(B)/programmes.o: $(B)/programmes.S $(BINS)
 	$(CC) $(KFLAGS) -c -o $@ $<
 

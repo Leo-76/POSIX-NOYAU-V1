@@ -46,5 +46,7 @@ static inline _Noreturn void quitte(int c) { appel(SYS_exit, c, 0, 0); for (;;) 
 #define tcp(ip, port) ((int)appel(SYS_tcp, (long)(ip), port, 0))
 void printf(const char *f, ...) __attribute__((format(printf, 1, 2)));
 void fdprintf(int fd, const char *f, ...) __attribute__((format(printf, 2, 3)));
+int copie(int d);
+uint32_t adresse(const char *s);
 int main(int argc, char **argv);
 #endif
