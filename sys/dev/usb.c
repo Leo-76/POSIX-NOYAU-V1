@@ -1,15 +1,19 @@
 /* Controleur USB 3 (xHCI) : claviers et souris branches sur un port de la machine, en protocole
-   "boot" HID. Sans interruption : l'anneau des evenements est lu a chaque tic d'horloge.
-   Limites : pas de concentrateur, et seuls les appareils presents au demarrage sont reconnus. */
+   "boot" HID, et les concentrateurs qui les portent (USB 1 et 2). Sans interruption : l'anneau des
+   evenements est lu a chaque tic d'horloge.
+   Limites : seuls les appareils presents au demarrage sont reconnus ; pas de concentrateur USB 3. */
 #include "pilote.h"
 
 #define NANNEAU 16              /* descripteurs par anneau, dont le lien de retour */
-#define NAPPAREILS 4
+#define NAPPAREILS 8            /* concentrateurs compris */
 
 struct trb { u32 p0, p1, statut, commande; };
 struct anneau { struct trb *t; u32 i, cycle; };
 struct appareil {
-    int slot, port, vitesse, type;          /* type : 1 clavier, 2 souris */
+    int slot, port, vitesse, type;          /* type : 1 clavier, 2 souris, 3 concentrateur */
+    u32 route;                              /* chemin depuis le port de la machine, 4 bits par etage */
+    int etages, tt_slot, tt_port;           /* tt : le concentrateur rapide qui parle pour un appareil lent */
+    int sorties;                            /* concentrateur : nombre de ports */
     u16 vendeur, produit;
     int dci;                                /* rang du point d'entree par interruption */
     struct anneau ep0, entree;
@@ -118,6 +122,15 @@ static void point_ctx(u32 *c, u32 type, u32 paquet, u32 intervalle, const struct
     c[4] = paquet;
 }
 
+/* contexte d'emplacement : entrees est le rang du dernier point d'entree decrit */
+static void emplacement(const struct appareil *d, int entrees)
+{
+    u32 *c = ctx(entree_ctx, 1);
+    c[0] = (u32)entrees << 27 | (u32)d->vitesse << 20 | d->route | (d->type == 3 ? 1u << 26 : 0);
+    c[1] = (u32)d->port << 16 | (u32)d->sorties << 24;
+    c[2] = (u32)d->tt_slot | (u32)d->tt_port << 8;
+}
+
 static int prepare(struct appareil *d)
 {
     u8 *sortie = page_alloc();
@@ -129,8 +142,7 @@ static int prepare(struct appareil *d)
     u32 paquet = d->vitesse >= 4 ? 512 : d->vitesse == 3 ? 64 : 8;
     memset(entree_ctx, 0, PAGE);
     ctx(entree_ctx, 0)[1] = 3;                            /* emplacement et point zero */
-    ctx(entree_ctx, 1)[0] = 1u << 27 | (u32)d->vitesse << 20;
-    ctx(entree_ctx, 1)[1] = (u32)d->port << 16;
+    emplacement(d, 1);
     point_ctx(ctx(entree_ctx, 2), 4, paquet, 0, &d->ep0);
     if (commande((u64)entree_ctx, 11u << 10 | (u32)d->slot << 24, NULL)) return -1;
     attente(2000);
@@ -145,6 +157,7 @@ static int prepare(struct appareil *d)
     if (controle(d, 0x80, 6, 0x0100, 0, 18)) return -1;
     d->vendeur = d->tampon[8] | d->tampon[9] << 8;
     d->produit = d->tampon[10] | d->tampon[11] << 8;
+    int concentrateur = d->tampon[4] == 9;
 
     if (controle(d, 0x80, 6, 0x0200, 0, 9)) return -1;    /* configuration, puis tout son contenu */
     u32 total = d->tampon[2] | d->tampon[3] << 8;
@@ -160,6 +173,16 @@ static int prepare(struct appareil *d)
             adresse = x[2]; d->taille = (x[4] | x[5] << 8) & 0x7FF; intervalle = x[6];
         }
     }
+    if (concentrateur) {
+        /* descripteur de concentrateur (USB 2.0, 11.23) : le nombre de ports est le troisieme octet */
+        if (d->vitesse >= 4 || controle(d, 0x00, 9, config, 0, 0) || controle(d, 0xA0, 6, 0x2900, 0, 9)) return -1;
+        d->type = 3;
+        d->sorties = d->tampon[2] > 15 ? 15 : d->tampon[2];
+        memset(entree_ctx, 0, PAGE);
+        ctx(entree_ctx, 0)[1] = 1;
+        emplacement(d, 1);
+        return commande((u64)entree_ctx, 12u << 10 | (u32)d->slot << 24, NULL);
+    }
     if (!adresse || !d->taille || d->taille > 64) return -1;
     d->dci = (adresse & 15) * 2 + 1;
 
@@ -172,8 +195,7 @@ static int prepare(struct appareil *d)
 
     memset(entree_ctx, 0, PAGE);
     ctx(entree_ctx, 0)[1] = 1 | 1u << d->dci;
-    ctx(entree_ctx, 1)[0] = (u32)d->dci << 27 | (u32)d->vitesse << 20;
-    ctx(entree_ctx, 1)[1] = (u32)d->port << 16;
+    emplacement(d, d->dci);
     point_ctx(ctx(entree_ctx, d->dci + 1), 7, d->taille, exposant, &d->entree);
     return commande((u64)entree_ctx, 12u << 10 | (u32)d->slot << 24, NULL);
 }
@@ -287,6 +309,39 @@ static void reprend_au_micrologiciel(u32 hcc)
     }
 }
 
+/* allume les ports d'un concentrateur et prepare ce qui y est branche (USB 2.0, 11.24) */
+static void concentrateur(struct appareil *c)
+{
+    for (int n = 1; n <= c->sorties; n++) controle(c, 0x23, 3, 8, n, 0);        /* PORT_POWER */
+    attente(150000);
+    for (int n = 1; n <= c->sorties && nb < NAPPAREILS && c->etages < 5; n++) {
+        if (controle(c, 0xA3, 0, 0, n, 4) || !(c->tampon[0] & 1)) continue;      /* rien de branche */
+        if (controle(c, 0x23, 3, 4, n, 0)) continue;                             /* PORT_RESET */
+        int pret = 0;
+        for (int k = 0; k < 50 && !pret; k++) {
+            attente(10000);
+            pret = !controle(c, 0xA3, 0, 0, n, 4) && c->tampon[2] & 0x10;        /* C_PORT_RESET */
+        }
+        if (!pret) continue;
+        u32 etat = c->tampon[0] | c->tampon[1] << 8;
+        controle(c, 0x23, 1, 20, n, 0);                                          /* acquitte */
+        attente(10000);
+        if (!(etat & 2)) continue;
+        struct appareil *d = &appareils[nb];
+        memset(d, 0, sizeof *d);
+        d->port = c->port;
+        d->vitesse = etat & 0x200 ? 2 : etat & 0x400 ? 3 : 1;                    /* lente, haute, pleine */
+        d->route = c->route | (u32)n << (4 * c->etages);
+        d->etages = c->etages + 1;
+        d->tt_slot = c->tt_slot; d->tt_port = c->tt_port;
+        if (c->vitesse == 3 && d->vitesse < 3) d->tt_slot = c->slot, d->tt_port = n;
+        if (!prepare(d)) {
+            nb++;
+            if (d->type == 3) concentrateur(d);
+        }
+    }
+}
+
 static void port(int n)
 {
     u32 reg = 0x400 + 0x10 * (n - 1), v = r32(op, reg);
@@ -302,7 +357,10 @@ static void port(int n)
     struct appareil *d = &appareils[nb];
     memset(d, 0, sizeof *d);
     d->port = n; d->vitesse = v >> 10 & 15;
-    if (!prepare(d)) nb++;
+    if (!prepare(d)) {
+        nb++;
+        if (d->type == 3) concentrateur(d);
+    }
 }
 
 static int demarre(void)
@@ -350,12 +408,12 @@ static int demarre(void)
     attente(100000);                                      /* le temps que les ports voient les appareils */
 
     for (u32 i = 1; i <= ports; i++) port(i);
-    for (int i = 0; i < nb; i++) demande_rapport(&appareils[i]);
+    for (int i = 0; i < nb; i++) if (appareils[i].type != 3) demande_rapport(&appareils[i]);
     return 0;
 }
 
 /* ---------- /dev/usb et /dev/souris ---------- */
-static char liste[256];
+static char liste[512];
 static u32 taille;
 
 static void texte(const char *s) { while (*s && taille < sizeof liste) liste[taille++] = *s++; }
@@ -366,8 +424,9 @@ static int sonde(void)
     if (demarre()) return -ENODEV;
     for (int i = 0; i < nb; i++) {
         texte("port "); char n[3] = { '0' + appareils[i].port / 10, '0' + appareils[i].port % 10, 0 }; texte(n);
+        for (u32 r = appareils[i].route; r; r >>= 4) { char e[3] = { '.', "0123456789abcdef"[r & 15], 0 }; texte(e); }
         texte(" "); hexa(appareils[i].vendeur); texte(":"); hexa(appareils[i].produit);
-        texte(appareils[i].type == 1 ? " clavier\n" : " souris\n");
+        texte(appareils[i].type == 1 ? " clavier\n" : appareils[i].type == 2 ? " souris\n" : " concentrateur\n");
     }
     return 0;
 }
