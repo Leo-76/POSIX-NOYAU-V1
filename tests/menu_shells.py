@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Les entrees « sh » et « psh » du menu de l'ISO : la console obtient bien ce shell (QEMU).
+"""Les entrees « sh » et « psh » du menu de l'ISO : la console obtient bien ce shell, avec
+l'invite « OSPX# » (QEMU).
 Usage : python3 tests/menu_shells.py (apres make iso)"""
 import os, sys, time
 
@@ -15,7 +16,7 @@ for touche, shell in (("1", "sh"), ("2", "psh")):
     sortie = ""
     if m.demarre(60):
         sortie, _ = m.lance("cat /proc/$$/comm 2>/dev/null || ps -p $$")
-    bon = shell in sortie.split()
+    bon = shell in sortie.split() and b"OSPX# " in m.journal
     reussis += bon
     print("OK   " if bon else "ECHEC", "menu : entree", touche, "donne", shell, "" if bon else repr(sortie))
     m.arrete()
