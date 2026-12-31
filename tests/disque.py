@@ -27,7 +27,7 @@ def session(disque, commandes):
         return False
 
     try:
-        jusqu_a(b"OSP:/# ", 0)
+        jusqu_a(b"OSPX# ", 0)
         for c in commandes:
             n = len(j)
             q.stdin.write(c.encode() + b"\n"); q.stdin.flush()

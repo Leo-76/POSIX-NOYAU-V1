@@ -9,11 +9,11 @@ static int lit_ligne(struct entree *e, int suite)
     }
     if (e->fd == 0 && interactif) {
         static char l[1024];
-        char inv[PATH_MAX + 16], d[PATH_MAX];
+        char inv[PATH_MAX + 16];
         const char *p = lit_var(suite ? "PS2" : "PS1");
         if (p) snprintf(inv, sizeof inv, "%s", p);
         else if (suite) snprintf(inv, sizeof inv, "> ");
-        else snprintf(inv, sizeof inv, "OSP:%s%s ", getcwd(d, sizeof d) ? d : "?", geteuid() ? "$" : "#");
+        else snprintf(inv, sizeof inv, "OSPX%s ", geteuid() ? "$" : "#");
         invite_courante = inv;
         int r;
         while ((r = edite(l, sizeof l)) == -2) {
