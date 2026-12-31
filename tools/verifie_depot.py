@@ -6,6 +6,9 @@ import os, re, subprocess, sys
 # seules les adresses qui ne designent personne en particulier sont admises
 ADRESSE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 ADMISES = re.compile(r"@(users\.noreply\.github\.com|anthropic\.com|example\.(com|org|net))$")
+# code tiers : les mentions de droits de zlib portent les adresses de ses auteurs, et sa licence interdit de
+# les retirer ; admises dans ces deux fichiers seulement
+MENTIONS = {f: ("jloup@gzip.org", "madler@alumni.caltech.edu") for f in ("contrib/zlib/LICENSE", "contrib/zlib/zlib.h")}
 AFFIRMATION = re.compile(r"\b(conformes?|certifiee?s?|certification)\b", re.I)
 NEGATION = re.compile(r"\b(ne|non|pas|aucun|aucune|jamais)\b", re.I)
 # le verificateur et son essai nomment les mots qu'ils cherchent
@@ -27,7 +30,7 @@ def fautes_de(nom, contenu):
         yield 0, "pas de fin de ligne a la fin"
     for n, ligne in enumerate(texte.split("\n"), 1):
         for a in ADRESSE.finditer(ligne):
-            if not ADMISES.search(a.group(0)):
+            if not ADMISES.search(a.group(0)) and a.group(0) not in MENTIONS.get(nom, ()):
                 yield n, "adresse : " + a.group(0)
         if nom not in PARLE_DES_MOTS and AFFIRMATION.search(ligne) and not NEGATION.search(ligne):
             yield n, "affirmation de conformite ou de certification"
