@@ -45,12 +45,13 @@ void kmain(u32 magie, const u32 *mbi)
     ecran_init(magie, mbi);
     tty_init();
     fpu_init();
-    int detail = 0, serie = 0;
+    int detail = 0, serie = 0, psh = 0;
     if (menu_demande(magie, mbi))
         switch (menu_demarrage()) {
-        case 1: detail = 1; break;
-        case 2: detail = serie = 1; break;
-        case 3: outb(0x64, 0xFE); for (;;) __asm__ volatile("hlt");
+        case 1: psh = 1; break;
+        case 2: detail = 1; break;
+        case 3: detail = serie = 1; break;
+        case 4: outb(0x64, 0xFE); for (;;) __asm__ volatile("hlt");
         }
 #define ETAPE(t) do { if (detail) { console_serie_seule = serie; kprintf("[noyau] %s\n", t); console_serie_seule = 0; } } while (0)
     ETAPE("memoire");
@@ -76,7 +77,8 @@ void kmain(u32 magie, const u32 *mbi)
     strlcpy(p->login, "root", sizeof p->login);
     cur = p;
     moi = fil_alloue(p); moi->tid = p->pid;
-    static char *argv[] = { "init", NULL }, *envp[] = { "PATH=/bin", "HOME=/", "LOGNAME=root", "TERM=vt100", NULL };
+    static char *argv[] = { "init", NULL }, *envp[] = { "PATH=/bin", "HOME=/", "LOGNAME=root", "TERM=vt100", NULL, NULL };
+    if (psh) envp[4] = "SHELL=/bin/psh";   /* choix du menu : le shell de la console */
     if (exec_noyau("/bin/init", argv, envp)) panique("impossible de lancer /bin/init");
     moi->etat = F_PRET;
     vm_noyau(); cur = NULL; moi = NULL;
