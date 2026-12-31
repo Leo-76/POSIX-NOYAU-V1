@@ -29,3 +29,5 @@ cherchée). Les programmes liés de `v-17/`, `v-24/` et `v-bsd/` n'ont pas été
 - `v-bsd/` : les programmes et exercices d'*Advanced Programming in the UNIX Environment* (3e édition)
   réécrits par le même auteur que V1, pour Linux ; le livre n'est ni copié ni inclus. La construction de V1
   ne les compile pas. Voir leur README.
+- `zlib/` : **code tiers**, zlib 1.4 de Jean-loup Gailly et Mark Adler, sous la licence zlib (voir
+  `zlib/LICENSE`), non modifié. La licence MIT du dépôt ne s'applique pas à ce dossier.
