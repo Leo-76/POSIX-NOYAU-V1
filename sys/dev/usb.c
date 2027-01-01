@@ -261,8 +261,8 @@ static int presente(const u8 *r, u8 usage)
 static void clavier_rapport(const u8 *r)
 {
     if (r[2] == 1) return;                                /* trop de touches a la fois */
-    /* Ctrl, Maj, Alt : bits 0 a 7 du premier octet, gauche puis droite */
-    static const u8 mod[8] = { 0x1D, 0x2A, 0, 0x38, 0x1D, 0x36, 0, 0x38 };
+    /* bits 0 a 7 du premier octet : Ctrl, Maj, Alt, Windows a gauche, puis a droite ; Windows est ignoree */
+    static const u8 mod[8] = { 0x1D, 0x2A, 0x38, 0, 0x1D, 0x36, 0x38, 0 };
     for (int b = 0; b < 8; b++) {
         if (!mod[b] || !((r[0] ^ avant[0]) & 1 << b)) continue;
         if (b >= 4) clavier_code(0xE0);

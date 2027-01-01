@@ -32,6 +32,8 @@ def _frappe(*noms):
 # le noyau demarre en AZERTY : la touche physique "q" de QEMU donne "a"
 _recu = _frappe("q", "w", "1", "shift-1", "spc", "shift-b", "ret")
 verifie("USB : lettres, chiffres et majuscules en AZERTY", "lu=[az&1 B]" in _recu, _recu)
+_recu = _frappe("alt_r-6", "alt-4", "meta_l-4", "ret")        # AltGr, Alt gauche, touche Windows
+verifie("USB : AltGr et Alt gauche donnent | et {, la touche Windows rien", "lu=[|{']" in _recu, _recu)
 _recu = _frappe("x", "backspace", "c", "ret")
 verifie("USB : effacement", "lu=[c]" in _recu, _recu)
 
