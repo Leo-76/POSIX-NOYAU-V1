@@ -3,10 +3,7 @@ TOP = ..
 include $(TOP)/share/mk/bsd.own.mk
 
 KFLAGS = $(COMMUN) -iquote $(TOP)/include -iquote sys -mgeneral-regs-only -mcmodel=kernel -fno-tree-loop-distribute-patterns
-# /bin, dans l'ordre d'installation
-PROGS = init sh boite essais newgrp planif essai_if essai_fp vi essai_vi essai_reseau essai_base c17 essai_c17 \
-        ar nm strip m4 patch make awk lex yacc cflow ctags cxref essai_devt essai_plus ipcs ipcrm essai_noyau \
-        sha256sum sha512sum chiffre passwd su login host netstat paquet essai_crypto trace psh pdp11 man tzsel ldate kbdmap base64 json ping bip souris outils7 jeux ifconfig dhclient nc as ld disques compta adb prof lint texte liaison f77 iconv gencat sccs mailx localedef lp tac shuf stat sw_vers sysctl vm_stat hostinfo pagesize lsmp vmmap taskinfo jot lam rs nproc md5sum sha1sum truncate printenv whoami mktemp hostname groups uptime column hexdump dmesg pgrep pkill killall getopt uuidgen proccontrol ktrace kdump procstat whereis colrm fsync pwait domainname reboot shutdown fsck less lockf cpio gzip script top users number caesar pom chroot daemon adduser service nologin vipw syslogd zdump getfattr setfattr flock inotifywait essai_lib essai_systeme test fmt install sdiff unifdef vis unvis soelim ident shar getent apply w vmstat lastcomm limits locate leave ministat pciconf mtree sysrc periodic newsyslog rcorder ncal fetch whois dtrace route portwait portsend tache
+include conf/programmes.mk
 # programmes installes hors de /bin : chemin dans build/, installes sous /usr
 LIBEXEC = $(addprefix libexec/,getty atrun fingerd mail.local)
 RESCUE = rescue/rescue
@@ -19,10 +16,9 @@ ARCHIVES = $(addprefix $(B)/,libl.a liby.a libcodec.a libjson.a libini.a librese
 SOURCES_ETC = $(wildcard $(TOP)/etc/rc.conf $(TOP)/etc/newsyslog.conf $(TOP)/etc/defaults/* $(TOP)/etc/periodic/*/*)
 PAGES = $(wildcard $(TOP)/share/man/man1/*.1 $(TOP)/gnu/share/man/man1/*.1 $(TOP)/xnu/share/man/man1/*.1 $(TOP)/bsd/share/man/man1/*.1 $(TOP)/hybride/share/man/man1/*.1)
 ETC = $(addprefix $(TOP)/etc/,passwd group hosts networks protocols services motd aide shadow at.deny cron.deny resolv.conf syslog.conf rc.d/syslogd rc.d/cron rc ttys shells)
-# l'ordre des objets est celui de l'edition des liens
-KOBJ = $(addprefix $(B)/k/,boot.o trap.o main.o lib.o mm.o proc.o signal.o fs.o file.o tty.o ecran.o exec.o syscall.o verrou.o menu.o temps.o mmap.o trace.o entropie.o sha256.o fil.o sock.o ata.o disque.o etc.o binaires.o pilotes.o pci.o clavier.o sata.o reseau.o son.o usb.o disque_brut.o nvme.o rtl8168.o compta.o debogue.o serie.o subr_msgbuf.o kern_sysctl.o host.o kern_event.o mach_factor.o gsync.o pc_sample.o attente.o evenements.o memoire.o fichiers.o processus.o reseau_linux.o systeme.o xattr.o aiguillage.o kern_fork.o kern_descrip.o kern_prot.o kern_procctl.o kern_ktrace.o kern_umtx.o kern_proc.o ipc_port.o mach_msg.o clock.o sync_sema.o task.o vm_region.o ipc_info.o kern_mib.o port_evenement.o lp.o sysv_ipc.o sysv_msg.o sysv_sem.o sysv_shm.o vfs_lookup.o vfs_syscalls.o sys_generic.o sys_pipe.o sys_sched.o kern_sig.o kern_time.o kern_exit.o kern_exec.o kern_mman.o kern_resource.o kern_xxx.o proc_info.o randomdev.o)
+include conf/objets.mk
 
-vpath %.c kern vm fs net dev bsd/kern bsd/vfs bsd/dev/random xnu/osfmk/kern gnu/kern gnu/linux xnu/osfmk/ipc xnu/osfmk/vm xnu/bsd/kern hybride
+vpath %.c tests crypto kern vm fs net dev bsd/kern bsd/vfs bsd/dev/random xnu/osfmk/kern gnu/kern gnu/linux xnu/osfmk/ipc xnu/osfmk/vm xnu/bsd/kern hybride
 vpath %.S amd64
 
 .DEFAULT_GOAL := all
@@ -35,11 +31,11 @@ $(B)/k/sha256.o: $(TOP)/crypto/libcrypto/sha256.c $(TOP)/include/crypto.h | $(B)
 	$(CC) $(KFLAGS) -I$(TOP)/include -c $< -o $@
 $(B)/k/%.o: %.S | $(B)/k
 	$(CC) -c $< -o $@
-$(B)/k/etc.o: $(ETC) $(TOP)/tools/incorpore_etc.sh | $(B)/k
-	sh $(TOP)/tools/incorpore_etc.sh $(ETC) > $(B)/k/etc.S
+$(B)/k/etc.o: $(ETC) tools/incorpore_etc.sh | $(B)/k
+	sh tools/incorpore_etc.sh $(ETC) > $(B)/k/etc.S
 	$(CC) -c $(B)/k/etc.S -o $@
-$(B)/k/binaires.o: $(addprefix $(B)/bin/,$(PROGS)) $(addprefix $(B)/,$(LIBEXEC) $(RESCUE)) $(B)/f77.o $(B)/c17.o $(ARCHIVES) $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) $(PAGES) $(SOURCES_SHARE) $(SOURCES_ETC) $(TOP)/tools/incorpore.sh | $(B)/k
-	sh $(TOP)/tools/incorpore.sh $(TOP) $(B) "$(PROGS) $(HORS_BIN)" $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) $(ARCHIVES) $(PAGES) $(SOURCES_SHARE) $(SOURCES_ETC) $(B)/f77.o $(B)/c17.o > $(B)/k/binaires.S
+$(B)/k/binaires.o: $(addprefix $(B)/bin/,$(PROGS)) $(addprefix $(B)/,$(LIBEXEC) $(RESCUE)) $(B)/f77.o $(B)/c17.o $(ARCHIVES) $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) $(PAGES) $(SOURCES_SHARE) $(SOURCES_ETC) tools/incorpore.sh | $(B)/k
+	sh tools/incorpore.sh $(TOP) $(B) "$(PROGS) $(HORS_BIN)" $(ENTETES) $(SOURCES_C17) $(SOURCES_DEVT) $(ARCHIVES) $(PAGES) $(SOURCES_SHARE) $(SOURCES_ETC) $(B)/f77.o $(B)/c17.o > $(B)/k/binaires.S
 	$(CC) -c $(B)/k/binaires.S -o $@
 
 $(B)/noyau64.elf: $(KOBJ) amd64/linker.ld

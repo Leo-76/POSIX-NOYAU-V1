@@ -220,3 +220,11 @@ python3 tests/shell.py
   l'émule pas, et d'autres révisions de la puce peuvent ne pas marcher ;
 - `dhclient` configure le réseau au démarrage ; le bail n'est pas renouvelé, le serveur de noms ignoré.
 
+- clés USB (`/dev/cle`, root) : lecture et écriture, essayées sous QEMU seulement ; premier contrôleur
+  xHCI seulement, clé présente au démarrage ;
+- son HD Audio (`/dev/son`) : essayé sous QEMU seulement ; pas de détection des prises.
+
+## Dossiers de sys/ repris de la racine
+
+`sys/crypto/` (aléa de repli), `sys/tools/` (scripts de construction du noyau), `sys/conf/` (listes des
+objets et des programmes), `sys/tests/` (essais faits par le noyau : `cat /dev/essais_noyau`).

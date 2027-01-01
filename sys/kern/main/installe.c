@@ -1,4 +1,4 @@
-/* les fichiers de etc/, incorpores au noyau (tools/incorpore_etc.sh) */
+/* les fichiers de etc/, incorpores au noyau (sys/tools/incorpore_etc.sh) */
 #define ETC(n) extern const char etc_##n[], etc_##n##_fin[];
 ETC(passwd) ETC(group) ETC(hosts) ETC(networks) ETC(protocols) ETC(services) ETC(motd) ETC(aide) ETC(shadow) ETC(syslog_conf) ETC(syslogd) ETC(cron) ETC(at_deny) ETC(cron_deny) ETC(resolv_conf) ETC(rc) ETC(ttys) ETC(shells)
 

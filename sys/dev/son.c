@@ -1,4 +1,4 @@
-/* Carte son AC97 (Intel 82801AA) : /dev/son joue du PCM 16 bits signe, stereo, 48 000 Hz.
+/* Carte son AC97 (Intel 82801AA), ou a defaut HD Audio (dev/son_hda) : /dev/son joue du PCM 16 bits signe, stereo, 48 000 Hz.
    write attend la fin de la lecture du bloc qu'il a pris (64 Ko au plus). */
 #include "pilote.h"
 
@@ -9,12 +9,19 @@ static struct desc liste[32] __attribute__((aligned(8)));
 static u8 tampons[NBLOCS][BLOC] __attribute__((aligned(4)));
 static u16 melangeur, maitre;
 static int occupe;
+static int haute_definition;        /* la carte est une HD Audio */
+
+#include "son_hda/hda.c"
 
 static int choix(const struct pci *p) { return p->vendeur == 0x8086 && p->produit == 0x2415; }
 static int sonde(void)
 {
     struct pci p;
-    if (pci_trouve(choix, &p)) return -ENODEV;
+    if (pci_trouve(choix, &p)) {
+        int r = sonde_hda();
+        haute_definition = !r;
+        return r;
+    }
     pci_active(&p);
     melangeur = pci_lit(&p, 0x10) & ~3u;
     maitre = pci_lit(&p, 0x14) & ~3u;
@@ -40,6 +47,12 @@ static long ecrit(struct file *f, const u8 *u, u64 n)
     if (occupe) return -EBUSY;
     if (n > NBLOCS * BLOC) n = NBLOCS * BLOC;
     occupe = 1;
+    if (haute_definition) {
+        for (u64 fait = 0; fait < n; fait += BLOC) memcpy(tampons[fait / BLOC], u + fait, n - fait < BLOC ? n - fait : BLOC);
+        long r = joue_hda(n);
+        occupe = 0;
+        return r ? r : (long)n;
+    }
     arrete();
     int blocs = 0;
     for (u64 fait = 0; fait < n; fait += BLOC, blocs++) {

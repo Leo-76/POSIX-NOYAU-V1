@@ -1,5 +1,5 @@
 /* Controleur USB 3 (xHCI) : claviers et souris branches sur un port de la machine, en protocole
-   "boot" HID, et les concentrateurs qui les portent (USB 1 et 2). Sans interruption : l'anneau des
+   "boot" HID, les cles USB (dev/usb_stockage), et les concentrateurs qui les portent (USB 1 et 2). Sans interruption : l'anneau des
    evenements est lu a chaque tic d'horloge.
    Limites : seuls les appareils presents au demarrage sont reconnus ; pas de concentrateur USB 3. */
 #include "pilote.h"
@@ -10,13 +10,17 @@
 struct trb { u32 p0, p1, statut, commande; };
 struct anneau { struct trb *t; u32 i, cycle; };
 struct appareil {
-    int slot, port, vitesse, type;          /* type : 1 clavier, 2 souris, 3 concentrateur */
+    int slot, port, vitesse, type;          /* type : 1 clavier, 2 souris, 3 concentrateur, 4 stockage */
     u32 route;                              /* chemin depuis le port de la machine, 4 bits par etage */
     int etages, tt_slot, tt_port;           /* tt : le concentrateur rapide qui parle pour un appareil lent */
     int sorties;                            /* concentrateur : nombre de ports */
     u16 vendeur, produit;
     int dci;                                /* rang du point d'entree par interruption */
     struct anneau ep0, entree;
+    int dci_sortie;                         /* stockage : les deux points "bulk" */
+    struct anneau sortie;
+    u16 taille_sortie;
+    u8 rafale, rafale_sortie;
     u8 *rapport, *tampon;
     u16 taille;
 };
@@ -135,7 +139,7 @@ static int prepare(struct appareil *d)
 {
     u8 *sortie = page_alloc();
     d->tampon = page_alloc(); d->rapport = page_alloc();
-    if (!sortie || !d->tampon || !d->rapport || anneau_neuf(&d->ep0) || anneau_neuf(&d->entree)) return -1;
+    if (!sortie || !d->tampon || !d->rapport || anneau_neuf(&d->ep0) || anneau_neuf(&d->entree) || anneau_neuf(&d->sortie)) return -1;
     if (commande(0, 9u << 10, &d->slot) || d->slot < 1 || d->slot > NAPPAREILS * 2) return -1;
     dcbaa[d->slot] = (u64)sortie;
 
@@ -163,13 +167,21 @@ static int prepare(struct appareil *d)
     u32 total = d->tampon[2] | d->tampon[3] << 8;
     if (total > 1024) total = 1024;
     if (controle(d, 0x80, 6, 0x0200, 0, total)) return -1;
-    u8 config = d->tampon[5], interface = 0, intervalle = 0, adresse = 0;
+    u8 config = d->tampon[5], interface = 0, intervalle = 0, adresse = 0, adresse_sortie = 0, dernier = 0;
     for (u32 i = 0; i + 2 <= total && d->tampon[i] >= 2 && i + d->tampon[i] <= total; i += d->tampon[i]) {
         u8 *x = d->tampon + i;
-        if (x[1] == 4 && x[0] >= 9 && !adresse) {         /* interface HID, protocole boot */
-            d->type = x[5] == 3 && x[6] == 1 && (x[7] == 1 || x[7] == 2) ? x[7] : 0;
+        if (x[1] == 4 && x[0] >= 9 && !adresse && !adresse_sortie) {  /* interface HID "boot" ou stockage */
+            d->type = x[5] == 3 && x[6] == 1 && (x[7] == 1 || x[7] == 2) ? x[7] : x[5] == 8 && x[6] == 6 && x[7] == 0x50 ? 4 : 0;
             interface = x[2];
-        } else if (x[1] == 5 && x[0] >= 7 && d->type && !adresse && x[2] & 0x80 && (x[3] & 3) == 3) {
+        } else if (x[1] == 5 && x[0] >= 7 && d->type == 4 && (x[3] & 3) == 2) {
+            u16 t = (x[4] | x[5] << 8) & 0x7FF;
+            if (x[2] & 0x80 && !adresse) adresse = x[2], d->taille = t, dernier = 1;
+            else if (!(x[2] & 0x80) && !adresse_sortie) adresse_sortie = x[2], d->taille_sortie = t, dernier = 2;
+            else dernier = 0;
+        } else if (x[1] == 0x30 && x[0] >= 6 && d->type == 4) {       /* USB 3 : rafale du point qui precede */
+            if (dernier == 1) d->rafale = x[2];
+            if (dernier == 2) d->rafale_sortie = x[2];
+        } else if (x[1] == 5 && x[0] >= 7 && d->type && d->type != 4 && !adresse && x[2] & 0x80 && (x[3] & 3) == 3) {
             adresse = x[2]; d->taille = (x[4] | x[5] << 8) & 0x7FF; intervalle = x[6];
         }
     }
@@ -181,6 +193,20 @@ static int prepare(struct appareil *d)
         memset(entree_ctx, 0, PAGE);
         ctx(entree_ctx, 0)[1] = 1;
         emplacement(d, 1);
+        return commande((u64)entree_ctx, 12u << 10 | (u32)d->slot << 24, NULL);
+    }
+    if (d->type == 4) {
+        if (!adresse || !adresse_sortie || !d->taille || !d->taille_sortie || controle(d, 0x00, 9, config, 0, 0)) return -1;
+        d->dci = (adresse & 15) * 2 + 1;
+        d->dci_sortie = (adresse_sortie & 15) * 2;
+        int dernier_dci = d->dci > d->dci_sortie ? d->dci : d->dci_sortie;
+        memset(entree_ctx, 0, PAGE);
+        ctx(entree_ctx, 0)[1] = 1 | 1u << d->dci | 1u << d->dci_sortie;
+        emplacement(d, dernier_dci);
+        point_ctx(ctx(entree_ctx, d->dci + 1), 6, d->taille, 0, &d->entree);
+        ctx(entree_ctx, d->dci + 1)[1] |= (u32)d->rafale << 8;
+        point_ctx(ctx(entree_ctx, d->dci_sortie + 1), 2, d->taille_sortie, 0, &d->sortie);
+        ctx(entree_ctx, d->dci_sortie + 1)[1] |= (u32)d->rafale_sortie << 8;
         return commande((u64)entree_ctx, 12u << 10 | (u32)d->slot << 24, NULL);
     }
     if (!adresse || !d->taille || d->taille > 64) return -1;
@@ -270,22 +296,26 @@ static void souris_rapport(const u8 *r, u32 n)
     reveiller(mouvements);
 }
 
+/* un evenement du clavier ou de la souris */
+static void traite(const struct trb *e)
+{
+    if ((e->commande >> 10 & 63) != 32) return;
+    for (int i = 0; i < nb; i++) {
+        struct appareil *d = &appareils[i];
+        if ((d->type != 1 && d->type != 2) || d->slot != (int)(e->commande >> 24) || d->dci != (int)(e->commande >> 16 & 31)) continue;
+        u32 code = e->statut >> 24, recu = d->taille - (e->statut & 0xFFFFFF);
+        if (code != 1 && code != 13) break;               /* erreur ou debranche : on n'insiste pas */
+        if (d->type == 1 && recu >= 8) clavier_rapport(d->rapport);
+        else if (d->type == 2) souris_rapport(d->rapport, recu);
+        demande_rapport(d);
+    }
+}
+
 void usb_minuteur(void)
 {
     struct trb e;
     if (!nb) return;
-    while (evenement(&e)) {
-        if ((e.commande >> 10 & 63) != 32) continue;
-        for (int i = 0; i < nb; i++) {
-            struct appareil *d = &appareils[i];
-            if (d->slot != (int)(e.commande >> 24) || d->dci != (int)(e.commande >> 16 & 31)) continue;
-            u32 code = e.statut >> 24, recu = d->taille - (e.statut & 0xFFFFFF);
-            if (code != 1 && code != 13) break;           /* erreur ou debranche : on n'insiste pas */
-            if (d->type == 1 && recu >= 8) clavier_rapport(d->rapport);
-            else if (d->type == 2) souris_rapport(d->rapport, recu);
-            demande_rapport(d);
-        }
-    }
+    while (evenement(&e)) traite(&e);
     if (repetee && tics >= prochaine) {
         frappe(repetee, 0);
         prochaine = tics + HZ / 25;
@@ -408,7 +438,7 @@ static int demarre(void)
     attente(100000);                                      /* le temps que les ports voient les appareils */
 
     for (u32 i = 1; i <= ports; i++) port(i);
-    for (int i = 0; i < nb; i++) if (appareils[i].type != 3) demande_rapport(&appareils[i]);
+    for (int i = 0; i < nb; i++) if (appareils[i].type == 1 || appareils[i].type == 2) demande_rapport(&appareils[i]);
     return 0;
 }
 
@@ -426,7 +456,7 @@ static int sonde(void)
         texte("port "); char n[3] = { '0' + appareils[i].port / 10, '0' + appareils[i].port % 10, 0 }; texte(n);
         for (u32 r = appareils[i].route; r; r >>= 4) { char e[3] = { '.', "0123456789abcdef"[r & 15], 0 }; texte(e); }
         texte(" "); hexa(appareils[i].vendeur); texte(":"); hexa(appareils[i].produit);
-        texte(appareils[i].type == 1 ? " clavier\n" : appareils[i].type == 2 ? " souris\n" : " concentrateur\n");
+        texte(appareils[i].type == 1 ? " clavier\n" : appareils[i].type == 2 ? " souris\n" : appareils[i].type == 4 ? " stockage\n" : appareils[i].type == 3 ? " concentrateur\n" : " autre\n");
     }
     return 0;
 }
@@ -475,3 +505,5 @@ static long lit_souris(struct file *f, u8 *u, u64 n)
     return (long)fait;
 }
 const struct pilote pilote_souris = { "/dev/souris", 0444, sonde_souris, lit_souris, NULL, NULL, 0 };
+
+#include "usb_stockage/stockage.c"

@@ -1,7 +1,7 @@
 /* getrandom */
 #include "k.h"
 
-/* alea : l'instruction RDRAND du processeur ; sinon le repli, plus faible (sys/kern/entropie.c) */
+/* alea : l'instruction RDRAND du processeur ; sinon le repli, plus faible (sys/crypto/entropie.c) */
 static long alea(u64 u, u64 n)
 {
     static int present = -1;

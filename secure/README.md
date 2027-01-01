@@ -9,5 +9,5 @@ Construire : `make` a la racine, ou `make -C secure/chiffre`.
     chiffre -d secret.chf clair.txt
 
 Le sel et le nonce viennent de `getentropy` : `RDRAND` quand le processeur l'a, sinon un repli noyau
-(`sys/kern/entropie.c`) qui refuse de servir avant d'avoir vu assez d'entrées. Ce repli est **plus faible
+(`sys/crypto/entropie.c`) qui refuse de servir avant d'avoir vu assez d'entrées. Ce repli est **plus faible
 qu'un générateur matériel et non audité**.
