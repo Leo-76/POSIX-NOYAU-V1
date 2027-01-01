@@ -215,7 +215,8 @@ python3 tests/shell.py
 ## Pilotes de sys/dev ajoutés
 
 - concentrateurs USB : essayé sous QEMU ;
-- NVMe, en lecture seule : essayé sous QEMU ;
-- carte réseau RTL8111/8168 : **non essayé** (QEMU ne l'émule pas), à ne pas tenir pour fonctionnel.
+- NVMe, en lecture seule : essayé sous QEMU ; reconnu sur un PC réel, lecture pas essayée là ;
+- carte réseau RTL8111/8168 : essayé sur une seule machine réelle (adresse DHCP et ping) ; QEMU ne
+  l'émule pas, et d'autres révisions de la puce peuvent ne pas marcher ;
+- `dhclient` configure le réseau au démarrage ; le bail n'est pas renouvelé, le serveur de noms ignoré.
 
-Aucun n'a été essayé sur une machine réelle.

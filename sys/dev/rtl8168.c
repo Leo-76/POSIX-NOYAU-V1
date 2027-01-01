@@ -1,7 +1,7 @@
 /* Carte reseau Realtek RTL8111/8168 (10ec:8168), d'apres la fiche technique publique du fabricant.
-   NON ESSAYE : QEMU n'emule pas cette puce et aucune machine reelle n'a ete essayee. Plusieurs
-   revisions demandent en plus des reglages de l'interface physique ou un microcode, absents ici.
-   Ne pas le tenir pour fonctionnel. Sans interruption ; dev/reseau.c l'appelle s'il n'y a pas d'e1000. */
+   Essaye sur une seule machine (carte mere Gigabyte, revision 15 : adresse recue par DHCP et ping) ;
+   QEMU n'emule pas cette puce. D'autres revisions peuvent demander des reglages de l'interface
+   physique ou un microcode, absents ici. Sans interruption ; dev/reseau.c l'appelle s'il n'y a pas d'e1000. */
 #include "pilote.h"
 #include "reseau_dev.h"
 
@@ -76,7 +76,7 @@ int rtl8168_sonde(u8 *mac)
     w32(TCR, 3u << 24 | 7u << 8);
     w32(RCR, 7u << 13 | 7u << 8 | 1u << 3 | 1u << 1);   /* diffusion et notre adresse */
     w8(CR9346, 0);
-    kprintf("[noyau] RTL8111/8168 : pilote non essaye, lien %s\n", r8(PHYSTATUS) & 2 ? "actif" : "absent");
+    kprintf("[noyau] RTL8111/8168 : lien %s\n", r8(PHYSTATUS) & 2 ? "actif" : "absent");
     return 0;
 }
 
