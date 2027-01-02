@@ -80,7 +80,11 @@ static int fait_dd(int ac, char **av)
     if (d.s < 0) { echec(of); return 1; }
     char *b = malloc(ibs), *enr = malloc(cbs + 1); d.sortie = malloc(obs);
     if (!b || !enr || !d.sortie) { echec("dd"); return 1; }
-    for (long k = 0; k < saute; k++) if (read(e, b, ibs) <= 0) break;
+    /* un fichier ou un disque : on saute directement ; un tube ou un terminal se lit jusque la */
+    struct stat st;
+    int direct_saut = saute && !fstat(e, &st) && (S_ISREG(st.st_mode) || S_ISBLK(st.st_mode) || (S_ISCHR(st.st_mode) && !isatty(e)))
+        && lseek(e, saute * ibs, SEEK_CUR) >= 0;
+    if (!direct_saut) for (long k = 0; k < saute; k++) if (read(e, b, ibs) <= 0) break;
     if (of) {
         if (place && lseek(d.s, place * obs, SEEK_SET) < 0) { echec(of); return 1; }
         if (!(conv & DD_NOTRUNC) && ftruncate(d.s, place * obs)) { echec(of); return 1; }

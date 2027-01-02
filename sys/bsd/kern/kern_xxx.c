@@ -1,6 +1,8 @@
 /* uname, reboot et arret de la machine */
 #include "k.h"
 
+void amd_eteint(void);                      /* dev/amd.c : ne fait rien hors AMD */
+
 long xxx_appel(struct cadre *c)
 {
     u64 a = c->rdi, b = c->rsi, d = c->rdx;
@@ -23,7 +25,7 @@ long xxx_appel(struct cadre *c)
             for (volatile int i = 0; i < 1000000; i++) { }
             __asm__ volatile("lidt %0; int3" :: "m"(vide));   /* sinon : faute triple */
         }
-        if (d == REBOOT_ETEINT) outw(0x604, 0x2000);
+        if (d == REBOOT_ETEINT) { outw(0x604, 0x2000); amd_eteint(); }
         for (;;) __asm__ volatile("hlt");
     }
     case SYS_arret:
@@ -31,6 +33,7 @@ long xxx_appel(struct cadre *c)
         disque_sync();
         kprintf("[noyau] arret\n");
         outw(0x604, 0x2000);            /* extinction ACPI de QEMU */
+        amd_eteint();
         for (;;) __asm__ volatile("cli; hlt");
     }
     return -ENOSYS;

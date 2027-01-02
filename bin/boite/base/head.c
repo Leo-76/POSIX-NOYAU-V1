@@ -15,7 +15,10 @@ static int fait_head(int ac, char **av)
         int f = nom && strcmp(nom, "-") ? open(nom, O_RDONLY) : 0; char x;
         if (f < 0) { echec(nom); continue; }
         if (plusieurs) dprintf(1, "%s==> %s <==\n", deja++ ? "\n" : "", nom);
-        for (long reste = max; reste > 0 && read(f, &x, 1) == 1;) { write(1, &x, 1); if (octets || x == '\n') reste--; }
+        if (octets) {                            /* des octets : par blocs */
+            char bloc[4096];
+            for (long reste = max, n; reste > 0 && (n = read(f, bloc, reste < 4096 ? reste : 4096)) > 0; reste -= n) write(1, bloc, n);
+        } else for (long reste = max; reste > 0 && read(f, &x, 1) == 1;) { write(1, &x, 1); if (x == '\n') reste--; }
         if (f) close(f);
     } while (++i < ac);
     return erreur;

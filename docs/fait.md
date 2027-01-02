@@ -223,8 +223,10 @@ python3 tests/shell.py
 - clés USB (`/dev/cle`, root) : lecture et écriture ; tous les contrôleurs
   xHCI (quatre au plus), clé présente au démarrage ;
 - essayé sur un PC AMD (Ryzen, carte Gigabyte), janvier 2027 : réseau, SSH, clavier et pavé numérique,
-  souris, son, clé USB (lecture, 1 Mio écrit et relu), lecture du disque NVMe. Lenteurs connues :
-  `head -c` lit octet par octet, `dd skip=` lit tout ce qui précède, envoi réseau vers 400 Ko/s ;
+  souris, son, clé USB (lecture, 1 Mio écrit et relu), lecture du disque NVMe. Lenteur connue :
+  envoi réseau vers 400 Ko/s ;
+- matériel AMD (`sys/dev/amd.c`) : `/dev/temperature`, `/dev/smbus` (lecture seule) et extinction par
+  le FCH. Non émulé par QEMU ; à essayer sur la machine ;
 - serveur SSH (`sshd`) : connexion root par clé ssh-ed25519 seulement, X25519, Ed25519 et
   ChaCha20-Poly1305 écrits pour ce système, non audités. Absent des images publiées (aucune clé) :
   `make iso SSH_DIR=dossier` pour une image personnelle. Pas de sftp ni de nouvel échange de clés ;
