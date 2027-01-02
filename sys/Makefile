@@ -8,6 +8,10 @@ include conf/programmes.mk
 LIBEXEC = $(addprefix libexec/,getty atrun fingerd mail.local)
 RESCUE = rescue/rescue
 HORS_BIN = $(foreach p,$(LIBEXEC),/usr/$(p)=$(B)/$(p)) /$(RESCUE)=$(B)/$(RESCUE)
+# image personnelle : make SSH_DIR=dossier (hors du depot) y met authorized_keys et cle_hote, et sshd demarre
+ifdef SSH_DIR
+HORS_BIN += /etc/ssh/authorized_keys=$(SSH_DIR)/authorized_keys /etc/ssh/cle_hote=$(SSH_DIR)/cle_hote
+endif
 SOURCES_C17 = $(wildcard $(TOP)/tests/c17/*)
 SOURCES_DEVT = $(wildcard $(TOP)/tests/devt/*)
 SOURCES_SHARE = $(B)/share/zoneinfo/zones.tab \

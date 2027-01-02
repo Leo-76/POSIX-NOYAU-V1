@@ -31,6 +31,11 @@ void poly1305_fin(struct poly1305 *, unsigned char [16]);
 void aead_chiffre(const unsigned char [32], const unsigned char [12], const void *, size_t, unsigned char *, size_t, unsigned char [16]);
 /* 0 si l'etiquette est juste ; sinon -1, et les donnees ne sont pas dechiffrees */
 int aead_dechiffre(const unsigned char [32], const unsigned char [12], const void *, size_t, unsigned char *, size_t, const unsigned char [16]);
+/* courbe 25519 : echange de cles (RFC 7748) et signature (RFC 8032) ; verifie rend 0 si la signature est juste */
+void x25519(unsigned char [32], const unsigned char [32], const unsigned char [32]);
+void ed25519_publique(unsigned char [32], const unsigned char [32]);
+void ed25519_signe(unsigned char [64], const void *, size_t, const unsigned char [32]);
+int ed25519_verifie(const unsigned char [64], const void *, size_t, const unsigned char [32]);
 /* comparaison dont la duree ne depend pas du contenu : 0 si egaux */
 int compare_secret(const void *, const void *, size_t);
 void efface_secret(void *, size_t);

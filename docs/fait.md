@@ -222,6 +222,9 @@ python3 tests/shell.py
 
 - clés USB (`/dev/cle`, root) : lecture et écriture, essayées sous QEMU seulement ; tous les contrôleurs
   xHCI (quatre au plus), clé présente au démarrage ;
+- serveur SSH (`sshd`) : connexion root par clé ssh-ed25519 seulement, X25519, Ed25519 et
+  ChaCha20-Poly1305 écrits pour ce système, non audités. Absent des images publiées (aucune clé) :
+  `make iso SSH_DIR=dossier` pour une image personnelle. Pas de sftp ni de nouvel échange de clés ;
 - son HD Audio (`/dev/son`) : essayé sous QEMU et entendu sur un PC AMD ; pas de détection des prises.
 
 ## Dossiers de sys/ repris de la racine

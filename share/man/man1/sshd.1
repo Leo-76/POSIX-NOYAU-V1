@@ -1,0 +1,16 @@
+sshd - serveur SSH
+
+SYNOPSIS
+    sshd [-p port]
+
+DESCRIPTION
+    Ouvre des sessions root a distance : shell ou commande. Connexion par
+    cle publique ssh-ed25519 seulement, listee dans /etc/ssh/authorized_keys ;
+    sans ce fichier, sshd ne demarre pas. Pour le mettre dans une image :
+    make SSH_DIR=dossier, ou dossier contient authorized_keys et cle_hote
+    (32 octets aleatoires, cle d'hote). /etc/rc lance sshd si
+    sshd_enable="YES". Ecrit pour ce systeme et non audite : reseau local
+    de confiance seulement. Pas de mot de passe, de sftp ni de transfert.
+
+VOIR AUSSI
+    dhclient
