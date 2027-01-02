@@ -27,6 +27,7 @@ struct appareil {
     u8 rafale, rafale_sortie;
     u8 *rapport, *tampon;
     u16 taille;
+    int etape, code;                        /* ou la mise en route s'est arretee, et le code du controleur */
 };
 
 struct controleur {
@@ -40,7 +41,7 @@ struct controleur {
     int numero;
 };
 static struct controleur controleurs[NCONTROLEURS], *hc;     /* hc : celui dont on s'occupe */
-static int nctrl;
+static int nctrl, dernier_code;              /* dernier_code : de la derniere commande ou du dernier transfert */
 static struct appareil appareils[NAPPAREILS];
 static int nb;
 
@@ -104,6 +105,7 @@ static int commande(u64 p, u32 cmd, int *slot)
     barriere();
     hc->cloches[0] = 0;
     int code = attend_evenement(33, &e);
+    dernier_code = code;
     if (slot) *slot = e.commande >> 24;
     return code == 1 ? 0 : -1;
 }
@@ -120,6 +122,7 @@ static int controle(struct appareil *d, u8 type, u8 requete, u16 valeur, u16 ind
     struct trb e;
     for (;;) {
         int code = attend_evenement(32, &e);
+        dernier_code = code;
         if (code != 1 && code != 13) return -1;          /* 13 : paquet court, admis */
         if (code == 1) return 0;
     }
@@ -149,6 +152,7 @@ static int prepare(struct appareil *d)
     u8 *sortie = page_alloc();
     d->tampon = page_alloc(); d->rapport = page_alloc();
     if (!sortie || !d->tampon || !d->rapport || anneau_neuf(&d->ep0) || anneau_neuf(&d->entree) || anneau_neuf(&d->sortie)) return -1;
+    d->etape = 1;                                         /* obtenir un emplacement */
     if (commande(0, 9u << 10, &d->slot) || d->slot < 1 || d->slot > EMPLACEMENTS) return -1;
     hc->dcbaa[d->slot] = (u64)sortie;
 
@@ -157,8 +161,10 @@ static int prepare(struct appareil *d)
     ctx(hc->entree_ctx, 0)[1] = 3;                            /* emplacement et point zero */
     emplacement(d, 1);
     point_ctx(ctx(hc->entree_ctx, 2), 4, paquet, 0, &d->ep0);
+    d->etape = 2;                                         /* donner une adresse */
     if (commande((u64)hc->entree_ctx, 11u << 10 | (u32)d->slot << 24, NULL)) return -1;
-    attente(2000);
+    attente(20000);                                       /* des cles sont lentes a repondre */
+    d->etape = 3;                                         /* lire les descripteurs */
 
     if (controle(d, 0x80, 6, 0x0100, 0, 8)) return -1;    /* descripteur d'appareil */
     if (d->vitesse == 1 && d->tampon[7] != paquet) {      /* pleine vitesse : taille de paquet annoncee */
@@ -171,6 +177,7 @@ static int prepare(struct appareil *d)
     d->vendeur = d->tampon[8] | d->tampon[9] << 8;
     d->produit = d->tampon[10] | d->tampon[11] << 8;
     int concentrateur = d->tampon[4] == 9;
+    d->etape = 4;                                         /* lire la configuration */
 
     if (controle(d, 0x80, 6, 0x0200, 0, 9)) return -1;    /* configuration, puis tout son contenu */
     u32 total = d->tampon[2] | d->tampon[3] << 8;
@@ -194,6 +201,7 @@ static int prepare(struct appareil *d)
             adresse = x[2]; d->taille = (x[4] | x[5] << 8) & 0x7FF; intervalle = x[6];
         }
     }
+    d->etape = 5;                                         /* mettre en service */
     if (concentrateur) {
         /* descripteur de concentrateur (USB 2.0, 11.23) : le nombre de ports est le troisieme octet */
         if (d->vitesse >= 4 || controle(d, 0x00, 9, config, 0, 0) || controle(d, 0xA0, 6, 0x2900, 0, 9)) return -1;
@@ -361,6 +369,10 @@ static void ligne(const struct appareil *d, const char *quoi)
     texte("port "); char n[3] = { '0' + d->port / 10, '0' + d->port % 10, 0 }; texte(n);
     for (u32 r = d->route; r; r >>= 4) { char e[3] = { '.', "0123456789abcdef"[r & 15], 0 }; texte(e); }
     texte(" "); hexa(d->vendeur); texte(":"); hexa(d->produit); texte(quoi);
+    if (d->etape && quoi[1] == 'n') {                     /* "non reconnu" : ou, et avec quel code (255 : pas de reponse) */
+        char e[2] = { '0' + d->etape, 0 };
+        texte(", etape "); texte(e); texte(", code "); hexa(d->code & 0xFF);
+    }
     if (d->ctrl->numero) { char c[3] = { '1' + d->ctrl->numero, ')', 0 }; texte(" (controleur "); texte(c); }
     texte("\n");
 }
@@ -400,25 +412,45 @@ static void concentrateur(struct appareil *c)
     }
 }
 
+/* remet le port a zero ; rend son registre, ou 0 s'il reste coupe */
+static u32 remise_port(u32 reg, int longue)
+{
+    u32 v = r32(hc->op, reg);
+    w32(hc->op, reg, (v & 0x0E00C3E0) | 1u << 4);
+    if (attend_bits(hc->op, reg, 1u << 21, 1u << 21)) return 0;
+    w32(hc->op, reg, (r32(hc->op, reg) & 0x0E00C3E0) | 1u << 21);
+    attente(longue ? 100000 : 20000);
+    v = r32(hc->op, reg);
+    return v & 2 ? v : 0;
+}
+
 static void port(int n)
 {
     u32 reg = 0x400 + 0x10 * (n - 1), v = r32(hc->op, reg);
     if (!(v & 1) || nb == NAPPAREILS) return;
-    if (!(v & 2)) {                                       /* USB 2 : il faut remettre le port a zero */
-        w32(hc->op, reg, (v & 0x0E00C3E0) | 1u << 4);
-        if (attend_bits(hc->op, reg, 1u << 21, 1u << 21)) return;
-        w32(hc->op, reg, (r32(hc->op, reg) & 0x0E00C3E0) | 1u << 21);
-        attente(10000);
-        v = r32(hc->op, reg);
-        if (!(v & 2)) return;
-    }
     struct appareil *d = &appareils[nb];
-    memset(d, 0, sizeof *d);
-    d->ctrl = hc; d->port = n; d->vitesse = v >> 10 & 15;
-    if (!prepare(d)) {
-        nb++;
-        if (d->type == 3) concentrateur(d);
-    } else echec(d);
+    for (int essai = 0; essai < 3; essai++) {
+        /* USB 2 : il faut remettre le port a zero ; apres un echec, on recommence aussi pour un port USB 3 */
+        v = essai || !(r32(hc->op, reg) & 2) ? remise_port(reg, essai) : r32(hc->op, reg);
+        memset(d, 0, sizeof *d);
+        d->ctrl = hc; d->port = n; d->vitesse = v >> 10 & 15;
+        if (!v) continue;
+        dernier_code = 0;
+        if (!prepare(d)) {
+            nb++;
+            if (d->type == 3) concentrateur(d);
+            return;
+        }
+        d->code = dernier_code;
+        int lu = d->etape == 5;                           /* tout a ete lu : c'est un appareil que rien ne gere */
+        if (d->slot > 0 && d->slot <= EMPLACEMENTS) {     /* rend l'emplacement */
+            commande(0, 10u << 10 | (u32)d->slot << 24, NULL);
+            hc->dcbaa[d->slot] = 0;
+        }
+        if (lu) break;
+        attente(200000);
+    }
+    echec(d);
 }
 
 static int demarre(const struct pci *p)
