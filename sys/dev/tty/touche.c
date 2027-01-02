@@ -6,6 +6,12 @@ static void touche(u8 sc)
     int etendu = e0; e0 = 0;
     if (sc == 0x38) { altgr = !rel; return; }
     if (sc == 0x1D) { ctrl = !rel; return; }
+    /* pave numerique : toujours des chiffres, comme avec Verr Num allume (pas de bascule) */
+    u8 pave = 0;
+    if (!etendu && sc >= 0x47 && sc <= 0x53) pave = "789-456+1230."[sc - 0x47];
+    else if (etendu && sc == 0x35) pave = '/';
+    else if (etendu && sc == 0x1C) pave = '\n';
+    if (pave) { if (!rel) tty_recoit(pave); return; }
     if (etendu) {                               /* fleches : memes suites qu'un terminal VT100 */
         int f = sc == 0x48 ? 'A' : sc == 0x50 ? 'B' : sc == 0x4D ? 'C' : sc == 0x4B ? 'D' : sc == 0x47 ? 'H' : sc == 0x4F ? 'F' : 0;
         int g = sc == 0x52 ? '2' : sc == 0x53 ? '3' : sc == 0x49 ? '5' : sc == 0x51 ? '6' : 0;     /* inser, suppr, page */

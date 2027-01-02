@@ -34,6 +34,9 @@ _recu = _frappe("q", "w", "1", "shift-1", "spc", "shift-b", "ret")
 verifie("USB : lettres, chiffres et majuscules en AZERTY", "lu=[az&1 B]" in _recu, _recu)
 _recu = _frappe("alt_r-6", "alt-4", "meta_l-4", "ret")        # AltGr, Alt gauche, touche Windows
 verifie("USB : AltGr et Alt gauche donnent | et {, la touche Windows rien", "lu=[|{']" in _recu, _recu)
+_recu = _frappe("kp_0", "kp_1", "kp_2", "kp_3", "kp_4", "kp_5", "kp_6", "kp_7", "kp_8", "kp_9",
+                "kp_divide", "kp_multiply", "kp_subtract", "kp_add", "kp_decimal", "kp_enter")
+verifie("USB : le pave numerique, Entree comprise", "lu=[0123456789/*-+.]" in _recu, _recu)
 _recu = _frappe("x", "backspace", "c", "ret")
 verifie("USB : effacement", "lu=[c]" in _recu, _recu)
 
