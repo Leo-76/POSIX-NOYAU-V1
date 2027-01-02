@@ -98,16 +98,27 @@ static int attend_evenement(u32 type, struct trb *e)
     }
     return -1;
 }
+/* Seule la reponse a CET ordre compte (l'evenement porte son adresse) : une reponse en retard ne doit pas
+   passer pour la suivante. Une cle lente a le temps (5 secondes) ; au-dela, l'ordre est abandonne. */
 static int commande(u64 p, u32 cmd, int *slot)
 {
     struct trb e;
+    u64 ordre = (u64)&hc->commandes.t[hc->commandes.i];
     pousse(&hc->commandes, p, 0, cmd);
     barriere();
     hc->cloches[0] = 0;
-    int code = attend_evenement(33, &e);
-    dernier_code = code;
-    if (slot) *slot = e.commande >> 24;
-    return code == 1 ? 0 : -1;
+    dernier_code = -1;
+    if (slot) *slot = 0;
+    for (int essai = 0; essai < 10; essai++)
+        while (attend_evenement(33, &e) >= 0) {
+            if ((e.p0 | (u64)e.p1 << 32) != ordre) continue;
+            dernier_code = e.statut >> 24;
+            if (slot) *slot = e.commande >> 24;
+            return dernier_code == 1 ? 0 : -1;
+        }
+    w32(hc->op, 0x18, 4);                                 /* abandon de l'ordre en cours */
+    attend_bits(hc->op, 0x18, 8, 0);
+    return -1;
 }
 
 /* transfert de controle sur le point zero ; les donnees entrent dans d->tampon */
@@ -122,6 +133,7 @@ static int controle(struct appareil *d, u8 type, u8 requete, u16 valeur, u16 ind
     struct trb e;
     for (;;) {
         int code = attend_evenement(32, &e);
+        if (code >= 0 && (int)(e.commande >> 24) != d->slot) continue;   /* en retard, d'un autre emplacement */
         dernier_code = code;
         if (code != 1 && code != 13) return -1;          /* 13 : paquet court, admis */
         if (code == 1) return 0;
