@@ -1,6 +1,8 @@
 # une cle USB (sys/dev/usb_stockage) : branchee a la machine, puis derriere un concentrateur
 for _ou, _periph in (("au port", ["-device", "usb-storage,bus=x.0,drive=c"]),
-                     ("derriere un concentrateur", ["-device", "usb-hub,bus=x.0,port=1", "-device", "usb-storage,bus=x.0,port=1.1,drive=c"])):
+                     ("derriere un concentrateur", ["-device", "usb-hub,bus=x.0,port=1", "-device", "usb-storage,bus=x.0,port=1.1,drive=c"]),
+                     ("sur un second controleur", ["-device", "usb-kbd,bus=x.0", "-device", "qemu-xhci,id=y",
+                                                   "-device", "usb-storage,bus=y.0,drive=c"])):
     _img = tempfile.mktemp()
     with open(_img, "wb") as _f:
         _f.write(b"ecrit par l'hote\n")

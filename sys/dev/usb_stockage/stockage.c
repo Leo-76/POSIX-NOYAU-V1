@@ -13,8 +13,9 @@ static u32 etiquette;
 static int bulk(struct appareil *d, struct anneau *a, int dci, const void *p, u32 n)
 {
     struct trb e;
+    hc = d->ctrl;
     pousse(a, (u64)p, n, 1u << 10 | 1u << 5);
-    cloches[d->slot] = dci;
+    hc->cloches[d->slot] = dci;
     for (int essai = 0; essai < 20; essai++) {            /* une cle peut mettre plusieurs secondes */
         while (evenement(&e)) {
             if ((e.commande >> 10 & 63) == 32 && (int)(e.commande >> 24) == d->slot && (int)(e.commande >> 16 & 31) == dci) {
@@ -24,7 +25,7 @@ static int bulk(struct appareil *d, struct anneau *a, int dci, const void *p, u3
             traite(&e);                                   /* une frappe arrivee entre-temps */
         }
         for (u32 i = 0; i < 500000; i++) {
-            if ((evenements[ev_i].commande & 1) == ev_cycle) break;
+            if ((hc->evenements[hc->ev_i].commande & 1) == hc->ev_cycle) break;
             attente(1);
         }
     }
